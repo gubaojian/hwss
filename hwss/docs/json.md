@@ -1,0 +1,32 @@
+## JSON库实现及性能对比
+
+### 一、性能测试对比
+https://github.com/simdjson/simdjson
+
+
+### 实现列表
+
+https://github.com/simdjson/simdjson
+https://github.com/ibireme/yyjson
+https://github.com/nlohmann/json 
+https://github.com/Tencent/rapidjson
+
+https://github.com/aklomp/base64 
+https://github.com/tobiaslocker/base64 
+
+## 常用json解析库：
+
+https://quicktype.io/c++
+
+https://github.com/nlohmann/json
+
+配置文件生成地址：
+
+https://app.quicktype.io/?l=c%2B%2B
+
+## json库使用说明
+
+配置文件解析用已用的json库，消息交互用yyjson或者simdjson
+
+
+
