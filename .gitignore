@@ -1,3 +1,40 @@
+# Compiled class file
+*.class
+
+# Log file
+*.log
+
+# BlueJ files
+*.ctxt
+
+# Mobile Tools for Java (J2ME)
+.mtj.tmp/
+
+# Package Files #
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+## build o
+*.o
+
+
 build/
+build/**
 hwss/build/
+hwss/build/**
+
+wss/third_party/yyjson-master/docs/
+wss/third_party/yyjson-master/docs/**
+
 wss/third_party/yyjson-master/test/
+wss/third_party/yyjson-master/test/**
+hwss/third_party/googletest-1.15.2/docs/
+hwss/third_party/googletest-1.15.2/docs/**
+hwss/third_party/yyjson-master/doc/** 
+hwss/third_party/yyjson-master/test/data/json/*/**
+hwss/third_party/yyjson-master/test/**
