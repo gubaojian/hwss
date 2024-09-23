@@ -24,9 +24,13 @@ https://github.com/nlohmann/json
 
 https://app.quicktype.io/?l=c%2B%2B
 
+https://github.com/nlohmann/json
+
 ## json库使用说明
 
 配置文件解析用已用的json库，消息交互用yyjson或者simdjson
+
+https://github.com/nlohmann/json
 
 
 

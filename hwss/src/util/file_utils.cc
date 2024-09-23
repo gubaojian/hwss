@@ -1,13 +1,16 @@
 #include <memory>
 #include <string>
+#include <iostream>
+#include <fstream>
+#include <filesystem>
 
 namespace hwss {
     namespace util {
         class FileUtil {
+            
             public:
-              std::shared_ptr<std::string> FileStorage::get(const std::string &key)
+              static std::shared_ptr<std::string> readFile(const std::string fileName)
                 {
-                    std::string fileName = getFileName(path, key);
                     std::filesystem::path filePath = fileName;
                     if (!std::filesystem::exists(filePath))
                     {
@@ -21,7 +24,7 @@ namespace hwss {
                 }
 
             private:
-              FileUtil(){}
+               FileUtil(){}
         };
     }
 }

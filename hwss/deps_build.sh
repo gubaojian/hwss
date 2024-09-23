@@ -2,7 +2,7 @@ cd third_party/uWebSockets
 cd uSockets
 cd boringssl
 mkdir -p build
-cmake -B build --skip_tests -DCMAKE_BUILD_TYPE=Release
+cmake -B build -DCMAKE_BUILD_TYPE=Release
 make -C build
 cd ..
 ## with boringssl

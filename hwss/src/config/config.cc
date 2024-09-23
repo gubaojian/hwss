@@ -198,6 +198,11 @@ namespace hwss {
 
         private:
         std::optional<std::string> hwss_id;
+        std::optional<std::string> protocol;
+        std::optional<int64_t> port;
+        std::optional<std::string> key_file_name;
+        std::optional<std::string> cert_file_name;
+        std::optional<std::string> passphrase;
         std::optional<int64_t> max_conn_num;
         std::optional<std::vector<Client>> client;
         std::optional<std::vector<Server>> servers;
@@ -206,6 +211,21 @@ namespace hwss {
         public:
         std::optional<std::string> get_hwss_id() const { return hwss_id; }
         void set_hwss_id(std::optional<std::string> value) { this->hwss_id = value; }
+
+        std::optional<std::string> get_protocol() const { return protocol; }
+        void set_protocol(std::optional<std::string> value) { this->protocol = value; }
+
+        std::optional<int64_t> get_port() const { return port; }
+        void set_port(std::optional<int64_t> value) { this->port = value; }
+
+        std::optional<std::string> get_key_file_name() const { return key_file_name; }
+        void set_key_file_name(std::optional<std::string> value) { this->key_file_name = value; }
+
+        std::optional<std::string> get_cert_file_name() const { return cert_file_name; }
+        void set_cert_file_name(std::optional<std::string> value) { this->cert_file_name = value; }
+
+        std::optional<std::string> get_passphrase() const { return passphrase; }
+        void set_passphrase(std::optional<std::string> value) { this->passphrase = value; }
 
         std::optional<int64_t> get_max_conn_num() const { return max_conn_num; }
         void set_max_conn_num(std::optional<int64_t> value) { this->max_conn_num = value; }
@@ -333,6 +353,11 @@ namespace hwss {
 
     inline void from_json(const json & j, Config& x) {
         x.set_hwss_id(get_stack_optional<std::string>(j, "hwssId"));
+        x.set_protocol(get_stack_optional<std::string>(j, "protocol"));
+        x.set_port(get_stack_optional<int64_t>(j, "port"));
+        x.set_key_file_name(get_stack_optional<std::string>(j, "key_file_name"));
+        x.set_cert_file_name(get_stack_optional<std::string>(j, "cert_file_name"));
+        x.set_passphrase(get_stack_optional<std::string>(j, "passphrase"));
         x.set_max_conn_num(get_stack_optional<int64_t>(j, "maxConnNum"));
         x.set_client(get_stack_optional<std::vector<Client>>(j, "client"));
         x.set_servers(get_stack_optional<std::vector<Server>>(j, "servers"));
@@ -343,6 +368,21 @@ namespace hwss {
         j = json::object();
         if (x.get_hwss_id()) {
             j["hwssId"] = x.get_hwss_id();
+        }
+        if (x.get_protocol()) {
+            j["protocol"] = x.get_protocol();
+        }
+        if (x.get_port()) {
+            j["port"] = x.get_port();
+        }
+        if (x.get_key_file_name()) {
+            j["key_file_name"] = x.get_key_file_name();
+        }
+        if (x.get_cert_file_name()) {
+            j["cert_file_name"] = x.get_cert_file_name();
+        }
+        if (x.get_passphrase()) {
+            j["passphrase"] = x.get_passphrase();
         }
         if (x.get_max_conn_num()) {
             j["maxConnNum"] = x.get_max_conn_num();

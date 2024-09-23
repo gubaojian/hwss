@@ -36,6 +36,11 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/libuuid-1.0.3/)
 include_directories(${CMAKE_SOURCE_DIR}/third_party/yyjson-master/src)  
 
 
+include_directories(${CMAKE_SOURCE_DIR}/third_party/json-3.11.3/single_include/nlohmann)  
+
+
+
+
 get_property(dirs DIRECTORY ${CMAKE_SOURCE_DIR} PROPERTY INCLUDE_DIRECTORIES)
 message(">>> include_dirs=${dirs}") #打印一下目录情况
 

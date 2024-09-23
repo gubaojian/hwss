@@ -68,7 +68,10 @@
         "queue": "cpp",
         "shared_mutex": "cpp",
         "source_location": "cpp",
-        "typeindex": "cpp"
+        "typeindex": "cpp",
+        "memory": "cpp",
+        "print": "cpp",
+        "regex": "cpp"
     },
     "cmake.sourceDirectory": "/Users/efurture/hwss/hwss"
 }

@@ -5,6 +5,11 @@ needAuth统一有admin控制，配置文件不做配置，仅用于测试。
 
 {
   "hwssId" : "hwss_685208380980", 
+  "protocol" : "wss/ws",
+  "port" : 9001,
+  "key_file_name" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
+  "cert_file_name" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
+  "passphrase" : "",
   "maxConnNum": 800000,
   "client" : [
       {
