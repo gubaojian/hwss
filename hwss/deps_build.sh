@@ -3,7 +3,7 @@ cd uSockets
 cd boringssl
 mkdir -p build
 cmake -B build -DCMAKE_BUILD_TYPE=Release
-make -C build
+make -C build -j4
 cd ..
 ## with boringssl
 make WITH_BORINGSSL=1

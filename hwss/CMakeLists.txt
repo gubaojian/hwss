@@ -51,21 +51,45 @@ set(CMAKE_FIND_LIBRARY_SUFFIXES .a ${CMAKE_FIND_LIBRARY_SUFFIXES})
 
 find_library(UUID_STATIC_LIB uuid ${CMAKE_SOURCE_DIR}/third_party/libuuid-1.0.3/.libs/)
 
-find_library(ZLIB_LIB z ${CMAKE_SOURCE_DIR}/third_party/zlib-1.2.12/)
 
-find_library(BORINGSSL_crypto_STATIC_LIB crypto ${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/boringssl/build/crypto)
+## 添加NO_DEFAULT_PATH 仅从路径里面找，防止找到系统的共享库
+## https://cmake.org/cmake/help/v3.3/command/find_library.html
+## 修改后删除build的目录下的CMakeCache.txt生效
+find_library(ZLIB_LIB z ${CMAKE_SOURCE_DIR}/third_party/zlib-1.2.12/ NO_DEFAULT_PATH)
 
-find_library(BORINGSSL_ssl_STATIC_LIB ssl ${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/boringssl/build/ssl)
+find_library(BORINGSSL_crypto_STATIC_LIB crypto ${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/boringssl/build/crypto NO_DEFAULT_PATH)
+
+find_library(BORINGSSL_ssl_STATIC_LIB ssl ${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/boringssl/build/ssl NO_DEFAULT_PATH)
 
 
 
-message("uuid ${UUID_STATIC_LIB} found ${ZLIB_LIB}  ")
+message("uuid ${UUID_STATIC_LIB} found ${ZLIB_LIB} ${BORINGSSL_ssl_STATIC_LIB} ")
 
+
+if(NOT EXISTS ${ZLIB_LIB})
+   message(FATAL_ERROR "zlib static library not found, please run build_deps.sh")
+else()
+   message("find zlib static ${ZLIB_LIB}")
+endif()
 
 if(NOT EXISTS ${UUID_STATIC_LIB})
    message(FATAL_ERROR "uuid static library not found, please run build_deps.sh")
 else()
    message("find uuid static ${UUID_STATIC_LIB}")
+endif()
+
+
+if(NOT EXISTS ${BORINGSSL_crypto_STATIC_LIB})
+   message(FATAL_ERROR "crypto static library not found, please run build_deps.sh")
+else()
+   message("find crypto static ${BORINGSSL_crypto_STATIC_LIB}")
+endif()
+
+
+if(NOT EXISTS ${BORINGSSL_ssl_STATIC_LIB})
+   message(FATAL_ERROR "ssl static library not found, please run build_deps.sh")
+else()
+   message("find ssl static ${BORINGSSL_ssl_STATIC_LIB}")
 endif()
 
 
