@@ -204,7 +204,7 @@ namespace hwss {
         std::optional<std::string> cert_file_name;
         std::optional<std::string> passphrase;
         std::optional<int64_t> max_conn_num;
-        std::optional<std::vector<Client>> client;
+        std::optional<std::vector<Client>> clients;
         std::optional<std::vector<Server>> servers;
         std::optional<std::vector<Router>> routers;
 
@@ -230,8 +230,8 @@ namespace hwss {
         std::optional<int64_t> get_max_conn_num() const { return max_conn_num; }
         void set_max_conn_num(std::optional<int64_t> value) { this->max_conn_num = value; }
 
-        std::optional<std::vector<Client>> get_client() const { return client; }
-        void set_client(std::optional<std::vector<Client>> value) { this->client = value; }
+        std::optional<std::vector<Client>> get_clients() const { return clients; }
+        void set_clients(std::optional<std::vector<Client>> value) { this->clients = value; }
 
         std::optional<std::vector<Server>> get_servers() const { return servers; }
         void set_servers(std::optional<std::vector<Server>> value) { this->servers = value; }
@@ -359,7 +359,7 @@ namespace hwss {
         x.set_cert_file_name(get_stack_optional<std::string>(j, "cert_file_name"));
         x.set_passphrase(get_stack_optional<std::string>(j, "passphrase"));
         x.set_max_conn_num(get_stack_optional<int64_t>(j, "maxConnNum"));
-        x.set_client(get_stack_optional<std::vector<Client>>(j, "client"));
+        x.set_clients(get_stack_optional<std::vector<Client>>(j, "clients"));
         x.set_servers(get_stack_optional<std::vector<Server>>(j, "servers"));
         x.set_routers(get_stack_optional<std::vector<Router>>(j, "routers"));
     }
@@ -387,8 +387,8 @@ namespace hwss {
         if (x.get_max_conn_num()) {
             j["maxConnNum"] = x.get_max_conn_num();
         }
-        if (x.get_client()) {
-            j["client"] = x.get_client();
+        if (x.get_clients()) {
+            j["clients"] = x.get_clients();
         }
         if (x.get_servers()) {
             j["servers"] = x.get_servers();

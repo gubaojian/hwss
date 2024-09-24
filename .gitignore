@@ -21,6 +21,8 @@
 
 ## build o
 *.o
+*.so
+*.a
 
 
 build/

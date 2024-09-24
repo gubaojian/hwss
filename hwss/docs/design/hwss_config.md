@@ -1,6 +1,9 @@
 
 ## 配置文件格式如下：
 
+可以通过工具生成配置文件：
+https://app.quicktype.io/?l=c%2B%2B
+
 needAuth统一有admin控制，配置文件不做配置，仅用于测试。
 
 {
@@ -11,7 +14,7 @@ needAuth统一有admin控制，配置文件不做配置，仅用于测试。
   "cert_file_name" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
   "passphrase" : "",
   "maxConnNum": 800000,
-  "client" : [
+  "clients" : [
       {
         "appId" : "434608808308",
         "appToken" : "mtnXNik41BYaUSNgLDxWmxoDCmUyl9El",
