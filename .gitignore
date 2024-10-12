@@ -49,3 +49,5 @@ xbuild/
 xbuild/**
 hwss/xbuild/
 hwss/xbuild/**
+
+## hwss/third_party/zlib-1.2.12/ztest*

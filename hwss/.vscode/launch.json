@@ -1,9 +1,8 @@
 {
     "version": "0.2.0",
     "configurations": [
-        
         {
-            "name": "C/C++: clang++ build and debug active file",
+            "name": "C/C++: clang++ launch hwss with debug",
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/hwss/build/hwss",

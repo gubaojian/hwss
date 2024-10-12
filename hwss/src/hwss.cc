@@ -179,7 +179,7 @@ int main(int argc, const char * argv[]) {
         if (listen_socket) {
             std::cout << "Listening on port " << 9001 << std::endl;
         }
-    }).run();
+    }).run();;
     
     gflags::ShutDownCommandLineFlags();
 }

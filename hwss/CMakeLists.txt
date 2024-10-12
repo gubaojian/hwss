@@ -31,6 +31,8 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/src)
 
 message("${CMAKE_SOURCE_DIR}/third_party/uWebSockets/src/ ${CMAKE_BINARY_DIR} ${CMAKE_CURRENT_BINARY_DIR}  ${GFLAGS_INCLUDE_DIR}")
 
+
+
 include_directories(${CMAKE_SOURCE_DIR}/third_party/libuuid-1.0.3/)  
 
 include_directories(${CMAKE_SOURCE_DIR}/third_party/yyjson-master/src)  
@@ -51,6 +53,7 @@ message(">>> include_dirs=${dirs}") #打印一下目录情况
 set(CMAKE_FIND_LIBRARY_SUFFIXES .a ${CMAKE_FIND_LIBRARY_SUFFIXES})
 
 
+
 #find_library(ZSTD_LIB zstd ${CMAKE_SOURCE_DIR}/third_party/zstd-1.5.2)
 
 find_library(UUID_STATIC_LIB uuid ${CMAKE_SOURCE_DIR}/third_party/libuuid-1.0.3/.libs/)
@@ -67,7 +70,7 @@ find_library(BORINGSSL_ssl_STATIC_LIB ssl ${CMAKE_SOURCE_DIR}/third_party/uWebSo
 
 
 
-message("uuid ${UUID_STATIC_LIB} found ${ZLIB_LIB} ${BORINGSSL_ssl_STATIC_LIB} ")
+message("uuiddd ${UUID_STATIC_LIB} found ${ZLIB_LIB} ${BORINGSSL_ssl_STATIC_LIB} ")
 
 
 if(NOT EXISTS ${ZLIB_LIB})
