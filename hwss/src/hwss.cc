@@ -18,7 +18,7 @@ static const char *HTTP_400_OK = "400 OK";
 
 int main(int argc, const char * argv[]) {
     gflags::SetVersionString("0.0.1");
-    gflags::SetUsageMessage("hwss server usage");
+    gflags::SetUsageMessage("hwss server usage: ");
     gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), false);
 
     FLAGS_config_file = "/Users/efurture/hwssgit/hwss/hwss_config.json";
