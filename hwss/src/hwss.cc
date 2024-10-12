@@ -7,7 +7,7 @@
 
 
 DEFINE_string(config_file, "hwss_config.json",
-                 "config file for hwss");
+                 "specify config filename for hwss, usage: hwss -config_file=hwss_config.json ");
 
 
 /** move header */
@@ -21,8 +21,11 @@ static const char *HTTP_400_OK = "400 OK";
 
 
 int main(int argc, const char * argv[]) {
-    gflags::SetUsageMessage("hwss command line usage");
-    gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), true);
+    gflags::SetUsageMessage("hwss server usage");
+    gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), false);
+
+
+    std::cout << FLAGS_config_file << std::endl;
    
     /* ws->getUserData returns one of these */
     struct PerSocketData {
