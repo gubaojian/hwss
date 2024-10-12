@@ -21,6 +21,7 @@ static const char *HTTP_400_OK = "400 OK";
 
 
 int main(int argc, const char * argv[]) {
+    gflags::SetVersionString("0.0.1");
     gflags::SetUsageMessage("hwss server usage");
     gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), false);
 
