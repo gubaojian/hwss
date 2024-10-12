@@ -125,7 +125,11 @@ add_subdirectory(test)
 
 
 ## executable 
-add_executable(hwss  src/hwss.cc)
+add_executable(hwss
+       src/util/file_util.h
+       src/util/file_util.cc
+       src/config/hwss_config.h
+       src/hwss.h src/hwss.cc)
 
 
 target_link_libraries(

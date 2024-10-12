@@ -20,6 +20,8 @@ https://quicktype.io/c++
 
 https://github.com/nlohmann/json
 
+https://json.nlohmann.me/api/basic_json/parser_callback_t/#version-history
+
 配置文件生成地址：
 
 https://app.quicktype.io/?l=c%2B%2B
@@ -28,9 +30,13 @@ https://github.com/nlohmann/json
 
 ## json库使用说明
 
-配置文件解析用已用的json库，消息交互用yyjson或者simdjson
+配置文件解析用易用的json库，消息交互用yyjson或者simdjson
 
 https://github.com/nlohmann/json
+
+## json命名规范
+
+https://github.com/darcyliu/google-styleguide/blob/master/JSONStyleGuide.md
 
 
 

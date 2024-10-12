@@ -6,12 +6,13 @@ https://app.quicktype.io/?l=c%2B%2B
 
 needAuth统一有admin控制，配置文件不做配置，仅用于测试。
 
+
 {
   "hwssId" : "hwss_685208380980", 
   "protocol" : "wss/ws",
   "port" : 9001,
-  "key_file_name" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
-  "cert_file_name" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
+  "keyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
+  "certFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
   "passphrase" : "",
   "maxConnNum": 800000,
   "clients" : [

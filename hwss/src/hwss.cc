@@ -1,13 +1,9 @@
-#include "gflags/gflags.h"
-
+#include "hwss.h"
 /* We simply call the root header file "App.h", giving you uWS::App and uWS::SSLApp */
-#include "App.h"
-#include "yyjson.h"
+
 #include "hwss_manager.cc"
 
 
-DEFINE_string(config_file, "hwss_config.json",
-                 "specify config filename for hwss, usage: hwss -config_file=hwss_config.json ");
 
 
 /** move header */
@@ -25,9 +21,83 @@ int main(int argc, const char * argv[]) {
     gflags::SetUsageMessage("hwss server usage");
     gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), false);
 
+    FLAGS_config_file = "/Users/efurture/hwssgit/hwss/hwss_config.json";
 
-    std::cout << FLAGS_config_file << std::endl;
+    std::cout << "config file: " << FLAGS_config_file << std::endl;
+    
+    auto configFileJson = hwss::util::FileUtil::readFile(FLAGS_config_file);
+    if (configFileJson->empty()) {
+        std::cout << "file: " + FLAGS_config_file << " not exist " << std::endl;
+        return 0;
+    }
+    std::shared_ptr<hwss::Config> globalConfig;
+    try {
+        nlohmann::json json = nlohmann::json::parse(*configFileJson, nullptr, true);
+        if (json.is_discarded()) {
+            std::cout << "json syntax error, please check json by tool: " << std::endl;
+            std::cout << "https://jsonformatter.org/" << std::endl;
+            return ;
+        }
+        hwss::Config config;
+        hwss::from_json(json, config);
+        if (!config.getHwssId().has_value()) {
+            std::cout << "hwssId missing" << std::endl;
+            return;
+        }
+        if (!config.getPort().has_value()) {
+            std::cout << "port missing" << std::endl;
+            return;
+        }
+        if (!config.getProtocol().has_value()) {
+            std::cout << "protocol missing" << std::endl;
+            return;
+        }
+        if (!(config.getProtocol().value() == "wss" || config.getProtocol().value()  == "ws")) {
+            std::cout << "protocol " << config.getProtocol().value() << " is not supported, protocol only support wss or ws"  << std::endl;
+            return;
+        }
+        if (config.getProtocol().value()  == "wss") {
+            if (!config.getKeyFileName().has_value()) {
+                std::cout << "keyFileName missing for wss protocol " << std::endl;
+                return;
+            }
+            if (!config.getCertFileName().has_value()) {
+                std::cout << "certFileName missing for wss protocol " << std::endl;
+                return;
+            }
+        }
+        
+        if (!config.getPassphrase().has_value()) {
+            config.setPassphrase("");
+        }
+        
+        if (!config.getMaxConnNum().has_value()) {
+            std::cout << "maxConnNum missing " << std::endl;
+            return;
+        }
+        
+        if (config.getMaxConnNum().value() <= 0) {
+            std::cout << "maxConnNum should be bigger than zero " << std::endl;
+            return;
+        }
+        
+        
+        globalConfig = std::make_shared<hwss::Config>(std::move(config));
+    } catch(nlohmann::json::parse_error e) {
+        std::cout << e.what() << std::endl;
+        return;
+    }
+    
+    std::optional<std::string> hello;
+    
+    
+    std::cout << globalConfig->getHwssId().value() << std::endl;
+  
+    std::cout << hello.value_or("") << std::endl;
+  
+    
    
+    /**
     /* ws->getUserData returns one of these */
     struct PerSocketData {
         /* Fill with user data */
@@ -49,7 +119,6 @@ int main(int argc, const char * argv[]) {
     .ws<PerSocketData>("/*", {
         /* Settings */
         .compression = uWS::CompressOptions(uWS::SHARED_COMPRESSOR | uWS::SHARED_DECOMPRESSOR),
-        .maxPayloadLength = 2 * 1024,
         .idleTimeout = 120,
         .maxBackpressure = 2 * 1024 * 1024,
         .closeOnBackpressureLimit = false,
@@ -179,11 +248,13 @@ int main(int argc, const char * argv[]) {
             }
             // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent/code
         }
-    }).listen(9001, [](auto *listen_socket) {
+    });
+        /**
+        .listen(9001, [](auto *listen_socket) {
         if (listen_socket) {
             std::cout << "Listening on port " << 9001 << std::endl;
         }
-    }).run();;
+    }).run();*/
     
     gflags::ShutDownCommandLineFlags();
 }
