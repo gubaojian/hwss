@@ -1,6 +1,7 @@
 ## hwws和admin消息格式梳理：
 通信协议尽量用文本可扩展的消息格式，增加强可读性和可维护性。内部消息可以用自定义二进制，外部消息一律文本和字符串。
-文档上用统一json定义内部通信协议，特殊消息用二进制，二进制书写不方便，实际通信是自定义二进制，包含json含义信息即可，json只是用来写文档和表达意思。
+文档上用统一json定义内部通信协议，特殊消息用二进制，二进制书写不方便，实际通信是自定义二进制，包含json含义信息即可，json只是用来写文档和表达意思。头部二进制，内部统一json。
+高频消息支持二进制，低频消息不支持。
 通用消息参数参数：
 {
   "authId" : "",
@@ -42,8 +43,8 @@ hwss收到请求后，带上协议字段，封装消息请求admin消息：
   "authId" : "",
   "connId": "",
   "clientIp": "",
-   "appId" : "",
-   "hwssId" : "",
+  "appId" : "",
+  "hwssId" : "",
   "action": "auth",
   "source": "wss",
   "msg" : "客户端的json或者文本消息"
@@ -107,7 +108,7 @@ admin收到消息后，进行业务处理，业务处理消息为：business_msg
   "clientIp": "",
   "appId" : "",
   "hwssId" : "",
-  "action": "msg_binary",
+  "action": "bmsg",
   "source": "wss",
   "msg" : "msg_binary"
 }
@@ -148,7 +149,7 @@ hwss 收到请求后,hwssId不是本机的话，交给router处理，是本机�
 
 {
   "action": "groupMsg",
-  "route": "false/true 是否需要路由处理，默认需要，标记本机还是集群发消息",
+  "route": "false/true 是否需要路由处理，默认需要，标记本机还是集群发消息 无需标记，hwss自行处理。",
   "groupMsgList": [
     {
       "clients": [
@@ -180,7 +181,7 @@ hwss 对于群发消息，不需要route的消息，本地处理。需要route�
   "authId" : "",
   "connId": "",
   "hwssId" : "",
-  "route"  :  "true/false",
+  "route"  :  "true/false", //无需传入router自动处理。
   "action": "subtopic",
   "msg" : "business_msg"
 }
@@ -190,7 +191,7 @@ hwss 对于群发消息，不需要route的消息，本地处理。需要route�
   "authId" : "",
   "connId": "",
   "hwssId" : "",
-  "route"  :  "true/false",
+  "route"  :  "true/false",  //无需传入router自动处理。
   "action": "subtopic",
   "msg" : "business_msg"
 }
@@ -198,19 +199,19 @@ hwss 对于群发消息，不需要route的消息，本地处理。需要route�
 
 6.3 向主题发送消息：
 {
-  "route": "true/false",
+  "broadcast": "true/false",  //仅本机， 或者两个action？，默认可以不传。暂时不支持？
   "action": "topic_msg",
-  "msgList": [
+  "msg": [  // json字符串
     {
       "topic" : "",
-      "action": "msg/msg_binary",
+      "action": "msg/bmsg",
       "msg": "business_msg"
     }
   ]
 }
 默认需要群发，可以控制不群发。
 
-6.4 关闭topic
+6.4 关闭topic  //无需传入router自动处理。
 {
   "authId" : "",
   "connId": "",
@@ -222,13 +223,13 @@ hwss 对于群发消息，不需要route的消息，本地处理。需要route�
     }
 }
 
-
+ 
 7、主动关闭客户端连接消息：
 {
   "authId" : "",
   "connId": "",
   "hwssId" : "",
-  "route" : "true/false", ??
+  "route" : "true/false", ?? //无需传入router自动处理。
   "action": "close",
   "msg" : "close message"
 }

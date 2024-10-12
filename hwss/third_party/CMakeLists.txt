@@ -6,3 +6,6 @@ set(JSON_MultipleHeaders OFF)
 set(JSON_BuildTests OFF CACHE INTERNAL "")
 
 add_subdirectory(json-3.11.3)
+
+
+add_subdirectory(gflags)

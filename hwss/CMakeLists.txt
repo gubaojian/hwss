@@ -1,8 +1,8 @@
 ## cmake version
 cmake_minimum_required(VERSION 3.30.0)
 
-set(CMAKE_BUILD_TYPE Debug)
-
+## should set this by command  cmake -DCMAKE_BUILD_TYPE=Debug or cmake -DCMAKE_BUILD_TYPE=Release
+##set(CMAKE_BUILD_TYPE Debug)
 ##set(CMAKE_BUILD_TYPE Release)
 
 # specify the C++ standard
@@ -29,7 +29,7 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/src/)
 
 include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/src)  
 
-message("${CMAKE_SOURCE_DIR}/third_party/uWebSockets/src/")
+message("${CMAKE_SOURCE_DIR}/third_party/uWebSockets/src/ ${CMAKE_BINARY_DIR} ${CMAKE_CURRENT_BINARY_DIR}  ${GFLAGS_INCLUDE_DIR}")
 
 include_directories(${CMAKE_SOURCE_DIR}/third_party/libuuid-1.0.3/)  
 
@@ -39,9 +39,13 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/yyjson-master/src)
 include_directories(${CMAKE_SOURCE_DIR}/third_party/json-3.11.3/single_include/nlohmann)  
 
 
+include_directories(${CMAKE_BINARY_DIR}/third_party/gflags/include)  
+
+
 
 
 get_property(dirs DIRECTORY ${CMAKE_SOURCE_DIR} PROPERTY INCLUDE_DIRECTORIES)
+
 message(">>> include_dirs=${dirs}") #打印一下目录情况
 
 set(CMAKE_FIND_LIBRARY_SUFFIXES .a ${CMAKE_FIND_LIBRARY_SUFFIXES})
@@ -129,6 +133,7 @@ target_link_libraries(
   ${BORINGSSL_ssl_STATIC_LIB}
   ${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/uSockets.a
   yyjson
+  gflags::gflags
 )
 
 

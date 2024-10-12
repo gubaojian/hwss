@@ -20,7 +20,7 @@ router可以做一定的消息缓存？
 {
   "action": "groupMsg",
   "route": "false/true 是否需要路由处理，默认需要，标记本机还是集群发消息",
-  "groupMsgList": [
+  "groupMsgList": [  //json 格式字符串。
     {
       "clients": [
         {

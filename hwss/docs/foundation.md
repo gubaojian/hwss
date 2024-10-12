@@ -17,4 +17,18 @@ https://docs.pocoproject.org/current/
 https://github.com/jedisct1/libsodium 
 
 
+## 5、其它基础库：
+https://github.com/alibaba/yalantinglibs
 
+https://alibaba.github.io/yalantinglibs/zh/
+
+
+https://github.com/jemalloc/jemalloc
+https://github.com/google/tcmalloc
+
+
+https://curl.se/libcurl/
+
+https://github.com/Tessil/robin-map 
+
+https://github.com/Cyan4973/xxHash

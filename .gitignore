@@ -43,3 +43,9 @@ hwss/third_party/yyjson-master/test/**
 
 
 hwss/third_party/json-3.11.3/docs/**
+
+
+xbuild/
+xbuild/**
+hwss/xbuild/
+hwss/xbuild/**

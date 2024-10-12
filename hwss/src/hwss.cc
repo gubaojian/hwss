@@ -1,7 +1,16 @@
+#include "gflags/gflags.h"
+
 /* We simply call the root header file "App.h", giving you uWS::App and uWS::SSLApp */
 #include "App.h"
 #include "yyjson.h"
 #include "hwss_manager.cc"
+
+
+DEFINE_string(config_file, "hwss_config.json",
+                 "config file for hwss");
+
+
+/** move header */
 /* This is a simple WebSocket echo server example.
  * You may compile it with "WITH_OPENSSL=1 make" or with "make" */
 static const std::string groupClient = "client";
@@ -11,7 +20,10 @@ static const char *HTTP_400_OK = "400 OK";
 #define hwssIsDebug   true
 
 
-int main() {
+int main(int argc, const char * argv[]) {
+    gflags::SetUsageMessage("hwss command line usage");
+    gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), true);
+   
     /* ws->getUserData returns one of these */
     struct PerSocketData {
         /* Fill with user data */
@@ -29,12 +41,13 @@ int main() {
 	    .key_file_name = "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
 	    .cert_file_name = "/Users/efurture/hwss/hwss/tool/example.com.pem",
 	    .passphrase = ""
-	}).ws<PerSocketData>("/*", {
+	})
+    .ws<PerSocketData>("/*", {
         /* Settings */
-        .compression = uWS::CompressOptions(uWS::DEDICATED_COMPRESSOR_4KB | uWS::DEDICATED_DECOMPRESSOR),
-        .maxPayloadLength = 16 * 1024,
+        .compression = uWS::CompressOptions(uWS::SHARED_COMPRESSOR | uWS::SHARED_DECOMPRESSOR),
+        .maxPayloadLength = 2 * 1024,
         .idleTimeout = 120,
-        .maxBackpressure = 4 * 1024 * 1024,
+        .maxBackpressure = 2 * 1024 * 1024,
         .closeOnBackpressureLimit = false,
         .resetIdleTimeoutOnSend = false,
         .sendPingsAutomatically = true,
@@ -148,9 +161,6 @@ int main() {
 
             ws->end(0, "hello world");
         },
-        .dropped = [](auto */*ws*/, std::string_view /*message*/, uWS::OpCode /*opCode*/) {
-            /* A message was dropped due to set maxBackpressure and closeOnBackpressureLimit limit */
-        },
         .drain = [](auto */*ws*/) {
             /* Check ws->getBufferedAmount() here */
         },
@@ -170,4 +180,6 @@ int main() {
             std::cout << "Listening on port " << 9001 << std::endl;
         }
     }).run();
+    
+    gflags::ShutDownCommandLineFlags();
 }
