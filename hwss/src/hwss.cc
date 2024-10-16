@@ -6,6 +6,7 @@
 
 
 
+
 /** move header */
 /* This is a simple WebSocket echo server example.
  * You may compile it with "WITH_OPENSSL=1 make" or with "make" */
@@ -16,96 +17,81 @@ static const char *HTTP_400_OK = "400 OK";
 #define hwssIsDebug   true
 
 
+template <bool SSL> void runApp() {
+    
+}
+
 int main(int argc, const char * argv[]) {
     gflags::SetVersionString("0.0.1");
     gflags::SetUsageMessage("hwss server usage: ");
     gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), false);
+    
+    
+    std::vector<std::string> love;
 
     FLAGS_config_file = "/Users/efurture/hwssgit/hwss/hwss_config.json";
 
     std::cout << "config file: " << FLAGS_config_file << std::endl;
-    
-    auto configFileJson = hwss::util::FileUtil::readFile(FLAGS_config_file);
+    auto configFileName = FLAGS_config_file;
+    auto configFileJson = hwss::util::FileUtil::readFile(configFileName);
     if (configFileJson->empty()) {
-        std::cout << "file: " + FLAGS_config_file << " not exist " << std::endl;
+        std::cout << "file: " + configFileName << " not exist " << std::endl;
         return 0;
     }
-    std::shared_ptr<hwss::Config> globalConfig;
+    std::shared_ptr<hwss::config::Config> globalConfig = std::make_shared<hwss::config::Config>();
     try {
-        nlohmann::json json = nlohmann::json::parse(*configFileJson, nullptr, true);
-        if (json.is_discarded()) {
-            std::cout << "json syntax error, please check json by tool: " << std::endl;
-            std::cout << "https://jsonformatter.org/" << std::endl;
-            return ;
-        }
-        hwss::Config config;
-        hwss::from_json(json, config);
-        if (!config.getHwssId().has_value()) {
-            std::cout << "hwssId missing" << std::endl;
+        nlohmann::json configJson = nlohmann::json::parse(*configFileJson, nullptr, true);
+        if (!hwssParseConfig(configJson, globalConfig)) {
+            std::cout << "parse " + configFileName + " failed" << std::endl;
             return;
         }
-        if (!config.getPort().has_value()) {
-            std::cout << "port missing" << std::endl;
-            return;
-        }
-        if (!config.getProtocol().has_value()) {
-            std::cout << "protocol missing" << std::endl;
-            return;
-        }
-        if (!(config.getProtocol().value() == "wss" || config.getProtocol().value()  == "ws")) {
-            std::cout << "protocol " << config.getProtocol().value() << " is not supported, protocol only support wss or ws"  << std::endl;
-            return;
-        }
-        if (config.getProtocol().value()  == "wss") {
-            if (!config.getKeyFileName().has_value()) {
-                std::cout << "keyFileName missing for wss protocol " << std::endl;
-                return;
-            }
-            if (!config.getCertFileName().has_value()) {
-                std::cout << "certFileName missing for wss protocol " << std::endl;
-                return;
-            }
-        }
-        
-        if (!config.getPassphrase().has_value()) {
-            config.setPassphrase("");
-        }
-        
-        if (!config.getMaxConnNum().has_value()) {
-            std::cout << "maxConnNum missing " << std::endl;
-            return;
-        }
-        
-        if (config.getMaxConnNum().value() <= 0) {
-            std::cout << "maxConnNum should be bigger than zero " << std::endl;
-            return;
-        }
-        
-        
-        globalConfig = std::make_shared<hwss::Config>(std::move(config));
+        std::cout << globalConfig->getHwssId() << " protocol " << globalConfig->getProtocol() << " start at port " << globalConfig->getPort() << std::endl;
+    } catch(nlohmann::json::type_error e) {
+        std::cout << e.what() << std::endl;
+        return;
     } catch(nlohmann::json::parse_error e) {
         std::cout << e.what() << std::endl;
         return;
     }
     
-    std::optional<std::string> hello;
     
     
-    std::cout << globalConfig->getHwssId().value() << std::endl;
-  
-    std::cout << hello.value_or("") << std::endl;
-  
-    
+ 
+    hwss::Role_Admin;
    
     /**
     /* ws->getUserData returns one of these */
-    struct PerSocketData {
-        /* Fill with user data */
-        bool roleAdmin;
-        bool hasAuth;
-        const std::string appId;
-        const int64_t connId;
+
+    /**
+     * custom socket data on per socket
+     */
+    struct HwssSocketData {
+        uint8_t role;
+        uint8_t status;
+        uint8_t proto_version; //自定义通信协议版本，admin 和router才生效。
+        int32_t countInSeconds;
+        int32_t kbInSeconds;
+        std::string connId;
+        std::string authId;
     };
+    
+  
+  
+    
+   auto runApp2 = []<bool SSL>() {
+        
+   };
+
+    //runApp(true);
+   //runApp<false>();
+    runApp<false>();
+    
+    runApp2.template operator()<false>();
+    
+    constexpr auto c = []<int I>() {};
+    c.template operator()<2>();
+    
+
 
 
     /* Keep in mind that uWS::SSLApp({options}) is the same as uWS::App() when compiled without SSL support.
@@ -116,7 +102,7 @@ int main(int argc, const char * argv[]) {
 	    .cert_file_name = "/Users/efurture/hwss/hwss/tool/example.com.pem",
 	    .passphrase = ""
 	})
-    .ws<PerSocketData>("/*", {
+    .ws<HwssSocketData>("/*", {
         /* Settings */
         .compression = uWS::CompressOptions(uWS::SHARED_COMPRESSOR | uWS::SHARED_DECOMPRESSOR),
         .idleTimeout = 120,
@@ -126,6 +112,7 @@ int main(int argc, const char * argv[]) {
         .sendPingsAutomatically = true,
         /* Handlers */
         .upgrade = [](uWS::HttpResponse<true> *res, uWS::HttpRequest* req, auto *context) {
+            /**
             std::cout<<  res->getRemoteAddressAsText()  << " url " << req->getFullUrl() << " url " << req->getUrl() << " " << std::endl;
             auto appId = req->getQuery("app_id");
             auto appToken = req->getQuery("app_token");
@@ -154,12 +141,10 @@ int main(int argc, const char * argv[]) {
                 if (hwssIsDebug) {
                     std::cout << "app_id " << appId << " upgrade success" << std::endl;
                 }
-                res->template upgrade<PerSocketData>({
-                                /* We initialize PerSocketData struct here */
+                res->template upgrade<HwssSocketData>({
+                                /* We initialize PerSocketData struct here
                                 .appId = std::string(appId),
-                                .connId = hwss::nextConnId(),
-                                .roleAdmin = false,
-                                .hasAuth = false
+                                .connId = std::string("hello world")
                             }, req->getHeader("sec-websocket-key"),
                                 req->getHeader("sec-websocket-protocol"),
                                 req->getHeader("sec-websocket-extensions"),
@@ -183,10 +168,10 @@ int main(int argc, const char * argv[]) {
              * HttpRequest (req) is ONLY valid in this very callback, so any data you will need later
              * has to be COPIED into PerSocketData here. */
 
-            /* Immediately upgrading without doing anything "async" before, is simple */
+            /* Immediately upgrading without doing anything "async" before, is simple
         
-            res->template upgrade<PerSocketData>({
-                /* We initialize PerSocketData struct here */
+            res->template upgrade<HwssSocketData>({
+                /* We initialize PerSocketData struct here 
                 .appId = std::string(appId),
                 .connId = hwss::nextConnId(),
                 .roleAdmin = true,
@@ -194,7 +179,7 @@ int main(int argc, const char * argv[]) {
             }, req->getHeader("sec-websocket-key"),
                 req->getHeader("sec-websocket-protocol"),
                 req->getHeader("sec-websocket-extensions"),
-                context);
+                context);*/
 
             /* If you don't want to upgrade you can instead respond with custom HTTP here,
              * such as res->writeStatus(...)->writeHeader(...)->end(...); or similar.*/
@@ -203,8 +188,9 @@ int main(int argc, const char * argv[]) {
              * see UpgradeAsync example instead. */
         },
         .open = [](auto *ws) {
-            /* Open event here, you may access ws->getUserData() which points to a PerSocketData struct */
-            const PerSocketData* perSocketData = ws->getUserData();
+            /**
+            /* Open event here, you may access ws->getUserData() which points to a PerSocketData struct
+            const HwssSocketData* perSocketData = ws->getUserData();
             std::shared_ptr<hwss::Manager> manager = hwss::manager;
             int64_t connId = perSocketData->connId;
             if (manager->connIdClients[connId] != nullptr) {
@@ -212,11 +198,12 @@ int main(int argc, const char * argv[]) {
                     std::cout << "error connId repeat " << connId << std::endl;
                 }
             }
-            manager->connIdClients[connId] = ws;
+            manager->connIdClients[connId] = ws;*/
 
         },
         .message = [](auto *ws, std::string_view message, uWS::OpCode opCode) {
-            const PerSocketData* perSocketData = ws->getUserData();
+            /**
+            const HwssSocketData* perSocketData = ws->getUserData();
             if (perSocketData->roleAdmin) {
                  //handle redirect message to client
             } else {
@@ -226,7 +213,7 @@ int main(int argc, const char * argv[]) {
                 } else {
 
                 }
-            }
+            } */
             /* This is the opposite of what you probably want; compress if message is LARGER than 16 kb
              * the reason we do the opposite here; compress if SMALLER than 16 kb is to allow for 
              * benchmarking of large message sending without compression */
@@ -238,14 +225,15 @@ int main(int argc, const char * argv[]) {
             /* Check ws->getBufferedAmount() here */
         },
         .close = [](auto *ws, int /*code*/, std::string_view /*message*/) {
-            /* You may access ws->getUserData() here */
-           const PerSocketData* perSocketData = ws->getUserData();
+            /**
+            You may access ws->getUserData() here
+           const HwssSocketData* perSocketData = ws->getUserData();
            const int64_t connId = perSocketData->connId;
            std::shared_ptr<hwss::Manager> manager = hwss::manager;
            manager->connIdClients.erase(connId);
            if (hwssIsDebug) {
                 std::cout << "close connection connId " << connId << " connections " << manager->connIdClients.size() << std::endl;
-            }
+            } */
             // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent/code
         }
     });

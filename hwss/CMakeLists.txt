@@ -129,6 +129,8 @@ add_executable(hwss
        src/util/file_util.h
        src/util/file_util.cc
        src/config/hwss_config.h
+       src/config/hwss_config_parser.h
+       src/config/hwss_config_parser.cc
        src/hwss.h src/hwss.cc)
 
 

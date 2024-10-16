@@ -1,5 +1,5 @@
 rm -rf xbuild
-mkdir -p xbuild 
-cmake -G Xcode -DCMAKE_BUILD_TYPE=Release -B xbuild 
-## cmake -DCMAKE_BUILD_TYPE=Debug -B xbuild 
+mkdir -p xbuild
+## debug build
+cmake -G Xcode -B xbuild
 make -C xbuild 
