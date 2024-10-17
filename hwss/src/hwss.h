@@ -8,6 +8,7 @@
 #ifndef hwss_h
 #define hwss_h
 #include <string>
+#include <string_view>
 #include <vector>
 #include <map>
 #include <iostream>
@@ -33,6 +34,19 @@ DEFINE_bool  (help,        false, "show help on all flags [tip: all flags can ha
  */
 
 
+/**
+ * custom socket data on per socket
+ */
+struct HwssSocketData {
+    uint8_t role;
+    uint8_t status;
+    uint8_t proto_version; //自定义通信协议版本，admin 和router才生效。
+    int32_t countInSeconds;
+    int32_t kbInSeconds;
+    std::string connId;
+    std::string authId;
+};
+
 
 namespace hwss {
 
@@ -42,7 +56,8 @@ namespace hwss {
 
         const uint8_t StatusUpgrade = 0;
         const uint8_t StatusOpen = 1;
-        const uint8_t StatusClose = 2;
+        const uint8_t StatusAuthed = 2;
+        const uint8_t StatusClose = 3;
 }
 
 

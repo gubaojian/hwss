@@ -17,9 +17,312 @@ static const char *HTTP_400_OK = "400 OK";
 #define hwssIsDebug   true
 
 
-template <bool SSL> void runApp() {
+hwss::config::Config* config;
+
+std::unordered_map<std::string, hwss::config::Client> clients;
+
+template <bool SSL> void _failedUpgrade(uWS::HttpResponse<SSL> *res, const std::string& msg){
+    res->writeStatus(msg);
+    res->end(msg, true);
+}
+
+
+template <bool SSL> void _handleUpgrade(uWS::HttpResponse<SSL> *res,
+                                        uWS::HttpRequest* req,
+                                        auto *context) {
+    auto role = req->getQuery("role");
+    if (role == "client") {
+        auto appId = req->getQuery("appId");
+        auto appToken = req->getQuery("appToken");
+        if (appId.empty() || appToken.empty()) {
+            _failedUpgrade(res, "400 Bad Request missing appId or appToken for client role");
+            return;
+        }
+        auto it = clients.find(appId.data());
+        if (it == clients.end()) {
+            _failedUpgrade(res, "400 Bad Request wrong appId or appToken for client role");
+            return;
+        }
+        bool authSuccess = false;
+        if (it->second.getAppId() == appId && it->second.getAppToken() == appToken) {
+            authSuccess = true;
+        }
+        if (!authSuccess) {
+            _failedUpgrade(res, "400 Bad Request appId or appToken check failed for client role");
+            return;
+        }
+        //connId
+        res->template upgrade<HwssSocketData>({
+            .role = hwss::Role_Client,
+            .status = hwss::StatusUpgrade,
+            .proto_version = 0,
+            .countInSeconds = 0,
+            .kbInSeconds = 0,
+        },  req->getHeader("sec-websocket-key"),
+            req->getHeader("sec-websocket-protocol"),
+            req->getHeader("sec-websocket-extensions"),
+            context
+        );
+    } else if (role == "admin") {
+        
+    } else if (role == "router") {
+        
+    } else {
+        _failedUpgrade(res, "400 Bad Request missing role query parameter, please pass connect role");
+        return;
+    }
+}
+
+
+// 两个不同的入口，处理逻辑相同，通过模板抽取相同处理逻辑。
+void runWssApp() {
+    auto app = uWS::SSLApp({
+        .key_file_name = config->getKeyFileName().c_str(),
+        .cert_file_name = config->getCertFileName().c_str(),
+        .passphrase = config->getPassphrase().c_str()
+    });
+    app.ws<HwssSocketData>("/ws", {
+        .compression = uWS::CompressOptions(uWS::SHARED_COMPRESSOR | uWS::SHARED_DECOMPRESSOR),
+        .idleTimeout = 120, //set maxback pressure for router and admin
+        .closeOnBackpressureLimit = false,
+        .resetIdleTimeoutOnSend = false,
+        .sendPingsAutomatically = true,
+        /* Handlers */
+        .upgrade = [](uWS::HttpResponse<true> *res, uWS::HttpRequest* req, auto *context) {
+            _handleUpgrade<true>(res, req, context);
+            /**
+            std::cout<<  res->getRemoteAddressAsText()  << " url " << req->getFullUrl() << " url " << req->getUrl() << " " << std::endl;
+            auto appId = req->getQuery("app_id");
+            auto appToken = req->getQuery("app_token");
+            auto group = req->getQuery("group");
+            auto fmt = req->getQuery("fmt");
+            if (hwssIsDebug) {
+               std::cout << "group " << group << "app_id " << appId << "app_token" << appToken << group << std::endl;
+            }
+            if (!(group == groupAdmin || group == groupClient)) {
+                if (hwssIsDebug) {
+                    std::cout << "missing group parameter, please pass group=client or group=admin parameter: " << group << std::endl;
+                }
+                res->writeStatus("400 Bad Request missing group parameter, please pass group=client or group=admin parameter");
+                res->end("", true);
+                return;
+            }
+            if (appId.length() < 1) {
+                 if (hwssIsDebug) {
+                    std::cout << "missing app_id parameter, please pass like app_id=test" << std::endl;
+                }
+                res->writeStatus("400 Bad Request missing app_id parameter, please pass like app_id=test");
+                res->end("", true);
+                return;
+            }
+            if (group == groupClient) {
+                if (hwssIsDebug) {
+                    std::cout << "app_id " << appId << " upgrade success" << std::endl;
+                }
+                res->template upgrade<HwssSocketData>({
+                                /* We initialize PerSocketData struct here
+                                .appId = std::string(appId),
+                                .connId = std::string("hello world")
+                            }, req->getHeader("sec-websocket-key"),
+                                req->getHeader("sec-websocket-protocol"),
+                                req->getHeader("sec-websocket-extensions"),
+                                context);
+                 return;
+            }
+            //handle for group admin
+            if (appToken.length() < 1) {
+                if (hwssIsDebug) {
+                    std::cout << "missing app_token parameter, please pass like app_toke=test" << std::endl;
+                }
+                res->writeStatus("400 Bad Request missing app_token parameter, please pass like app_token=test");
+                res->end("", true);
+                return;
+            }
+
+            //FIXME CHECK PERMISSION
+    
+            /* You may read from req only here, and COPY whatever you need into your PerSocketData.
+             * PerSocketData is valid from .open to .close event, accessed with ws->getUserData().
+             * HttpRequest (req) is ONLY valid in this very callback, so any data you will need later
+             * has to be COPIED into PerSocketData here. */
+
+            /* Immediately upgrading without doing anything "async" before, is simple
+        
+            res->template upgrade<HwssSocketData>({
+                /* We initialize PerSocketData struct here
+                .appId = std::string(appId),
+                .connId = hwss::nextConnId(),
+                .roleAdmin = true,
+                .hasAuth = false
+            }, req->getHeader("sec-websocket-key"),
+                req->getHeader("sec-websocket-protocol"),
+                req->getHeader("sec-websocket-extensions"),
+                context);*/
+
+            /* If you don't want to upgrade you can instead respond with custom HTTP here,
+             * such as res->writeStatus(...)->writeHeader(...)->end(...); or similar.*/
+
+            /* Performing async upgrade, such as checking with a database is a little more complex;
+             * see UpgradeAsync example instead. */
+        },
+        .open = [](auto *ws) {
+            /**
+            /* Open event here, you may access ws->getUserData() which points to a PerSocketData struct
+            const HwssSocketData* perSocketData = ws->getUserData();
+            std::shared_ptr<hwss::Manager> manager = hwss::manager;
+            int64_t connId = perSocketData->connId;
+            if (manager->connIdClients[connId] != nullptr) {
+                if (hwssIsDebug) {
+                    std::cout << "error connId repeat " << connId << std::endl;
+                }
+            }
+            manager->connIdClients[connId] = ws;*/
+
+        },
+        .message = [](auto *ws, std::string_view message, uWS::OpCode opCode) {
+            /**
+            const HwssSocketData* perSocketData = ws->getUserData();
+            if (perSocketData->roleAdmin) {
+                 //handle redirect message to client
+            } else {
+                //redirct message to admin if has auther;
+                if (perSocketData->hasAuth) {
+
+                } else {
+
+                }
+            } */
+            /* This is the opposite of what you probably want; compress if message is LARGER than 16 kb
+             * the reason we do the opposite here; compress if SMALLER than 16 kb is to allow for
+             * benchmarking of large message sending without compression */
+            ws->send(message, opCode, message.length() < 16 * 1024);
+
+            ws->end(0, "hello world");
+        },
+        .drain = [](auto */*ws*/) {
+            /* Check ws->getBufferedAmount() here */
+        },
+        .close = [](auto *ws, int /*code*/, std::string_view /*message*/) {
+            /**
+            You may access ws->getUserData() here
+           const HwssSocketData* perSocketData = ws->getUserData();
+           const int64_t connId = perSocketData->connId;
+           std::shared_ptr<hwss::Manager> manager = hwss::manager;
+           manager->connIdClients.erase(connId);
+           if (hwssIsDebug) {
+                std::cout << "close connection connId " << connId << " connections " << manager->connIdClients.size() << std::endl;
+            } */
+            // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent/code
+        }
+    });
+}
+
+// 两个不同的入口，处理逻辑相同，通过模板抽取相同处理逻辑。
+void runWsApp() {
+    auto app = uWS::App({
+        /* There are example certificates in uWebSockets.js repo */
+        .key_file_name = "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
+        .cert_file_name = "/Users/efurture/hwss/hwss/tool/example.com.pem",
+        .passphrase = ""
+    });
+    app.ws<HwssSocketData>("/ws", {
+        /* Settings */
+        .compression = uWS::CompressOptions(uWS::DEDICATED_COMPRESSOR_4KB | uWS::DEDICATED_DECOMPRESSOR),
+        .maxPayloadLength = 100 * 1024 * 1024,
+        .idleTimeout = 16,
+        .maxBackpressure = 100 * 1024 * 1024,
+        .closeOnBackpressureLimit = false,
+        .resetIdleTimeoutOnSend = false,
+        .sendPingsAutomatically = true,
+        /* Handlers */
+        .upgrade = [](uWS::HttpResponse<false> *res, uWS::HttpRequest* req, auto *context) {
+            
+        },
+        .open = [](auto *ws) {
+            /* Open event here, you may access ws->getUserData() which points to a PerSocketData struct */
+
+        },
+        .message = [](auto *ws, std::string_view message, uWS::OpCode opCode) {
+            /* This is the opposite of what you probably want; compress if message is LARGER than 16 kb
+             * the reason we do the opposite here; compress if SMALLER than 16 kb is to allow for
+             * benchmarking of large message sending without compression */
+            ws->send(message, opCode, message.length() < 16 * 1024);
+        },
+        .dropped = [](auto */*ws*/, std::string_view /*message*/, uWS::OpCode /*opCode*/) {
+            /* A message was dropped due to set maxBackpressure and closeOnBackpressureLimit limit */
+        },
+        .drain = [](auto */*ws*/) {
+            /* Check ws->getBufferedAmount() here */
+        },
+        .ping = [](auto */*ws*/, std::string_view) {
+            /* Not implemented yet */
+        },
+        .pong = [](auto */*ws*/, std::string_view) {
+            /* Not implemented yet */
+        },
+        .close = [](auto */*ws*/, int /*code*/, std::string_view /*message*/) {
+            /* You may access ws->getUserData() here */
+        }
+    }).listen(9001, [](auto *listen_socket) {
+        if (listen_socket) {
+            std::cout << "Listening on port " << 9001 << std::endl;
+        }
+    }).run();
+}
+
+template <const bool SSL> void runApp() {
+    
+    auto app = uWS::CachingApp<true>({
+        .key_file_name = config->getKeyFileName().c_str(),
+        .cert_file_name = config->getCertFileName().c_str(),
+        .passphrase = config->getPassphrase().c_str()
+    });
+    app.ws<HwssSocketData>("/*", {
+        /* Settings */
+        .compression = uWS::CompressOptions(uWS::DEDICATED_COMPRESSOR_4KB | uWS::DEDICATED_DECOMPRESSOR),
+        .maxPayloadLength = 100 * 1024 * 1024,
+        .idleTimeout = 16,
+        .maxBackpressure = 100 * 1024 * 1024,
+        .closeOnBackpressureLimit = false,
+        .resetIdleTimeoutOnSend = false,
+        .sendPingsAutomatically = true,
+        /* Handlers */
+        .upgrade = nullptr,
+        .open = [](auto */*ws*/) {
+            /* Open event here, you may access ws->getUserData() which points to a PerSocketData struct */
+
+        },
+        .message = [](auto *ws, std::string_view message, uWS::OpCode opCode) {
+            /* This is the opposite of what you probably want; compress if message is LARGER than 16 kb
+             * the reason we do the opposite here; compress if SMALLER than 16 kb is to allow for
+             * benchmarking of large message sending without compression */
+            ws->send(message, opCode, message.length() < 16 * 1024);
+        },
+        .dropped = [](auto */*ws*/, std::string_view /*message*/, uWS::OpCode /*opCode*/) {
+            /* A message was dropped due to set maxBackpressure and closeOnBackpressureLimit limit */
+        },
+        .drain = [](auto */*ws*/) {
+            /* Check ws->getBufferedAmount() here */
+        },
+        .ping = [](auto */*ws*/, std::string_view) {
+            /* Not implemented yet */
+        },
+        .pong = [](auto */*ws*/, std::string_view) {
+            /* Not implemented yet */
+        },
+        .close = [](auto */*ws*/, int /*code*/, std::string_view /*message*/) {
+            /* You may access ws->getUserData() here */
+        }
+    }).listen(9001, [](auto *listen_socket) {
+        if (listen_socket) {
+            std::cout << "Listening on port " << 9001 << std::endl;
+        }
+    }).run();
     
 }
+
+
+
 
 int main(int argc, const char * argv[]) {
     gflags::SetVersionString("0.0.1");
@@ -45,6 +348,7 @@ int main(int argc, const char * argv[]) {
             std::cout << "parse " + configFileName + " failed" << std::endl;
             return;
         }
+        config = globalConfig.get();
         std::cout << globalConfig->getHwssId() << " protocol " << globalConfig->getProtocol() << " start at port " << globalConfig->getPort() << std::endl;
     } catch(nlohmann::json::type_error e) {
         std::cout << e.what() << std::endl;
@@ -54,7 +358,18 @@ int main(int argc, const char * argv[]) {
         return;
     }
     
+    auto& value = clients["not exist"];
     
+    std::cout << "value" << value.getAppId() << std::endl;
+    
+    //runApp(true);
+   //runApp<false>();
+    if (globalConfig->getProtocol() == "wss") {
+        runWssApp();
+    } else {
+        runWsApp();
+    }
+   
     
  
     hwss::Role_Admin;
@@ -62,41 +377,17 @@ int main(int argc, const char * argv[]) {
     /**
     /* ws->getUserData returns one of these */
 
-    /**
-     * custom socket data on per socket
-     */
-    struct HwssSocketData {
-        uint8_t role;
-        uint8_t status;
-        uint8_t proto_version; //自定义通信协议版本，admin 和router才生效。
-        int32_t countInSeconds;
-        int32_t kbInSeconds;
-        std::string connId;
-        std::string authId;
-    };
-    
-  
-  
-    
-   auto runApp2 = []<bool SSL>() {
-        
-   };
 
     //runApp(true);
    //runApp<false>();
-    runApp<false>();
-    
-    runApp2.template operator()<false>();
-    
-    constexpr auto c = []<int I>() {};
-    c.template operator()<2>();
+    //runApp<true>();
     
 
 
 
     /* Keep in mind that uWS::SSLApp({options}) is the same as uWS::App() when compiled without SSL support.
      * You may swap to using uWS:App() if you don't need SSL */
-    uWS::SSLApp({
+    uWS::App({
         /* There are example certificates in uWebSockets.js repo */
 	    .key_file_name = "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
 	    .cert_file_name = "/Users/efurture/hwss/hwss/tool/example.com.pem",
@@ -111,7 +402,7 @@ int main(int argc, const char * argv[]) {
         .resetIdleTimeoutOnSend = false,
         .sendPingsAutomatically = true,
         /* Handlers */
-        .upgrade = [](uWS::HttpResponse<true> *res, uWS::HttpRequest* req, auto *context) {
+        .upgrade = [](uWS::HttpResponse<false> *res, uWS::HttpRequest* req, auto *context) {
             /**
             std::cout<<  res->getRemoteAddressAsText()  << " url " << req->getFullUrl() << " url " << req->getUrl() << " " << std::endl;
             auto appId = req->getQuery("app_id");

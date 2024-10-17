@@ -56,7 +56,7 @@ set(CMAKE_FIND_LIBRARY_SUFFIXES .a ${CMAKE_FIND_LIBRARY_SUFFIXES})
 
 #find_library(ZSTD_LIB zstd ${CMAKE_SOURCE_DIR}/third_party/zstd-1.5.2)
 
-find_library(UUID_STATIC_LIB uuid ${CMAKE_SOURCE_DIR}/third_party/libuuid-1.0.3/.libs/)
+find_library(UUID_STATIC_LIB uuid ${CMAKE_SOURCE_DIR}/third_party/libuuid-1.0.3/.libs/ NO_DEFAULT_PATH)
 
 
 ## 添加NO_DEFAULT_PATH 仅从路径里面找，防止找到系统的共享库
@@ -128,6 +128,8 @@ add_subdirectory(test)
 add_executable(hwss
        src/util/file_util.h
        src/util/file_util.cc
+       src/util/uuid_util.h
+       src/util/uuid_util.cc
        src/config/hwss_config.h
        src/config/hwss_config_parser.h
        src/config/hwss_config_parser.cc
