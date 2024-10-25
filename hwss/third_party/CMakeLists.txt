@@ -9,3 +9,11 @@ add_subdirectory(json-3.11.3)
 
 
 add_subdirectory(gflags)
+
+
+add_subdirectory(stduuid)
+
+
+add_subdirectory(uuid_v4)
+
+

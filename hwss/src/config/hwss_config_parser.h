@@ -14,10 +14,12 @@
 #include <memory>
 
 #include "hwss_config.h"
+#include "config/hwss_config_finder.h"
 #include "json.hpp"
 
 
-bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::config::Config>& globalConfig);
+bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::config::Config>& globalConfig,
+    std::shared_ptr<hwss::config::ConfigFinder>& configFinder);
 
 
 #endif /* hwss_config_parser_h */

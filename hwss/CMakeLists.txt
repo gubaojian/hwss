@@ -15,6 +15,16 @@ set(CMAKE_CXX_FLAGS "-DLIBUS_USE_OPENSSL ")
 ## project name
 project(hwss)
 
+
+## enable avx2 for uuid_v4
+if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native")
+elseif (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /MT")
+  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /MTd")
+endif ()
+
+
 enable_testing()
 # add third party library
 add_subdirectory(third_party)
@@ -29,6 +39,7 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/src/)
 
 include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/src)  
 
+
 message("${CMAKE_SOURCE_DIR}/third_party/uWebSockets/src/ ${CMAKE_BINARY_DIR} ${CMAKE_CURRENT_BINARY_DIR}  ${GFLAGS_INCLUDE_DIR}")
 
 
@@ -39,6 +50,13 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/yyjson-master/src)
 
 
 include_directories(${CMAKE_SOURCE_DIR}/third_party/json-3.11.3/single_include/nlohmann)  
+
+
+include_directories(${CMAKE_SOURCE_DIR}/third_party/uuid_v4)  
+
+include_directories(${CMAKE_SOURCE_DIR}/third_party/stduuid/include)  
+
+include_directories(${CMAKE_SOURCE_DIR}/third_party/fast-hex/src)
 
 
 include_directories(${CMAKE_BINARY_DIR}/third_party/gflags/include)  
@@ -121,23 +139,63 @@ endif()
 ## )
 
 
-add_subdirectory(test)
+## add_subdirectory(test)
 
 
-## executable 
+
+set(FAST_HEX_SOURCES
+      third_party/fast-hex/src/hex.h
+      third_party/fast-hex/src/hex.cc
+)
+
+
+set(HWSS_COMMON_SOURCES
+      src/util/file_util.h
+      src/util/file_util.cc
+      src/util/uuid_util.h
+      src/util/uuid_util.cc
+      src/util/util.h
+      src/util/util.cc
+      src/config/hwss_config.h
+      src/config/hwss_config_finder.h
+      src/config/hwss_config_parser.h
+      src/config/hwss_config_parser.cc
+)
+
+
+
+## hwss executable
 add_executable(hwss
-       src/util/file_util.h
-       src/util/file_util.cc
-       src/util/uuid_util.h
-       src/util/uuid_util.cc
-       src/config/hwss_config.h
-       src/config/hwss_config_parser.h
-       src/config/hwss_config_parser.cc
-       src/hwss.h src/hwss.cc)
+       ${FAST_HEX_SOURCES}
+       ${HWSS_COMMON_SOURCES}
+       src/hwss.h
+       src/hwss.cc
+  )
 
 
 target_link_libraries(
   hwss
+  ${UUID_STATIC_LIB}
+  ${ZLIB_LIB}
+  ${BORINGSSL_crypto_STATIC_LIB}
+  ${BORINGSSL_ssl_STATIC_LIB}
+  ${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/uSockets.a
+  yyjson
+  gflags::gflags
+)
+
+
+## hwss test executable
+add_executable(hwss_test
+       ${FAST_HEX_SOURCES}
+       ${HWSS_COMMON_SOURCES}
+       test/uuid_bench_test_main.cc
+       test/hwss_test.cc
+  )
+
+
+target_link_libraries(
+  hwss_test
   ${UUID_STATIC_LIB}
   ${ZLIB_LIB}
   ${BORINGSSL_crypto_STATIC_LIB}

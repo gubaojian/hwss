@@ -5,15 +5,13 @@
 //  Created by efurture on 2024/10/16.
 //
 
-#ifndef hwss_config_parser_h
-#define hwss_config_parser_h
 #include <string>
 #include <vector>
 #include <map>
 #include <iostream>
 #include <memory>
 
-#include "hwss_config.h"
+#include "hwss_config_parser.h"
 #include "json.hpp"
 
 std::string hwss_parse_json_get_string(const nlohmann::json& json, const std::string& field) {
@@ -99,7 +97,8 @@ int64_t hwss_parse_json_get_int64(const nlohmann::json& json, const std::string&
 }
 
 
-bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::config::Config>& globalConfig) {
+bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::config::Config>& config,
+    std::shared_ptr<hwss::config::ConfigFinder>& configFinder) {
     if (configJson.is_discarded()) {
         std::cout << "json syntax error, please check json by tool: " << std::endl;
         std::cout << "https://jsonformatter.org/" << std::endl;
@@ -111,13 +110,13 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
         if(hwssId.empty()) {
             return false;
         }
-        globalConfig->setHwssId(hwssId);
+        config->setHwssId(hwssId);
         
         int64_t port = hwss_parse_json_get_int64(configJson, "port");
         if (port <= 0) {
             return false;
         }
-        globalConfig->setPort(port);
+        config->setPort(port);
         
         auto protocol = hwss_parse_json_get_string(configJson, "protocol");
         if(protocol.empty()) {
@@ -127,15 +126,15 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
             std::cout << "protocol " << protocol << " is not supported, protocol only support wss or ws"  << std::endl;
             return false;
         }
-        globalConfig->setProtocol(protocol);
+        config->setProtocol(protocol);
         if (protocol == "wss") {
             auto keyFileName = hwss_parse_json_get_string(configJson, "keyFileName");
             auto certFileName = hwss_parse_json_get_string(configJson, "certFileName");
             if (keyFileName.empty() || certFileName.empty()) {
                 return false;
             }
-            globalConfig->setKeyFileName(keyFileName);
-            globalConfig->setCertFileName(certFileName);
+            config->setKeyFileName(keyFileName);
+            config->setCertFileName(certFileName);
             //FIXME get public key from certFileName by c++ language
             //Improve verify key and cert
             auto passphrase = configJson["passphrase"];
@@ -144,7 +143,7 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
                     std::cout <<"passphrase should be string type" << std::endl;
                     return false;
                 }
-                globalConfig->setPassphrase(nlohmann::to_string(passphrase));
+                config->setPassphrase(nlohmann::to_string(passphrase));
             }
         }
         
@@ -152,7 +151,7 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
         if (maxConnNum <= 0) {
             return false;
         }
-        globalConfig->setMaxConnNum(maxConnNum);
+        config->setMaxConnNum(maxConnNum);
     }
     
     //parse clients
@@ -166,7 +165,7 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
             std::cout << "clients should be array element" << std::endl;
             return false;
         }
-        auto& clients = globalConfig->getMutableClients();
+        auto& clients = config->getMutableClients();
         clients.clear();
         for(int i=0; i<clientsJson.size(); i++) {
             auto& clientJson = clientsJson[i];
@@ -212,6 +211,7 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
             }
             
             clients.emplace_back(client);
+            configFinder->appIdClientsMap[appId] = client;
         }
     }
     
@@ -227,7 +227,7 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
             std::cout << "servers should be array element" << std::endl;
             return false;
         }
-        auto& serevers = globalConfig->getMutableServers();
+        auto& serevers = config->getMutableServers();
         serevers.clear();
         for(int i=0; i<serversJson.size(); i++) {
             auto& serverJson = serversJson[i];
@@ -299,6 +299,7 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
                 }
             }
             serevers.emplace_back(server);
+            configFinder->appIdServersMap[serverAppId] = server;
         }
     }
     
@@ -314,7 +315,7 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
             std::cout << "routers should be array element" << std::endl;
             return false;
         }
-        auto& routers = globalConfig->getMutableRouters();
+        auto& routers = config->getMutableRouters();
         routers.clear();
         for(int i=0; i<routersJson.size(); i++) {
             auto& routerJson = routersJson[i];
@@ -358,13 +359,6 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
         }
     }
     
-    
-    
     return true;
 }
 
-
-
-
-
-#endif /* hwss_config_parser_h */

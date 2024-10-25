@@ -24,7 +24,7 @@ namespace hwss {
     }
 
     std::string authMsg(const std::string_view& message) {
-        
+        return "";
     }
 
 }

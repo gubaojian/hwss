@@ -17,9 +17,12 @@ static const char *HTTP_400_OK = "400 OK";
 #define hwssIsDebug   true
 
 
-hwss::config::Config* config;
+hwss::config::Config* config; //move to shareptr
 
-std::unordered_map<std::string, hwss::config::Client> clients;
+
+std::shared_ptr<hwss::config::ConfigFinder> configFinder;
+
+std::unordered_map<std::string, hwss::config::Client> appIdClientsMap; //FIXME Finder
 
 template <bool SSL> void _failedUpgrade(uWS::HttpResponse<SSL> *res, const std::string& msg){
     res->writeStatus(msg);
@@ -38,9 +41,9 @@ template <bool SSL> void _handleUpgrade(uWS::HttpResponse<SSL> *res,
             _failedUpgrade(res, "400 Bad Request missing appId or appToken for client role");
             return;
         }
-        auto it = clients.find(appId.data());
-        if (it == clients.end()) {
-            _failedUpgrade(res, "400 Bad Request wrong appId or appToken for client role");
+        auto it = configFinder->appIdClientsMap.find(appId.data());
+        if (it == configFinder->appIdClientsMap.end()) {
+            _failedUpgrade(res, "400 Bad Request not exist appId or appToken for client role");
             return;
         }
         bool authSuccess = false;
@@ -51,25 +54,66 @@ template <bool SSL> void _handleUpgrade(uWS::HttpResponse<SSL> *res,
             _failedUpgrade(res, "400 Bad Request appId or appToken check failed for client role");
             return;
         }
-        //connId
+        auto connId = hwss::util::UUIDUtil::genUUID();
         res->template upgrade<HwssSocketData>({
             .role = hwss::Role_Client,
             .status = hwss::StatusUpgrade,
             .proto_version = 0,
             .countInSeconds = 0,
             .kbInSeconds = 0,
+            .connId = connId,
         },  req->getHeader("sec-websocket-key"),
             req->getHeader("sec-websocket-protocol"),
             req->getHeader("sec-websocket-extensions"),
             context
         );
-    } else if (role == "admin") {
+    } else if (role == "admin" || role == "server") {
+        auto serverAppId = req->getQuery("serverAppId");
+        auto serverAppToken = req->getQuery("serverAppToken");
+        if (serverAppId.empty() || serverAppToken.empty()) {
+            _failedUpgrade(res, "400 Bad Request missing adminAppId or adminAppToken for server role");
+            return;
+        }
+        auto sec = req->getQuery("sec");
+        if (sec.empty()) {
+            _failedUpgrade(res, "400 Bad Request missing sec for server role");
+            return;
+        }
+        auto it = configFinder->appIdServersMap.find(serverAppId.data());
+        if (it == configFinder->appIdServersMap.end()) {
+            _failedUpgrade(res, "400 Bad Request not exist adminAppId for admin role");
+            return;
+        }
+        bool authSuccess = false;
+        if (it->second.getServerAppId() == serverAppId && it->second.getServerAppToken() == serverAppToken) {
+            authSuccess = true;
+        }
+        if (!authSuccess) {
+            _failedUpgrade(res, "400 Bad Request appId or appToken check failed for client role");
+            return;
+        }
         
+        //check sec parameter.
+        //format authToken=xx&authId=xx&time=xxx&hostId=xx
+        
+        
+        auto connId = hwss::util::UUIDUtil::genUUID();
+        res->template upgrade<HwssSocketData>({
+            .role = hwss::Role_Admin,
+            .status = hwss::StatusUpgrade,
+            .proto_version = 0,
+            .countInSeconds = 0,
+            .kbInSeconds = 0,
+            .connId = connId,
+        },  req->getHeader("sec-websocket-key"),
+            req->getHeader("sec-websocket-protocol"),
+            req->getHeader("sec-websocket-extensions"),
+            context
+        );
     } else if (role == "router") {
         
     } else {
         _failedUpgrade(res, "400 Bad Request missing role query parameter, please pass connect role");
-        return;
     }
 }
 
@@ -341,24 +385,25 @@ int main(int argc, const char * argv[]) {
         std::cout << "file: " + configFileName << " not exist " << std::endl;
         return 0;
     }
+    configFinder = std::make_shared<hwss::config::ConfigFinder>();
     std::shared_ptr<hwss::config::Config> globalConfig = std::make_shared<hwss::config::Config>();
     try {
         nlohmann::json configJson = nlohmann::json::parse(*configFileJson, nullptr, true);
-        if (!hwssParseConfig(configJson, globalConfig)) {
+        if (!hwssParseConfig(configJson, globalConfig, configFinder)) {
             std::cout << "parse " + configFileName + " failed" << std::endl;
-            return;
+            return 0;
         }
         config = globalConfig.get();
         std::cout << globalConfig->getHwssId() << " protocol " << globalConfig->getProtocol() << " start at port " << globalConfig->getPort() << std::endl;
     } catch(nlohmann::json::type_error e) {
         std::cout << e.what() << std::endl;
-        return;
+        return 0;
     } catch(nlohmann::json::parse_error e) {
         std::cout << e.what() << std::endl;
-        return;
+        return 0;
     }
     
-    auto& value = clients["not exist"];
+    auto& value = appIdClientsMap["not exist"];
     
     std::cout << "value" << value.getAppId() << std::endl;
     
@@ -371,12 +416,54 @@ int main(int argc, const char * argv[]) {
     }
    
     
+    
+    std::random_device rd;
+    auto seed_data = std::array<int, std::mt19937::state_size> {};
+    std::generate(std::begin(seed_data), std::end(seed_data), std::ref(rd));
+    std::seed_seq seq(std::begin(seed_data), std::end(seed_data));
+    std::mt19937 engine(seq);
+    
  
     hwss::Role_Admin;
    
     /**
     /* ws->getUserData returns one of these */
+    
+    auto start = std::chrono::high_resolution_clock::now();
+    auto end = std::chrono::high_resolution_clock::now();
+    auto used = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+  
+    
+    std::cout << engine() << std::endl;
+    std::cout << engine() << std::endl;
+    
+    std::mt19937 defaultEngine;
+   
+    std::cout << defaultEngine() << std::endl;
+    std::cout << defaultEngine() << std::endl;
+    
 
+    
+    std::cout << hwss::util::UUIDUtil::genUUID() << std::endl;
+    std::cout << hwss::util::UUIDUtil::genUUID() << std::endl;
+
+    
+    start = std::chrono::high_resolution_clock::now();
+    for(int i=0; i<10000*100; i++) {
+        hwss::util::UUIDUtil::genUUID();
+    }
+    end = std::chrono::high_resolution_clock::now();
+    used = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    std::cout << "lib uuid " << used.count() << "ms " << std::endl;
+    
+    start = std::chrono::high_resolution_clock::now();
+    for(int i=0; i<10000*100; i++) {
+        hwss::util::UUIDUtil::genFastUUIDByAVX2();
+    }
+    end = std::chrono::high_resolution_clock::now();
+    used = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    std::cout << "lib uuid time " << used.count() << "ms " << std::endl;
+    
 
     //runApp(true);
    //runApp<false>();
@@ -536,4 +623,5 @@ int main(int argc, const char * argv[]) {
     }).run();*/
     
     gflags::ShutDownCommandLineFlags();
+    return 0;
 }

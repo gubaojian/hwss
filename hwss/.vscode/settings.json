@@ -71,7 +71,8 @@
         "typeindex": "cpp",
         "memory": "cpp",
         "print": "cpp",
-        "regex": "cpp"
+        "regex": "cpp",
+        "random": "cpp"
     },
     "cmake.sourceDirectory": "${workspaceFolder}"
 }

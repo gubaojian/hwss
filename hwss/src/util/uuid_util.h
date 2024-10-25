@@ -4,9 +4,18 @@
 #include <memory>
 #include <string>
 #include <stdio.h>
+#include <iostream>
+
+
+#define USE
 
 
 /**
+ 
+  https://github.com/crashoz/uuid_v4/
+  https://github.com/mariusbancila/stduuid/
+  https://www.boost.org/doc/libs/1_86_0/libs/uuid/doc/html/uuid.html
+ 
   性能对比：100万次：
  system uuid 373ms
  system uuid share buffer 297ms
@@ -20,13 +29,16 @@ namespace hwss {
     namespace util {
         class UUIDUtil {
             public:
-              static std::string genUUID();
-              
-              /** boost MT19937 uuid 生成，速度最快 */
-              static std::string genMT19937UUID();
             
-              /** lib uuid 生成，速度也很快 */
-              static std::string genUUIDByLibUUID();
+              /**默认c++库实现的生成器*/
+              static std::string genUUID();
+            
+            
+              static std::string genStdUUID();
+              
+              /** uuid_v4 加速器 */
+              static std::string genFastUUIDByAVX2();
+            
             
             private:
                 UUIDUtil(){}
