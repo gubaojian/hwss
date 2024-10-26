@@ -21,7 +21,7 @@ namespace hwss {
         static constexpr char kEncoding[] = "0123456789abcdef";
     
         std::string Util::HexEncode(std::string_view input) {
-            std::string result(input.size()*2, '\n');
+           std::string result(input.size()*2, '\n');
            #if defined(__AVX2__)
              encodeHexVec((uint8_t*)result.data(), (uint8_t*)input.data(), input.size());
            #else

@@ -52,6 +52,10 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/yyjson-master/src)
 include_directories(${CMAKE_SOURCE_DIR}/third_party/json-3.11.3/single_include/nlohmann)  
 
 
+
+include_directories(${CMAKE_SOURCE_DIR}/third_party/cppcodec-master)  
+
+
 include_directories(${CMAKE_SOURCE_DIR}/third_party/uuid_v4)  
 
 include_directories(${CMAKE_SOURCE_DIR}/third_party/stduuid/include)  
@@ -189,6 +193,7 @@ target_link_libraries(
 add_executable(hwss_test
        ${FAST_HEX_SOURCES}
        ${HWSS_COMMON_SOURCES}
+       test/hex_bench_test_main.cc
        test/uuid_bench_test_main.cc
        test/hwss_test.cc
   )

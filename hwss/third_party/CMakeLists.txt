@@ -17,3 +17,8 @@ add_subdirectory(stduuid)
 add_subdirectory(uuid_v4)
 
 
+
+add_subdirectory(cppcodec-master)
+
+
+
