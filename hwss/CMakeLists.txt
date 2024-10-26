@@ -154,8 +154,8 @@ set(HWSS_COMMON_SOURCES
       src/util/file_util.cc
       src/util/uuid_util.h
       src/util/uuid_util.cc
-      src/util/util.h
-      src/util/util.cc
+      src/util/hwss_util.h
+      src/util/hwss_util.cc
       src/config/hwss_config.h
       src/config/hwss_config_finder.h
       src/config/hwss_config_parser.h

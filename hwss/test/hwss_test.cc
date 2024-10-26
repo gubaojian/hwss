@@ -8,11 +8,19 @@
 #include <random>
 
 
+#include "../src/util/hwss_util.h"
+
+
+
 
 extern int uuid_bench_test_main(int argc, const char * argv[]);
 
 
 int main(int argc, const char * argv[]) {
+    std::string hello = "hello world";
+    std::string hexHello = hwss::util::Util::HexEncode(hello);
+    std::cout << "encode " << hexHello << std::endl;
+    std::cout << "back " << hwss::util::Util::FromHex(hexHello) << std::endl;
     int run_program = 1;
     switch (run_program) {
         case 1:

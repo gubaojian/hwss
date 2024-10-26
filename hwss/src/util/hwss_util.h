@@ -5,8 +5,8 @@
 //  Created by efurture on 2024/10/21.
 //
 
-#ifndef util_h
-#define util_h
+#ifndef hwss_util_h
+#define hwss_util_h
 
 #include <string>
 #include <string_view>
@@ -23,7 +23,7 @@ namespace hwss {
         class Util {
             public:
               static std::string HexEncode(std::string_view input);
-              static std::vector<char> FromHex(std::string_view input);
+              static std::string FromHex(std::string_view input);
             
             private:
                Util(){}
@@ -33,4 +33,4 @@ namespace hwss {
 
 
 
-#endif /* util_h */
+#endif /* hwss_util_h */

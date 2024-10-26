@@ -72,7 +72,8 @@
         "memory": "cpp",
         "print": "cpp",
         "regex": "cpp",
-        "random": "cpp"
+        "random": "cpp",
+        "valarray": "cpp"
     },
     "cmake.sourceDirectory": "${workspaceFolder}"
 }
