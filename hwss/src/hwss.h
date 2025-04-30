@@ -11,12 +11,15 @@
 #include <string_view>
 #include <vector>
 #include <map>
+#include <set>
 #include <iostream>
 #include <memory>
 #include <random>
+#include <cmath>
 #include "App.h"
 #include "yyjson.h"
 #include "json.hpp"
+#include "tsl/robin_map.h"
 
 
 
@@ -31,11 +34,8 @@
 
 DEFINE_string(config_file, "hwss_config.json",
                  "specify config filename for hwss, usage: hwss -config_file=hwss_config.json ");
-/**
-DEFINE_bool  (help,        false, "show help on all flags [tip: all flags can have two dashes]");
 
- */
-
+//DEFINE_bool  (help,        false, "show help on all flags [tip: all flags can have two dashes]");
 
 /**
  * custom socket data on per socket
@@ -46,8 +46,10 @@ struct HwssSocketData {
     uint8_t proto_version; //自定义通信协议版本，默认json，admin 和router才生效。
     int32_t countInSeconds;
     int32_t kbInSeconds;
+    std::string appId;
     std::string connId;
     std::string authId;
+    std::string serverConnId;
 };
 
 
@@ -60,9 +62,20 @@ namespace hwss {
         const uint8_t Role_Router = 2;
 
         const uint8_t StatusUpgrade = 0;
-        const uint8_t StatusOpen = 1;
         const uint8_t StatusAuthed = 2;
-        const uint8_t StatusClose = 3;
+
+        struct ServiceFinder {
+            //connId ws map
+            tsl::robin_map<std::string,void*> connIdWsMap;
+            
+            //addId to servicing servers
+            std::unordered_map<std::string, std::shared_ptr<std::vector<std::string>>> appIdHandleServersMap;
+            
+            //server load
+            std::unordered_map<std::string, int32_t> serverLoadsMap;
+            
+            
+        };
 }
 
 

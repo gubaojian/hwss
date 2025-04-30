@@ -1,5 +1,6 @@
 #include "uuid_util.h"
 #include <random>
+#include <algorithm>
 // 为了防止uuid.h和其它头文件冲突，把其名字改为 std_uuid.h
 #include "std_uuid.h"
 

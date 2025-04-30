@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.30.0)
 ##set(CMAKE_BUILD_TYPE Release)
 
 # specify the C++ standard
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 
 set(CMAKE_C_FLAGS "-DLIBUS_USE_OPENSSL ")
 set(CMAKE_CXX_FLAGS "-DLIBUS_USE_OPENSSL ")
@@ -47,6 +47,8 @@ message("${CMAKE_SOURCE_DIR}/third_party/uWebSockets/src/ ${CMAKE_BINARY_DIR} ${
 include_directories(${CMAKE_SOURCE_DIR}/third_party/libuuid-1.0.3/)  
 
 include_directories(${CMAKE_SOURCE_DIR}/third_party/yyjson-master/src)  
+
+include_directories(${CMAKE_SOURCE_DIR}/third_party/robin-map-master/include) 
 
 
 include_directories(${CMAKE_SOURCE_DIR}/third_party/json-3.11.3/single_include/nlohmann)  

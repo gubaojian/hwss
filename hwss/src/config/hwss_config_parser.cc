@@ -218,16 +218,16 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
             
             
             auto& servingClientAppIds = server.getMutableHandleClientAppIds();
-            auto& servingClientAppIdsJson = serverJson["servingClientAppIds"];
+            auto& servingClientAppIdsJson = serverJson["handleClientAppIds"];
             if (!servingClientAppIdsJson.is_null()) {
                 if (!servingClientAppIdsJson.is_array()) {
-                    std::cout <<"servingClientAppIds should be array type" << std::endl;
+                    std::cout <<"handleClientAppIds should be array type" << std::endl;
                     return false;
                 }
                 for(int si=0; si < servingClientAppIdsJson.size(); si++) {
                     auto& ele = servingClientAppIdsJson[si];
                     if (!(ele.is_string() || ele.is_number())) {
-                        std::cout <<"servingClientAppIds elements should be number or string type" << std::endl;
+                        std::cout <<"handleClientAppIds elements should be number or string type" << std::endl;
                         return false;
                     }
                     auto clientAppId = hwss_array_ele_to_string(ele);

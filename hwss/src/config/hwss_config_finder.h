@@ -9,6 +9,8 @@
 #define hwss_config_finder_h
 #include <vector>
 #include <map>
+#include <unordered_map>
+#include <unordered_set>
 #include <string>
 #include <memory>
 
@@ -23,6 +25,9 @@ namespace hwss {
             
             //server adminAppId and server
             std::unordered_map<std::string, hwss::config::Server> appIdServersMap;
+        
+            //server connId and server info
+            std::unordered_map<std::string, hwss::config::Server> connIdServersMap;
         };
     }
 }
