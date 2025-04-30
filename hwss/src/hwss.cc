@@ -74,11 +74,6 @@ template <bool SSL> void _handleUpgrade(uWS::HttpResponse<SSL> *res,
             _failedUpgrade(res, "400 Bad Request missing adminAppId or adminAppToken for server role");
             return;
         }
-        auto sec = req->getQuery("sec");
-        if (sec.empty()) {
-            _failedUpgrade(res, "400 Bad Request missing sec for server role");
-            return;
-        }
         auto it = configFinder->appIdServersMap.find(serverAppId.data());
         if (it == configFinder->appIdServersMap.end()) {
             _failedUpgrade(res, "400 Bad Request not exist adminAppId for admin role");
@@ -92,10 +87,6 @@ template <bool SSL> void _handleUpgrade(uWS::HttpResponse<SSL> *res,
             _failedUpgrade(res, "400 Bad Request appId or appToken check failed for client role");
             return;
         }
-        
-        //check sec parameter.
-        //format authToken=xx&authId=xx&time=xxx&hostId=xx
-        
         
         auto connId = hwss::util::UUIDUtil::genUUID();
         res->template upgrade<HwssSocketData>({
@@ -125,7 +116,7 @@ void runWssApp() {
         .cert_file_name = config->getCertFileName().c_str(),
         .passphrase = config->getPassphrase().c_str()
     });
-    app.ws<HwssSocketData>("/ws", {
+    app.ws<HwssSocketData>("/st", {
         .compression = uWS::CompressOptions(uWS::SHARED_COMPRESSOR | uWS::SHARED_DECOMPRESSOR),
         .idleTimeout = 120, //set maxback pressure for router and admin
         .closeOnBackpressureLimit = false,
@@ -265,11 +256,11 @@ void runWssApp() {
 void runWsApp() {
     auto app = uWS::App({
         /* There are example certificates in uWebSockets.js repo */
-        .key_file_name = "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
-        .cert_file_name = "/Users/efurture/hwss/hwss/tool/example.com.pem",
+        .key_file_name = "",
+        .cert_file_name = "",
         .passphrase = ""
     });
-    app.ws<HwssSocketData>("/ws", {
+    app.ws<HwssSocketData>("/st", {
         /* Settings */
         .compression = uWS::CompressOptions(uWS::DEDICATED_COMPRESSOR_4KB | uWS::DEDICATED_DECOMPRESSOR),
         .maxPayloadLength = 100 * 1024 * 1024,
@@ -417,14 +408,6 @@ int main(int argc, const char * argv[]) {
    
     
     
-    std::random_device rd;
-    auto seed_data = std::array<int, std::mt19937::state_size> {};
-    std::generate(std::begin(seed_data), std::end(seed_data), std::ref(rd));
-    std::seed_seq seq(std::begin(seed_data), std::end(seed_data));
-    std::mt19937 engine(seq);
-    
- 
-    hwss::Role_Admin;
    
     /**
     /* ws->getUserData returns one of these */
@@ -433,36 +416,17 @@ int main(int argc, const char * argv[]) {
     auto end = std::chrono::high_resolution_clock::now();
     auto used = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
   
+
     
-    std::cout << engine() << std::endl;
-    std::cout << engine() << std::endl;
+    std::cout << hwss::util::UUIDUtil::genUUID() << std::endl;
+    std::cout << hwss::util::UUIDUtil::genUUID() << std::endl;
+
     
-    std::mt19937 defaultEngine;
    
-    std::cout << defaultEngine() << std::endl;
-    std::cout << defaultEngine() << std::endl;
     
-
+    std::string sec = "authToken=xx&authId=xx&time=xxx&hostId=x";
     
-    std::cout << hwss::util::UUIDUtil::genUUID() << std::endl;
-    std::cout << hwss::util::UUIDUtil::genUUID() << std::endl;
-
-    
-    start = std::chrono::high_resolution_clock::now();
-    for(int i=0; i<10000*100; i++) {
-        hwss::util::UUIDUtil::genUUID();
-    }
-    end = std::chrono::high_resolution_clock::now();
-    used = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-    std::cout << "lib uuid " << used.count() << "ms " << std::endl;
-    
-    start = std::chrono::high_resolution_clock::now();
-    for(int i=0; i<10000*100; i++) {
-        hwss::util::UUIDUtil::genFastUUIDByAVX2();
-    }
-    end = std::chrono::high_resolution_clock::now();
-    used = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-    std::cout << "lib uuid time " << used.count() << "ms " << std::endl;
+    std::cout << " hex value " << hwss::util::Util::FromHex(sec) << std::endl;
     
 
     //runApp(true);

@@ -2,7 +2,7 @@
 # Released under the MIT License:
 # https://github.com/ibireme/yyjson/blob/master/LICENSE
 
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.5...3.31)
 project(yyjson VERSION 0.10.0 LANGUAGES C)
 set(YYJSON_SOVERSION 0)
 
@@ -42,6 +42,7 @@ option(YYJSON_DISABLE_FAST_FP_CONV "Disable custom floating-point number convers
 option(YYJSON_DISABLE_NON_STANDARD "Disable non-standard JSON support" OFF)
 option(YYJSON_DISABLE_UTF8_VALIDATION "Disable UTF-8 validation" OFF)
 option(YYJSON_DISABLE_UNALIGNED_MEMORY_ACCESS "Disable unaligned memory access explicit" OFF)
+option(YYJSON_DISABLE_INCREMENTAL "Disable incremental parsing" OFF)
 
 if(YYJSON_DISABLE_READER)
     add_definitions(-DYYJSON_DISABLE_READER)
@@ -64,6 +65,9 @@ endif()
 if(YYJSON_DISABLE_UNALIGNED_MEMORY_ACCESS)
     add_definitions(-DYYJSON_DISABLE_UNALIGNED_MEMORY_ACCESS)
 endif()
+if(YYJSON_DISABLE_INCREMENTAL)
+    add_definitions(-DYYJSON_DISABLE_INCREMENTAL)
+endif()
 
 
 
@@ -78,9 +82,19 @@ set_target_properties(yyjson PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION ${Y
 # ------------------------------------------------------------------------------
 # Project Config
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
-include(XcodeProperty)
+
+# Enable C++ for tests
+if(YYJSON_BUILD_TESTS)
+    include(CheckLanguage)
+    check_language(CXX)
+    if(CMAKE_CXX_COMPILER)
+        enable_language(CXX)
+    endif()
+endif()
 
 if(XCODE)
+    # Flag string for Xcode property
+    include(XcodeProperty)
     set(YYJSON_FLAGS "-Wall -Wextra -Werror -pedantic -pedantic-errors")
     if(YYJSON_ENABLE_FASTMATH)
         set(YYJSON_FLAGS "${YYJSON_FLAGS} -ffast-math")
@@ -98,22 +112,28 @@ if(XCODE)
     set_xcode_property(yyjson OTHER_CFLAGS[variant=Release] ${YYJSON_FLAGS})
     
 elseif(MSVC)
+    # Flag list for MSVC
     set(YYJSON_FLAGS "/utf-8")
     if(YYJSON_ENABLE_FASTMATH)
-        set(YYJSON_FLAGS "${YYJSON_FLAGS} /fp:fast")
+        list(APPEND YYJSON_FLAGS "/fp:fast")
     endif()
     
     target_compile_options(yyjson PRIVATE $<$<C_COMPILER_ID:MSVC>:${YYJSON_FLAGS}>)
-    target_compile_options(yyjson PRIVATE $<$<CXX_COMPILER_ID:MSVC>:${YYJSON_FLAGS}>)
+    if(CMAKE_CXX_COMPILER)
+        target_compile_options(yyjson PRIVATE $<$<CXX_COMPILER_ID:MSVC>:${YYJSON_FLAGS}>)
+    endif()
     
 elseif(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|Intel")
-    set(YYJSON_FLAGS "")
+    # Flag list for GCC like compilers
+    set(YYJSON_FLAGS)
     if(YYJSON_ENABLE_FASTMATH)
-        set(YYJSON_FLAGS "-ffast-math")
+        list(APPEND YYJSON_FLAGS "-ffast-math")
     endif()
     
     target_compile_options(yyjson PRIVATE $<$<COMPILE_LANGUAGE:C>:${YYJSON_FLAGS}>)
-    target_compile_options(yyjson PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${YYJSON_FLAGS}>)
+    if(CMAKE_CXX_COMPILER)
+        target_compile_options(yyjson PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${YYJSON_FLAGS}>)
+    endif()
     
     if(YYJSON_FORCE_32_BIT)
         set(CMAKE_C_FLAGS -m32)
@@ -161,13 +181,6 @@ install(FILES ${CMAKE_BINARY_DIR}/yyjson.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/
 if(YYJSON_BUILD_TESTS)
     enable_testing()
 
-    # Check C++ compiler
-    include(CheckLanguage)
-    check_language(CXX)
-    if(CMAKE_CXX_COMPILER)
-        enable_language(CXX)
-    endif()
-    
     if(XCODE)
         # Config XCTest
         find_package(XCTest REQUIRED)
@@ -276,7 +289,7 @@ if(YYJSON_BUILD_TESTS)
                 add_test(${SRC_NAME} ${SRC_NAME})
             endif()
             
-            set_tests_properties(${SRC_NAME} PROPERTIES TIMEOUT 300)
+            set_tests_properties(${SRC_NAME} PROPERTIES TIMEOUT 600)
             message(STATUS "Add test: ${SRC_NAME}")
         endforeach()
         

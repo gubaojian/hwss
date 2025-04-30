@@ -180,35 +180,7 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
             client.setAppToken(appToken);
             
             
-            auto& maxMsgCountPerSeconds = clientJson["maxMsgCountPerSeconds"];
-            if (maxMsgCountPerSeconds.is_null()) {
-                client.setMaxMsgCountPerSeconds(INT32_MAX);
-            } else {
-                if (!maxMsgCountPerSeconds.is_number()) {
-                    std::cout <<"maxMsgCountPerSeconds should be number integer" << std::endl;
-                    return false;
-                }
-                if(maxMsgCountPerSeconds.get<int64_t>() <= 0) {
-                    std::cout <<"maxMsgCountPerSeconds should be number bigger than zero" << std::endl;
-                    return false;
-                }
-                client.setMaxMsgCountPerSeconds(maxMsgCountPerSeconds.get<int64_t>());
-            }
             
-            auto& maxKbPerSeconds = clientJson["maxKbPerSeconds"];
-            if (maxKbPerSeconds.is_null()) {
-                client.setMaxKbPerSeconds(INT32_MAX);
-            } else {
-                if (!maxKbPerSeconds.is_number()) {
-                    std::cout <<"maxKbPerSeconds should be number integer" << std::endl;
-                    return false;
-                }
-                if(maxKbPerSeconds.get<int64_t>() <= 0) {
-                    std::cout <<"maxKbPerSeconds should be number bigger than zero" << std::endl;
-                    return false;
-                }
-                client.setMaxKbPerSeconds(maxKbPerSeconds.get<int64_t>());
-            }
             
             clients.emplace_back(client);
             configFinder->appIdClientsMap[appId] = client;
@@ -227,8 +199,8 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
             std::cout << "servers should be array element" << std::endl;
             return false;
         }
-        auto& serevers = config->getMutableServers();
-        serevers.clear();
+        auto& servers = config->getMutableServers();
+        servers.clear();
         for(int i=0; i<serversJson.size(); i++) {
             auto& serverJson = serversJson[i];
             auto serverAppId = hwss_parse_json_get_string_or_number(serverJson, "serverAppId");
@@ -236,50 +208,16 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
             if (serverAppId.empty() || serverAppToken.empty()) {
                 return false;
             }
-            auto authId = hwss_parse_json_get_string_or_number(serverJson, "authId");
-            auto authToken = hwss_parse_json_get_string_or_number(serverJson, "authToken");
-            if (authId.empty() || authToken.empty()) {
-                return false;
-            }
             
-            auto privateKey = hwss_parse_json_get_string(serverJson, "privateKey");
-            auto publicKey = hwss_parse_json_get_string(serverJson, "publicKey");
-            if (privateKey.empty() || publicKey.empty()) {
-                return false;
-            }
             
             
             hwss::config::Server server;
             server.setServerAppId(serverAppId);
             server.setServerAppToken(serverAppToken);
-            server.setAuthId(authId);
-            server.setAuthToken(authId);
-            server.setPrivateKey(privateKey);
-            server.setPublicKey(publicKey);
             
-            auto checkAuthTime = serverJson["checkAuthTime"];
-            if (checkAuthTime.is_null()) {
-                server.setCheckAuthTime(true);
-            } else {
-                if (!checkAuthTime.is_boolean()) {
-                    std::cout <<"checkAuthTime should be boolean type" << std::endl;
-                    return false;
-                }
-                server.setCheckAuthTime(checkAuthTime.get<bool>());
-            }
             
-            auto enableRouter = serverJson["enableRouter"];
-            if (enableRouter.is_null()) {
-                server.setEnableRouter(true);
-            } else {
-                if (!enableRouter.is_boolean()) {
-                    std::cout <<"enableRouter should be boolean type" << std::endl;
-                    return false;
-                }
-                server.setEnableRouter(enableRouter.get<bool>());
-            }
             
-            auto& servingClientAppIds = server.getMutableServingClientAppIds();
+            auto& servingClientAppIds = server.getMutableHandleClientAppIds();
             auto& servingClientAppIdsJson = serverJson["servingClientAppIds"];
             if (!servingClientAppIdsJson.is_null()) {
                 if (!servingClientAppIdsJson.is_array()) {
@@ -298,7 +236,7 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
                     }
                 }
             }
-            serevers.emplace_back(server);
+            servers.emplace_back(server);
             configFinder->appIdServersMap[serverAppId] = server;
         }
     }
@@ -324,37 +262,12 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
             if (routerAppId.empty() || routerAppToken.empty()) {
                 return false;
             }
-            auto authId = hwss_parse_json_get_string_or_number(routerJson, "authId");
-            auto authToken = hwss_parse_json_get_string_or_number(routerJson, "authToken");
-            if (authId.empty() || authToken.empty()) {
-                return false;
-            }
             
-            auto privateKey = hwss_parse_json_get_string(routerJson, "privateKey");
-            auto publicKey = hwss_parse_json_get_string(routerJson, "publicKey");
-            if (privateKey.empty() || publicKey.empty()) {
-                return false;
-            }
-            
-            
+        
             hwss::config::Router router;
             router.setRouterAppId(routerAppId);
-            router.setRouterToken(routerAppToken);
-            router.setAuthId(authId);
-            router.setAuthToken(authId);
-            router.setPrivateKey(privateKey);
-            router.setPublicKey(publicKey);
+            router.setRouterAppToken(routerAppToken);
             
-            auto checkAuthTime = routerJson["checkAuthTime"];
-            if (checkAuthTime.is_null()) {
-                router.setCheckAuthTime(true);
-            } else {
-                if (!checkAuthTime.is_boolean()) {
-                    std::cout <<"checkAuthTime should be boolean type" << std::endl;
-                    return false;
-                }
-                router.setCheckAuthTime(checkAuthTime.get<bool>());
-            }
             routers.emplace_back(router);
         }
     }

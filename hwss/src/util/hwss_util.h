@@ -24,6 +24,7 @@ namespace hwss {
             public:
               static std::string HexEncode(std::string_view input);
               static std::string FromHex(std::string_view input);
+              static std::map<std::string, std::string> parseQuery(std::string& query);
             
             private:
                Util(){}

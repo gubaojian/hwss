@@ -65,7 +65,7 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/fast-hex/src)
 
 include_directories(${CMAKE_BINARY_DIR}/third_party/gflags/include)  
 
-
+include_directories(/usr/local/include)  
 
 
 get_property(dirs DIRECTORY ${CMAKE_SOURCE_DIR} PROPERTY INCLUDE_DIRECTORIES)
@@ -195,6 +195,7 @@ add_executable(hwss_test
        ${HWSS_COMMON_SOURCES}
        test/hex_bench_test_main.cc
        test/uuid_bench_test_main.cc
+       test/encrypt_test_main.cc
        test/hwss_test.cc
   )
 

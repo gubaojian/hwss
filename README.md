@@ -1,3 +1,3 @@
 # hwss
 
-high performance and fast websocket server
+high performance and fast websocket server gateway
