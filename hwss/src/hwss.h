@@ -71,7 +71,7 @@ namespace hwss {
             //addId to servicing servers
             std::unordered_map<std::string, std::shared_ptr<std::vector<std::string>>> appIdHandleServersMap;
             
-            //server load
+            //server connId with load
             std::unordered_map<std::string, int32_t> serverLoadsMap;
 
             //queue message

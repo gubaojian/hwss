@@ -1,25 +1,10 @@
 #include "hwss.h"
 #include "turbob64.h"
 
-/* We simply call the root header file "App.h", giving you uWS::App and uWS::SSLApp */
-
-#include "hwss_manager.cc"
 
 
+#define hwssDebug   true
 
-
-
-/** move header */
-/* This is a simple WebSocket echo server example.
- * You may compile it with "WITH_OPENSSL=1 make" or with "make" */
-static const std::string groupClient = "client";
-static const std::string groupAdmin = "admin";
-static const char *HTTP_400_OK = "400 OK";
-
-#define hwssIsDebug   true
-
-
-hwss::config::Config* config; //move to shareptr
 
 std::shared_ptr<hwss::config::Config> globalConfig;
 std::shared_ptr<hwss::config::ConfigFinder> configFinder;
@@ -376,9 +361,11 @@ template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true
 template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true, UserData> *ws) {
     const HwssSocketData* perSocketData = ws->getUserData();
     const std::string& connId = perSocketData->connId;
-
+    std::cout << "connection " << serviceFinder->connIdWsMap.size() << std::endl;
     serviceFinder->connIdWsMap.erase(connId);
+    std::cout << "connection " << serviceFinder->connIdWsMap.size() << std::endl;
     if (perSocketData->role == hwss::Role_Admin) {
+        serviceFinder->serverLoadsMap.erase(connId);
         serviceFinder->serverQueueMessagesMap.erase(connId);
         auto it = configFinder->connIdServersMap.find(connId);
         if (it == configFinder->connIdServersMap.end()) {
@@ -396,6 +383,7 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
                 serviceFinder->appIdHandleServersMap[clientAppId] = handleServerConns;
             }
         }
+        configFinder->connIdServersMap.erase(connId);
     }
 }
 
@@ -403,9 +391,9 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
 // wss协议，ssl连接
 void runWssApp() {
     auto app = uWS::SSLApp({
-        .key_file_name = config->getKeyFileName().c_str(),
-        .cert_file_name = config->getCertFileName().c_str(),
-        .passphrase = config->getPassphrase().c_str()
+        .key_file_name = globalConfig->getKeyFileName().c_str(),
+        .cert_file_name = globalConfig->getCertFileName().c_str(),
+        .passphrase = globalConfig->getPassphrase().c_str()
     });
     app.ws<HwssSocketData>("/wsg", {
         .compression = uWS::CompressOptions(uWS::SHARED_COMPRESSOR | uWS::SHARED_DECOMPRESSOR),
@@ -439,7 +427,7 @@ void runWssApp() {
     }).run();
 }
 
-// 两个不同的入口，处理逻辑相同，通过模板抽取相同处理逻辑。
+//ws协议，非ssl连接
 void runWsApp() {
     auto app = uWS::App({
         /* There are example certificates in uWebSockets.js repo */
@@ -447,7 +435,7 @@ void runWsApp() {
         .cert_file_name = "",
         .passphrase = ""
     });
-    app.ws<HwssSocketData>("/st", {
+    app.ws<HwssSocketData>("/wsg", {
         /* Settings */
         .compression = uWS::CompressOptions(uWS::DEDICATED_COMPRESSOR_4KB | uWS::DEDICATED_DECOMPRESSOR),
         .maxBackpressure = 512 * 1024,
@@ -485,13 +473,12 @@ int main(int argc, const char * argv[]) {
     gflags::SetVersionString("0.0.1");
     gflags::SetUsageMessage("hwss server usage: ");
     gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), false);
-    
     std::srand((int)time(NULL));
     
-    std::vector<std::string> love;
-
-    FLAGS_config_file = "/Users/efurture/hwssgit/hwss/hwss_config.json";
-
+    if(hwssDebug) {
+        FLAGS_config_file = "/Users/efurture/hwssgit/hwss/hwss_config.json";
+    }
+    
     std::cout << "config file: " << FLAGS_config_file << std::endl;
     auto configFileName = FLAGS_config_file;
     auto configFileJson = hwss::util::FileUtil::readFile(configFileName);
@@ -508,7 +495,7 @@ int main(int argc, const char * argv[]) {
             std::cout << "parse " + configFileName + " failed" << std::endl;
             return 0;
         }
-        config = globalConfig.get();
+        auto config = globalConfig.get();
         std::cout << globalConfig->getHwssId() << " use protocol " << globalConfig->getProtocol() << " at port " << globalConfig->getPort() << std::endl;
     } catch(nlohmann::json::type_error e) {
         std::cout << e.what() << std::endl;
@@ -517,9 +504,6 @@ int main(int argc, const char * argv[]) {
         std::cout << e.what() << std::endl;
         return 0;
     }
-    std::cout << hwss::util::UUIDUtil::genUUID() << std::endl;
-    std::cout << hwss::util::UUIDUtil::genUUID() << std::endl;
-
     
     if (globalConfig->getProtocol() == "wss") {
         runWssApp();
