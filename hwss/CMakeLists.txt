@@ -187,6 +187,7 @@ target_link_libraries(
   ${BORINGSSL_ssl_STATIC_LIB}
   ${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/uSockets.a
   yyjson
+  base64
   gflags::gflags
 )
 

@@ -13,6 +13,7 @@
 #include <map>
 #include <set>
 #include <iostream>
+#include <queue>
 #include <memory>
 #include <random>
 #include <cmath>
@@ -42,7 +43,6 @@ DEFINE_string(config_file, "hwss_config.json",
  */
 struct HwssSocketData {
     uint8_t role;
-    uint8_t status;
     uint8_t proto_version; //自定义通信协议版本，默认json，admin 和router才生效。
     int32_t countInSeconds;
     int32_t kbInSeconds;
@@ -73,6 +73,9 @@ namespace hwss {
             
             //server load
             std::unordered_map<std::string, int32_t> serverLoadsMap;
+
+            //queue message
+             std::unordered_map<std::string, std::shared_ptr<std::queue<std::string>>> serverQueueMessagesMap;
             
             
         };

@@ -1,4 +1,5 @@
 #include "hwss.h"
+#include "turbob64.h"
 
 /* We simply call the root header file "App.h", giving you uWS::App and uWS::SSLApp */
 
@@ -62,7 +63,6 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
         auto connId = hwss::util::UUIDUtil::genUUID();
         res->template upgrade<HwssSocketData>({
             .role = hwss::Role_Client,
-            .status = hwss::StatusUpgrade,
             .proto_version = 0,
             .countInSeconds = 0,
             .kbInSeconds = 0,
@@ -98,7 +98,6 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
         configFinder->connIdServersMap[connId] = it->second;
         res->template upgrade<HwssSocketData>({
             .role = hwss::Role_Admin,
-            .status = hwss::StatusUpgrade,
             .proto_version = 0,
             .countInSeconds = 0,
             .kbInSeconds = 0,
@@ -145,6 +144,14 @@ template <bool SSL, typename UserData> void handleOpen(uWS::WebSocket<SSL, true,
         }
     }
 
+}
+
+inline void* findClientWs(const std::string& connId) {
+    auto serverWsIt = serviceFinder->connIdWsMap.find(connId);
+    if (serverWsIt != serviceFinder->connIdWsMap.end()) {
+        return serverWsIt->second;
+    }
+    return nullptr;
 }
 
 inline void* findServerWs(HwssSocketData* perSocketData) {
@@ -201,6 +208,20 @@ inline void* findServerWs(HwssSocketData* perSocketData) {
     return serverWsIt->second;
 }
 
+void queueDropedMessage(const std::string& connId, const std::string_view message) {
+    auto messageIt = serviceFinder->serverQueueMessagesMap.find(connId);
+    std::string messageStr(message.data(), message.size());
+    if (messageIt == serviceFinder->serverQueueMessagesMap.end()) {
+        std::shared_ptr<std::queue<std::string>> messages = std::make_shared<std::queue<std::string>>();
+        messages->push(messageStr);
+        serviceFinder->serverQueueMessagesMap[connId] = messages;
+    } else {
+        std::shared_ptr<std::queue<std::string>> messages = messageIt->second;
+        messages->push(messageStr);
+        serviceFinder->serverQueueMessagesMap[connId] = messages;
+    }
+}
+
 
 template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, true, UserData> *ws, std::string_view message, uWS::OpCode opCode) {
     HwssSocketData* perSocketData = ws->getUserData();
@@ -212,78 +233,144 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
             return;
         }
         
-        if (perSocketData->status == hwss::StatusAuthed) {
+        if(opCode == uWS::OpCode::TEXT) {
+            yyjson_mut_doc *serverDoc = yyjson_mut_doc_new(NULL);
+            yyjson_mut_val *serverDocRoot = yyjson_mut_obj(serverDoc);
+            yyjson_mut_doc_set_root(serverDoc, serverDocRoot);
             
-        } else {
-            if(opCode != uWS::OpCode::TEXT) {
-                ws->end(1006, "Please Send authId & authToken in json text format");
+    
+            yyjson_mut_obj_add_str(serverDoc, serverDocRoot, "action", "textMsg");
+            yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "hwssId", globalConfig->getHwssId().data(),
+                                   globalConfig->getHwssId().size());
+            yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "connId", connId.data(),
+                                   connId.size());
+            yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "msg", message.data(),
+                                   message.size());
+            
+            size_t len;
+            const char *packJson = yyjson_mut_write(serverDoc, 0, &len);
+            if (packJson) {
+                std::string_view packMessage(packJson, len);
+                auto status = serverWs->send(packMessage, uWS::OpCode::TEXT);
+                if (status ==  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
+                    HwssSocketData* serverPerSocketData = serverWs->getUserData();
+                    const std::string& connId = serverPerSocketData->connId;
+                    queueDropedMessage(connId, packMessage);
+                }
+                free((void *)packJson);
+            }
+            
+            yyjson_mut_doc_free(serverDoc);
+        } else if(opCode == uWS::OpCode::BINARY) {
+            std::string buffer(message.size()*2, '\n');
+            unsigned char *in = (unsigned char *)message.data();
+            unsigned char *out = (unsigned char *)buffer.c_str();
+            size_t base64Len = tb64enc(in, message.size(), out);
+            buffer.resize(base64Len);
+            
+            yyjson_mut_doc *serverDoc = yyjson_mut_doc_new(NULL);
+            yyjson_mut_val *serverDocRoot = yyjson_mut_obj(serverDoc);
+            yyjson_mut_doc_set_root(serverDoc, serverDocRoot);
+            
+    
+            yyjson_mut_obj_add_str(serverDoc, serverDocRoot, "action", "binaryMsg");
+            yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "hwssId", globalConfig->getHwssId().data(),
+                                   globalConfig->getHwssId().size());
+            yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "connId", connId.data(),
+                                   connId.size());
+            yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "msg", buffer.data(),
+                                    buffer.size());
+            
+            size_t len;
+            const char *packJson = yyjson_mut_write(serverDoc, 0, &len);
+            if (packJson) {
+                std::string_view packMessage(packJson, len);
+                auto status = serverWs->send(packMessage, uWS::OpCode::TEXT);
+                if (status ==  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
+                    HwssSocketData* serverPerSocketData = serverWs->getUserData();
+                    const std::string& connId = serverPerSocketData->connId;
+                    queueDropedMessage(connId, packMessage);
+                }
+                free((void *)packJson);
+            }
+            
+            yyjson_mut_doc_free(serverDoc);
+        }
+    } else if (perSocketData->role == hwss::Role_Admin) {
+        if(opCode == uWS::OpCode::TEXT) {
+            if (message == "PING") {
+                ws->send("PONG", uWS::OpCode::TEXT);
                 return;
             }
             yyjson_doc *doc = yyjson_read(message.data(), message.size(), 0);
             if (doc == NULL) {
-                ws->end(1006, "Please Send authId & authToken in json format");
+                std::cerr << perSocketData->appId << " send data not in json format" <<std::endl;
                 return;
             }
+        
             yyjson_val *root = yyjson_doc_get_root(doc);
-            yyjson_val *authId = yyjson_obj_get(root, "authId");
-            yyjson_val *authToken = yyjson_obj_get(root, "authToken");
-            yyjson_val *extra = yyjson_obj_get(root, "extra");
-            if (authId == nullptr || authToken == nullptr) {
-                ws->end(1006, "Please Send authId & authToken in json");
+            yyjson_val *hwssId = yyjson_obj_get(root, "hwssId");
+            yyjson_val *connId = yyjson_obj_get(root, "connId");
+            yyjson_val *action = yyjson_obj_get(root, "action");
+            yyjson_val *msg = yyjson_obj_get(root, "msg");
+            if (hwssId == nullptr
+                || connId == nullptr
+                || action == nullptr
+                || msg == nullptr) {
                 yyjson_doc_free(doc);
                 return;
             }
             
-            { //package to server
-                yyjson_mut_doc *serverDoc = yyjson_mut_doc_new(NULL);
-                yyjson_mut_val *serverDocRoot = yyjson_mut_obj(serverDoc);
-                yyjson_mut_doc_set_root(serverDoc, serverDocRoot);
-                
-        
-                yyjson_mut_obj_add_str(serverDoc, serverDocRoot, "action", "auth");
-                yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "hwssId", globalConfig->getHwssId().data(),
-                                       globalConfig->getHwssId().size());
-                yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "connId", connId.data(),
-                                       connId.size());
-                yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "authId", yyjson_get_str(authId),
-                                        yyjson_get_len(authId));
-                yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "authToken", yyjson_get_str(authToken),
-                                        yyjson_get_len(authToken));
-                if (extra != nullptr) {
-                    yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "extra", yyjson_get_str(extra),
-                                            yyjson_get_len(extra));
-                }
-                size_t len;
-                const char *packJson = yyjson_mut_write(serverDoc, 0, &len);
-                if (packJson) {
-                    std::cout << "tojson " << packJson  << std::endl;
-                    std::string_view packMessage(packJson, len);
-                    serverWs->send(packMessage, uWS::OpCode::TEXT);
-                    free((void *)packJson);
-                }
-                
-                yyjson_mut_doc_free(serverDoc);
+            std::string connIdStr = std::string(yyjson_get_str(connId), yyjson_get_len(connId));
+            std::string actionStr = std::string(yyjson_get_str(action), yyjson_get_len(action));
+            uWS::WebSocket<SSL, true, UserData> *clientWs = ( uWS::WebSocket<SSL, true, UserData> *)findClientWs(connIdStr);
+            if (clientWs == nullptr) {
+                yyjson_doc_free(doc);
+                return;
             }
             
-           
-            
+            if (actionStr == "textMsg") {
+                std::string_view message(yyjson_get_str(msg), yyjson_get_len(msg));
+                clientWs->send(message, uWS::OpCode::TEXT);
+            } else if (actionStr == "binaryMsg") {
+                std::string buffer(message.size() + 64, '\n');
+                unsigned char *in = (unsigned char *)message.data();
+                unsigned char *out = (unsigned char *)buffer.c_str();
+                size_t base64Len = tb64dec(in, message.size(), out);
+                if (base64Len == 0) {
+                    std::cerr << perSocketData->appId << " send data invalid base64 binary" <<std::endl;
+                    return;
+                }
+                buffer.resize(base64Len);
+                std::string_view message(message.data(), message.size());
+                clientWs->send(message, uWS::OpCode::BINARY);
+            } else if (actionStr == "close") {
+                std::string_view closeMessage(yyjson_get_str(msg), yyjson_get_len(msg));
+                clientWs->end(1000, closeMessage);
+            }
+
             //handle author
             yyjson_doc_free(doc);
         }
-    } else if (perSocketData->role == hwss::Role_Admin) {
-        yyjson_doc *doc = yyjson_read(message.data(), message.size(), 0);
-        if (doc == NULL) {
-            ws->end(1006, "Please Send data in json format");
-            return;
-        }
-        
-        //handle author
-        yyjson_doc_free(doc);
     }
 }
 
 template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true, UserData> *ws) {
-    
+    HwssSocketData* perSocketData = ws->getUserData();
+    const std::string& connId = perSocketData->connId;
+    auto queueMessagesIt = serviceFinder->serverQueueMessagesMap.find(connId);
+    if (queueMessagesIt == serviceFinder->serverQueueMessagesMap.end()) {
+        return;
+    }
+    std::shared_ptr<std::queue<std::string>> messages = queueMessagesIt->second;
+    while (!messages->empty()) {
+        const std::string&  message = messages->front();
+        auto status = ws->send(message, uWS::OpCode::TEXT);
+        if (status ==  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
+            break;
+        }
+        messages->pop();
+    }
 }
 
 template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true, UserData> *ws) {
@@ -292,6 +379,7 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
 
     serviceFinder->connIdWsMap.erase(connId);
     if (perSocketData->role == hwss::Role_Admin) {
+        serviceFinder->serverQueueMessagesMap.erase(connId);
         auto it = configFinder->connIdServersMap.find(connId);
         if (it == configFinder->connIdServersMap.end()) {
             return;
@@ -321,7 +409,7 @@ void runWssApp() {
     });
     app.ws<HwssSocketData>("/wsg", {
         .compression = uWS::CompressOptions(uWS::SHARED_COMPRESSOR | uWS::SHARED_DECOMPRESSOR),
-        .idleTimeout = 120, //set maxback pressure for router and admin
+        .idleTimeout = 120,
         .closeOnBackpressureLimit = false,
         .resetIdleTimeoutOnSend = false,
         .sendPingsAutomatically = true,
@@ -335,23 +423,13 @@ void runWssApp() {
         .message = [](auto *ws, std::string_view message, uWS::OpCode opCode) {
             handleMessage<true,HwssSocketData>(ws, message, opCode);
         },
-        .drain = [](auto */*ws*/) {
-            /* Check ws->getBufferedAmount() here */
+        .drain = [](auto *ws) {
+            handleDrain<true,HwssSocketData>(ws);
         },
         .close = [](auto *ws, int /*code*/, std::string_view /*message*/) {
-            handleClose(ws);
-            /**
-            You may access ws->getUserData() here
-           const HwssSocketData* perSocketData = ws->getUserData();
-           const int64_t connId = perSocketData->connId;
-           std::shared_ptr<hwss::Manager> manager = hwss::manager;
-           manager->connIdClients.erase(connId);
-           if (hwssIsDebug) {
-                std::cout << "close connection connId " << connId << " connections " << manager->connIdClients.size() << std::endl;
-            } */
-            // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent/code
+            handleClose<true,HwssSocketData>(ws);
         }
-    }).listen(globalConfig->getPort(), [](auto *listen_socket) {
+    }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
             std::cout << "Server Start Success On port " << globalConfig->getPort() << std::endl;
         } else {
@@ -371,9 +449,8 @@ void runWsApp() {
     app.ws<HwssSocketData>("/st", {
         /* Settings */
         .compression = uWS::CompressOptions(uWS::DEDICATED_COMPRESSOR_4KB | uWS::DEDICATED_DECOMPRESSOR),
-        .maxPayloadLength = 100 * 1024 * 1024,
-        .idleTimeout = 16,
-        .maxBackpressure = 100 * 1024 * 1024,
+        .maxBackpressure = 1024 * 1024,
+        .idleTimeout = 120,
         .closeOnBackpressureLimit = false,
         .resetIdleTimeoutOnSend = false,
         .sendPingsAutomatically = true,
@@ -382,33 +459,22 @@ void runWsApp() {
             handleUpgrade<false>(res, req, context);
         },
         .open = [](auto *ws) {
-            /* Open event here, you may access ws->getUserData() which points to a PerSocketData struct */
-
+            handleOpen<false,HwssSocketData>(ws);
         },
         .message = [](auto *ws, std::string_view message, uWS::OpCode opCode) {
-            /* This is the opposite of what you probably want; compress if message is LARGER than 16 kb
-             * the reason we do the opposite here; compress if SMALLER than 16 kb is to allow for
-             * benchmarking of large message sending without compression */
-            ws->send(message, opCode, message.length() < 16 * 1024);
+            handleMessage<false,HwssSocketData>(ws, message, opCode);
         },
-        .dropped = [](auto */*ws*/, std::string_view /*message*/, uWS::OpCode /*opCode*/) {
-            /* A message was dropped due to set maxBackpressure and closeOnBackpressureLimit limit */
+        .drain = [](auto *ws) {
+            handleDrain<false, HwssSocketData>(ws);
         },
-        .drain = [](auto */*ws*/) {
-            /* Check ws->getBufferedAmount() here */
-        },
-        .ping = [](auto */*ws*/, std::string_view) {
-            /* Not implemented yet */
-        },
-        .pong = [](auto */*ws*/, std::string_view) {
-            /* Not implemented yet */
-        },
-        .close = [](auto */*ws*/, int /*code*/, std::string_view /*message*/) {
-            /* You may access ws->getUserData() here */
+        .close = [](auto *ws, int /*code*/, std::string_view /*message*/) {
+            handleClose<false, HwssSocketData>(ws);
         }
-    }).listen(9001, [](auto *listen_socket) {
+    }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
-            std::cout << "Listening on port " << 9001 << std::endl;
+            std::cout << "Server Start Success On port " << globalConfig->getPort() << std::endl;
+        } else {
+            std::cout << "Server Start Failed On port " << globalConfig->getPort() << std::endl;
         }
     }).run();
 }
