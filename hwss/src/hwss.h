@@ -45,10 +45,10 @@ struct HwssSocketData {
     uint8_t role;
     uint8_t proto_version; //自定义通信协议版本，默认json，admin 和router才生效。
     int32_t countInSeconds;
-    int32_t kbInSeconds;
+    int64_t inMessageCount = 0;
+    int64_t outMessageCount = 0;
     std::string appId;
     std::string connId;
-    std::string authId;
     std::string serverConnId;
 };
 
@@ -64,6 +64,9 @@ namespace hwss {
         const uint8_t StatusUpgrade = 0;
         const uint8_t StatusAuthed = 2;
 
+       
+
+
         struct ServiceFinder {
             //connId ws map
             tsl::robin_map<std::string,void*> connIdWsMap;
@@ -74,7 +77,7 @@ namespace hwss {
             //server connId with load
             std::unordered_map<std::string, int32_t> serverLoadsMap;
 
-            //queue message
+            //connId and queue message
              std::unordered_map<std::string, std::shared_ptr<std::queue<std::string>>> serverQueueMessagesMap;
             
             

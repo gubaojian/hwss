@@ -1,6 +1,6 @@
 {
    "hwssId" : "hwss_685208380980", 
-   "protocol" : "wss",
+   "protocol" : "ws",
    "port" : 9001,
    "keyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
    "certFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
