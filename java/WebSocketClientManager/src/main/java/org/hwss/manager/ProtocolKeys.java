@@ -1,4 +1,4 @@
-package org.hwss.manager.inner;
+package org.hwss.manager;
 
 public class ProtocolKeys {
     public static final  String ACTION = "action";

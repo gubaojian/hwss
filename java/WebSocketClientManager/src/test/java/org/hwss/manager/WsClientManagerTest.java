@@ -10,6 +10,9 @@ import java.net.URISyntaxException;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * client->server->client
+ * */
 public class WsClientManagerTest {
 
     static  boolean showLog = false;
@@ -34,11 +37,11 @@ public class WsClientManagerTest {
                             + " receive message " + serverReceiveMessageCount.get()
                     );
                 }
-                //wsClientManager.sendTextMessage(
-                //        (String) source.get(ProtocolKeys.HWSSID),
-                //        (String) source.get(ProtocolKeys.CONNID),
-                //        message
-               //);
+                wsClientManager.sendTextMessage(
+                        (String) source.get(ProtocolKeys.HWSSID),
+                        (String) source.get(ProtocolKeys.CONNID),
+                        message
+               );
             }
 
             @Override
@@ -58,11 +61,14 @@ public class WsClientManagerTest {
             public void onMessage(String s) {
                 clientReceiveMessageCount.incrementAndGet();
                 if (clientReceiveMessageCount.get() % 10000 == 0) {
-                    System.out.println("messageCount  " + clientReceiveMessageCount
+                    System.out.println("client receive messageCount  " + clientReceiveMessageCount
                     + " " + (System.currentTimeMillis() - serverHandlerMessageStart));
                 }
                 if (s.startsWith("#end_") ||  showLog) {
-                    System.out.println("messageCount end message " + serverReceiveMessageCount);
+                    System.out.println("client receive message end  "
+                            + (System.currentTimeMillis()-serverHandlerMessageStart)
+                            + " message count "
+                            + serverReceiveMessageCount);
                     showLog = true;
                 }
             }
@@ -79,7 +85,7 @@ public class WsClientManagerTest {
         };
         client.connectBlocking();
         long start = System.currentTimeMillis();
-        String message = RandomStringUtils.randomAlphanumeric(2048);
+        String message = RandomStringUtils.randomAlphanumeric(512);
          client.send("#start_");
          for(int i=0; i < 10000*200; i++) {
              FastUtf8TextFrame fastUtf8TextFrame = FastUtf8TextFrame.createUtf8TextFrame(message);

@@ -35,7 +35,7 @@ public class WsClientManager {
                 timer.schedule(new TimerTask() {
                     @Override
                     public void run() {
-                        Executor senderExecutor = serverInteractClient.getSenderExecutor();
+                        Executor senderExecutor = serverInteractClient.getPackExecutor();
                         if (senderExecutor instanceof ExecutorService) {
                             ((ExecutorService) senderExecutor).shutdown();
                         }

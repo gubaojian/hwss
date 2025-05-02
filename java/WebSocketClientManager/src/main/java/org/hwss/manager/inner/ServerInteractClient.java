@@ -2,6 +2,8 @@ package org.hwss.manager.inner;
 
 import com.alibaba.fastjson2.JSON;
 import org.hwss.manager.MessageListener;
+import org.hwss.manager.ProtocolKeys;
+import org.hwss.manager.ProtocolValues;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import org.java_websocket.util.Charsetfunctions;
@@ -14,7 +16,7 @@ import java.util.concurrent.*;
 
 public class ServerInteractClient extends WebSocketClient {
     private Executor receiveExecutor; //
-    private Executor senderExecutor;
+    private Executor packExecutor;
     private volatile MessageListener messageListener;
     private volatile InteractConnectionListener interactConnectionListener;
     private volatile List<String> cacheQueue;
@@ -22,10 +24,12 @@ public class ServerInteractClient extends WebSocketClient {
 
     public ServerInteractClient(URI serverUri) {
         super(serverUri);
-        //处理消息暂时保证有序性, 如果需要并行执行，业务可创建自己线程池,
+        //单线程处理消息暂时保证有序性, 如果需要并行执行消息处理，业务可创建自己线程池,
         this.receiveExecutor =  Executors.newSingleThreadExecutor();
-        //发送尽量保证同一个connId的消息，发送的有序性
-        this.senderExecutor = Executors.newSingleThreadExecutor();
+        //发送尽量保证同一个connId的消息，发送的有序性.
+        // 如果效率优先可增加线程池处理数量。或者connId进行线程池绑定，增加效率处理。
+        // 如果server push场景，可增加处理数量。把有序性要求降低一些。
+        this.packExecutor = Executors.newSingleThreadExecutor();
         this.cacheQueue = new ArrayList<>();
     }
 
@@ -89,8 +93,8 @@ public class ServerInteractClient extends WebSocketClient {
         if (receiveExecutor instanceof ExecutorService) {
             ((ExecutorService) receiveExecutor).shutdown();
         }
-        if (senderExecutor instanceof ExecutorService) {
-            ((ExecutorService) senderExecutor).shutdown();
+        if (packExecutor instanceof ExecutorService) {
+            ((ExecutorService) packExecutor).shutdown();
         }
     }
 
@@ -109,7 +113,7 @@ public class ServerInteractClient extends WebSocketClient {
         source.put(ProtocolKeys.HWSSID, hwssId);
         source.put(ProtocolKeys.ACTION, ProtocolValues.ACTION_TEXT_MESSAGE);
         checkSource(source);
-        senderExecutor.execute(new Runnable() {
+        packExecutor.execute(new Runnable() {
             @Override
             public void run() {
                 if (isWorkOk()) {
@@ -125,7 +129,7 @@ public class ServerInteractClient extends WebSocketClient {
         source.put(ProtocolKeys.CONNID, connId);
         source.put(ProtocolKeys.HWSSID, hwssId);
         source.put(ProtocolKeys.ACTION, ProtocolValues.ACTION_BINARY_MESSAGE);
-        senderExecutor.execute(new Runnable() {
+        packExecutor.execute(new Runnable() {
             @Override
             public void run() {
                 if (isWorkOk()) {
@@ -148,7 +152,7 @@ public class ServerInteractClient extends WebSocketClient {
         source.put(ProtocolKeys.ACTION, ProtocolValues.ACTION_CLOSE);
         source.put(ProtocolKeys.MSG, reason);
         checkSource(source);
-        senderExecutor.execute(new Runnable() {
+        packExecutor.execute(new Runnable() {
             @Override
             public void run() {
                 if (isWorkOk()) {
@@ -229,12 +233,12 @@ public class ServerInteractClient extends WebSocketClient {
     }
 
 
-    public Executor getSenderExecutor() {
-        return senderExecutor;
+    public Executor getPackExecutor() {
+        return packExecutor;
     }
 
-    public void setSenderExecutor(Executor senderExecutor) {
-        this.senderExecutor = senderExecutor;
+    public void setPackExecutor(Executor packExecutor) {
+        this.packExecutor = packExecutor;
     }
 
     public List<String> getCacheQueue() {
