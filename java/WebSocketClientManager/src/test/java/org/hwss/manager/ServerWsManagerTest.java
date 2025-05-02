@@ -10,29 +10,38 @@ import java.net.URISyntaxException;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public class WsClientManager1KBTest {
+/**
+ * client->server->client
+ * */
+public class ServerWsManagerTest {
 
     static  boolean showLog = false;
     static volatile long serverHandlerMessageStart = System.currentTimeMillis();
     static volatile AtomicInteger serverReceiveMessageCount = new AtomicInteger();
+    static volatile long clientReceiveMessageStart = System.currentTimeMillis();
+    static volatile AtomicInteger clientReceiveMessageCount = new AtomicInteger();
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         URI serverUri = new URI("ws://127.0.0.1:9001/wsg?role=server&serverAppId=081713074824&serverAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
-        WsClientManager wsClientManager = new WsClientManager(serverUri);
-        wsClientManager.setMessageListener(new MessageListener() {
+        ServerWsManager serverWsManager = new ServerWsManager(serverUri);
+        serverWsManager.setMessageListener(new MessageListener() {
             @Override
             public void onTextMessage(String message, Map<String, Object> source) {
                 if (message.startsWith("#start_")) {
                     serverHandlerMessageStart = System.currentTimeMillis();
                 }
+                serverReceiveMessageCount.incrementAndGet();
                 if (message.startsWith("#end_")) {
-                    System.out.println("server receive message end " + (System.currentTimeMillis() - serverHandlerMessageStart));
+                    System.out.println("server receive message end " +
+                            (System.currentTimeMillis() - serverHandlerMessageStart)
+                            + " receive message " + serverReceiveMessageCount.get()
+                    );
                 }
-                //wsClientManager.sendTextMessage(
-                //        (String) source.get(ProtocolKeys.HWSSID),
-                //        (String) source.get(ProtocolKeys.CONNID),
-                //        message
-               //);
+                serverWsManager.sendTextMessage(
+                        (String) source.get(ProtocolKeys.HWSSID),
+                        (String) source.get(ProtocolKeys.CONNID),
+                        message
+               );
             }
 
             @Override
@@ -40,7 +49,7 @@ public class WsClientManager1KBTest {
 
             }
         });
-        wsClientManager.connect();
+        serverWsManager.connect();
         URI clientUri = new URI("ws://127.0.0.1:9001/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
         WebSocketClient client = new WebSocketClient(clientUri) {
             @Override
@@ -50,13 +59,16 @@ public class WsClientManager1KBTest {
 
             @Override
             public void onMessage(String s) {
-                serverReceiveMessageCount.incrementAndGet();
-                if (serverReceiveMessageCount.get() % 10000 == 0) {
-                    System.out.println("messageCount  " + serverReceiveMessageCount
+                clientReceiveMessageCount.incrementAndGet();
+                if (clientReceiveMessageCount.get() % 10000 == 0) {
+                    System.out.println("client receive messageCount  " + clientReceiveMessageCount
                     + " " + (System.currentTimeMillis() - serverHandlerMessageStart));
                 }
                 if (s.startsWith("#end_") ||  showLog) {
-                    System.out.println("messageCount end message " + serverReceiveMessageCount);
+                    System.out.println("client receive message end  "
+                            + (System.currentTimeMillis()-serverHandlerMessageStart)
+                            + " message count "
+                            + serverReceiveMessageCount);
                     showLog = true;
                 }
             }
@@ -73,7 +85,7 @@ public class WsClientManager1KBTest {
         };
         client.connectBlocking();
         long start = System.currentTimeMillis();
-        String message = RandomStringUtils.randomAlphanumeric(1024);
+        String message = RandomStringUtils.randomAlphanumeric(512);
          client.send("#start_");
          for(int i=0; i < 10000*200; i++) {
              FastUtf8TextFrame fastUtf8TextFrame = FastUtf8TextFrame.createUtf8TextFrame(message);

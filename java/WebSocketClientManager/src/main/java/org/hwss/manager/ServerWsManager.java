@@ -8,12 +8,12 @@ import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.*;
 
-public class WsClientManager {
+public class ServerWsManager {
     private URI serverUri;
     private MessageListener messageListener;
     private ServerInteractClient serverInteractClient;
     private volatile boolean shutDown = false;
-    public WsClientManager(URI serverUri){
+    public ServerWsManager(URI serverUri){
         this.serverUri = serverUri;
         this.serverInteractClient = new ServerInteractClient(serverUri);
     }

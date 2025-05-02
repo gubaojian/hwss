@@ -2,7 +2,6 @@ package org.hwss.manager;
 
 import com.alibaba.fastjson2.JSON;
 import org.apache.commons.lang3.RandomStringUtils;
-import org.hwss.manager.inner.FastUtf8TextFrame;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
@@ -13,6 +12,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
+ * server->client
  * packExecutor默认单线程10万。
  * 如果需要提高QPS,增加pack线程池数量，提示序列化性能，
  * 用connId和Executor绑定，保证有序性。进行绑定提升效率到18-20万。
@@ -26,8 +26,8 @@ public class ServerToClientTest {
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         URI serverUri = new URI("ws://127.0.0.1:9001/wsg?role=server&serverAppId=081713074824&serverAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
-        WsClientManager wsClientManager = new WsClientManager(serverUri);
-        wsClientManager.setMessageListener(new MessageListener() {
+        ServerWsManager serverWsManager = new ServerWsManager(serverUri);
+        serverWsManager.setMessageListener(new MessageListener() {
             @Override
             public void onTextMessage(String message, Map<String, Object> source) {
 
@@ -38,7 +38,7 @@ public class ServerToClientTest {
 
             }
         });
-        wsClientManager.connect();
+        serverWsManager.connect();
         URI clientUri = new URI("ws://127.0.0.1:9001/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
         WebSocketClient client = new WebSocketClient(clientUri) {
             @Override
@@ -85,11 +85,11 @@ public class ServerToClientTest {
         String hwssId = (String) connectInfo.get(ProtocolKeys.HWSSID);
         String connId = (String) connectInfo.get(ProtocolKeys.CONNID);
         System.out.println("hwssId " + hwssId + " connId " + connId);
-        wsClientManager.sendTextMessage(hwssId, connId, "#start_");
+        serverWsManager.sendTextMessage(hwssId, connId, "#start_");
         for(int i=0; i < 10000*200; i++) {
-            wsClientManager.sendTextMessage(hwssId, connId, message);
+            serverWsManager.sendTextMessage(hwssId, connId, message);
         }
-        wsClientManager.sendTextMessage(hwssId, connId, "#end_");
+        serverWsManager.sendTextMessage(hwssId, connId, "#end_");
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 }
