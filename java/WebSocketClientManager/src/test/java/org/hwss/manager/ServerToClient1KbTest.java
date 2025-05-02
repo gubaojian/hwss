@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 如果需要提高QPS,增加pack线程池数量，提示序列化性能，
  * 用connId和Executor绑定，保证有序性。进行绑定提升效率到18-20万。
  * */
-public class ServerToClientTest {
+public class ServerToClient1KbTest {
     static  boolean showLog = false;
     static volatile long clientHandlerMessageStart = System.currentTimeMillis();
     static volatile AtomicInteger clientReceiveMessageCount = new AtomicInteger();
