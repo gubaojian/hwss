@@ -191,27 +191,29 @@ inline void* findServerWs(HwssSocketData* perSocketData) {
     return serverWsIt->second;
 }
 
-void queueDropedMessage(const std::string& connId, const std::string_view message) {
+std::shared_ptr<std::queue<std::string>> queueClientMessageForServer(const std::string& connId, const std::string_view message) {
     auto messageIt = serviceFinder->serverQueueMessagesMap.find(connId);
     std::string messageStr(message.data(), message.size());
     if (messageIt == serviceFinder->serverQueueMessagesMap.end()) {
         std::shared_ptr<std::queue<std::string>> messages = std::make_shared<std::queue<std::string>>();
         messages->push(messageStr);
         serviceFinder->serverQueueMessagesMap[connId] = messages;
+        return messages;
     } else {
         std::shared_ptr<std::queue<std::string>> messages = messageIt->second;
         messages->push(messageStr);
-        serviceFinder->serverQueueMessagesMap[connId] = messages;
+        return messages;
     }
 }
 
-template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, true, UserData> *ws,
+template <bool SSL, typename UserData> bool handleHelpCmd(uWS::WebSocket<SSL, true, UserData> *ws,
                                                           const std::string_view& message, const uWS::OpCode& opCode) {
-    HwssSocketData* perSocketData = ws->getUserData();
-    perSocketData->inMessageCount++;
-    const std::string& connId = perSocketData->connId;
-    if (perSocketData->role == hwss::Role_Client) {
-        if (opCode == uWS::OpCode::TEXT && message == "connInfo") { //help for debug
+    
+    if(opCode == uWS::OpCode::TEXT) {
+        if (message == "connInfo") { //help for debug
+            HwssSocketData* perSocketData = ws->getUserData();
+            perSocketData->inMessageCount++;
+            const std::string& connId = perSocketData->connId;
             yyjson_mut_doc *clientDoc = yyjson_mut_doc_new(NULL);
             yyjson_mut_val *clientDocRoot = yyjson_mut_obj(clientDoc);
             yyjson_mut_doc_set_root(clientDoc, clientDocRoot);
@@ -234,8 +236,26 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
             }
             
             yyjson_mut_doc_free(clientDoc);
+            return true;
+        } else if (message == "PING") { //help for debug
+            ws->send("PONG", uWS::OpCode::TEXT);
+            return true;
+        }
+    }
+    return false;
+}
+
+template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, true, UserData> *ws,
+                                                          const std::string_view& message, const uWS::OpCode& opCode) {
+    if (hwssDebug) {
+        if (handleHelpCmd(ws, message, opCode)) {
             return;
         }
+    }
+    HwssSocketData* perSocketData = ws->getUserData();
+    perSocketData->inMessageCount++;
+    const std::string& connId = perSocketData->connId;
+    if (perSocketData->role == hwss::Role_Client) {
         uWS::WebSocket<SSL, true, UserData> *serverWs = ( uWS::WebSocket<SSL, true, UserData> *)findServerWs(perSocketData);
         if (serverWs == nullptr) {//return will better.
             return;
@@ -259,13 +279,16 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
             const char *packJson = yyjson_mut_write(serverDoc, 0, &len);
             if (packJson) {
                 const std::string_view packMessage(packJson, len);
-                auto status = serverWs->send(packMessage, uWS::OpCode::TEXT);
+                //保证按client发送顺序，发送给服务端。消息有序性
+                auto messageQueue = queueClientMessageForServer(connId, packMessage);
                 HwssSocketData* serverPerSocketData = serverWs->getUserData();
-                if (status ==  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
-                    const std::string& connId = serverPerSocketData->connId;
-                    queueDropedMessage(connId, packMessage);
-                } else {
-                    serverPerSocketData->outMessageCount++;
+                 if(!messageQueue->empty()) {
+                    const std::string&  frontMessage = messageQueue->front();
+                    auto status = serverWs->send(frontMessage, uWS::OpCode::TEXT);
+                    if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
+                        messageQueue->pop();
+                        serverPerSocketData->outMessageCount++;
+                    }
                 }
                 free((void *)packJson);
             }
@@ -294,15 +317,17 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
             size_t len;
             const char *packJson = yyjson_mut_write(serverDoc, 0, &len);
             if (packJson) {
-                std::string_view packMessage(packJson, len);
+                const std::string_view packMessage(packJson, len);
+                //保证按client发送顺序，发送给服务端。消息有序性
+                auto messageQueue = queueClientMessageForServer(connId, packMessage);
                 HwssSocketData* serverPerSocketData = serverWs->getUserData();
-                auto status = serverWs->send(packMessage, uWS::OpCode::TEXT);
-                
-                if (status ==  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
-                    const std::string& connId = serverPerSocketData->connId;
-                    queueDropedMessage(connId, packMessage);
-                } else {
-                    serverPerSocketData->outMessageCount++;
+                if(!messageQueue->empty()) {
+                    const std::string&  frontMessage = messageQueue->front();
+                    auto status = serverWs->send(frontMessage, uWS::OpCode::TEXT);
+                    if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
+                        messageQueue->pop();
+                        serverPerSocketData->outMessageCount++;
+                    }
                 }
                 free((void *)packJson);
             }
@@ -311,10 +336,6 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
         }
     } else if (perSocketData->role == hwss::Role_Admin) {
         if(opCode == uWS::OpCode::TEXT) {
-            if (message == "PING") { //help for debug
-                ws->send("PONG", uWS::OpCode::TEXT);
-                return;
-            }
             yyjson_doc *doc = yyjson_read(message.data(), message.size(), 0);
             if (doc == NULL) {
                 std::cerr << perSocketData->appId << " send data not in json format" <<std::endl;
@@ -393,6 +414,11 @@ template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true
     while (!messages->empty()) {
         const std::string&  message = messages->front();
         auto status = ws->send(message, uWS::OpCode::TEXT);
+        if (status ==  uWS::WebSocket<SSL, true, UserData>::SendStatus::BACKPRESSURE) {
+            perSocketData->outMessageCount++;
+            messages->pop();
+            break;
+        }
         if (status ==  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
             break;
         } else {
