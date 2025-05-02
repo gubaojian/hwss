@@ -1,0 +1,249 @@
+package org.hwss.manager.inner;
+
+import com.alibaba.fastjson2.JSON;
+import org.hwss.manager.MessageListener;
+import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.handshake.ServerHandshake;
+import org.java_websocket.util.Charsetfunctions;
+
+import java.net.URI;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.*;
+
+public class ServerInteractClient extends WebSocketClient {
+    private Executor receiveExecutor; //
+    private Executor senderExecutor;
+    private volatile MessageListener messageListener;
+    private volatile InteractConnectionListener interactConnectionListener;
+    private volatile List<String> cacheQueue;
+    private volatile boolean isWorkOk = true;
+
+    public ServerInteractClient(URI serverUri) {
+        super(serverUri);
+        //处理消息暂时保证有序性, 如果需要并行执行，业务可创建自己线程池,
+        this.receiveExecutor =  Executors.newSingleThreadExecutor();
+        //发送尽量保证同一个connId的消息，发送的有序性
+        this.senderExecutor = Executors.newSingleThreadExecutor();
+        this.cacheQueue = new ArrayList<>();
+    }
+
+
+
+    @Override
+    public void onOpen(ServerHandshake serverHandshake) {
+        synchronized (cacheQueue) {
+            for(String packMessage : cacheQueue) {
+                send(packMessage);
+            }
+            cacheQueue.clear();
+        }
+    }
+
+    @Override
+    public void onMessage(String packMessage) {
+        receiveExecutor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (isWorkOk()) {
+                    Map<String, Object> source = JSON.parseObject(packMessage);
+                    String action = (String)source.get(ProtocolKeys.ACTION);
+                    String message = (String) source.get(ProtocolKeys.MSG);
+                    if (ProtocolValues.ACTION_TEXT_MESSAGE.equals(action)) {
+                        if (messageListener != null) {
+                            messageListener.onTextMessage(message, source);
+                        }
+                    } else if (ProtocolValues.ACTION_BINARY_MESSAGE.equals(action)) {
+                        byte[] binaryMessage = Base64.getDecoder().decode(message.getBytes(StandardCharsets.UTF_8));
+                        if (messageListener != null) {
+                            messageListener.onBinaryMessage(binaryMessage, source);
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+
+
+    @Override
+    public void onClose(int i, String s, boolean b) {
+        isWorkOk = false;
+        shutExecutors();
+        if (interactConnectionListener != null) {
+            interactConnectionListener.onClose();
+        }
+    }
+
+    @Override
+    public void onError(Exception e) {
+        isWorkOk = false;
+        shutExecutors();
+        if (interactConnectionListener != null) {
+            interactConnectionListener.onClose();
+        }
+    }
+
+    private void shutExecutors() {
+        if (receiveExecutor instanceof ExecutorService) {
+            ((ExecutorService) receiveExecutor).shutdown();
+        }
+        if (senderExecutor instanceof ExecutorService) {
+            ((ExecutorService) senderExecutor).shutdown();
+        }
+    }
+
+    public void shutDown() {
+        isWorkOk = false;
+        messageListener = null;
+        interactConnectionListener = null;
+        shutExecutors();
+        close();
+    }
+
+    public void sendTextMessage(String hwssId, String connId, String message) {
+        Map<String,String> source = new HashMap<>();
+        source.put(ProtocolKeys.CONNID, connId);
+        source.put(ProtocolKeys.MSG, message);
+        source.put(ProtocolKeys.HWSSID, hwssId);
+        source.put(ProtocolKeys.ACTION, ProtocolValues.ACTION_TEXT_MESSAGE);
+        checkSource(source);
+        senderExecutor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (isWorkOk()) {
+                    String packMessage = JSON.toJSONString(source);
+                    sendPackMessage(packMessage);
+                }
+            }
+        });
+    }
+
+    public void sendBinaryMessage(String hwssId, String connId, byte[] message) {
+        Map<String,String> source = new HashMap<>();
+        source.put(ProtocolKeys.CONNID, connId);
+        source.put(ProtocolKeys.HWSSID, hwssId);
+        source.put(ProtocolKeys.ACTION, ProtocolValues.ACTION_BINARY_MESSAGE);
+        senderExecutor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (isWorkOk()) {
+                    String base64Message = Base64.getEncoder().encodeToString(message);
+                    source.put(ProtocolKeys.MSG, base64Message);
+                    String packMessage = JSON.toJSONString(source);
+                    sendPackMessage(packMessage);
+                }
+            }
+        });
+    }
+
+    public void closeClientWsConn(String hwssId, String connId, String reason) {
+        if (reason == null) {
+            reason = " close ws by server";
+        }
+        Map<String,String> source = new HashMap<>();
+        source.put(ProtocolKeys.CONNID, connId);
+        source.put(ProtocolKeys.HWSSID, hwssId);
+        source.put(ProtocolKeys.ACTION, ProtocolValues.ACTION_CLOSE);
+        source.put(ProtocolKeys.MSG, reason);
+        checkSource(source);
+        senderExecutor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (isWorkOk()) {
+                    String packMessage = JSON.toJSONString(source);
+                    sendPackMessage(packMessage);
+                }
+            }
+        });
+    }
+
+    private void checkSource(Map<String,String> source) {
+        if (source.get(ProtocolKeys.HWSSID) == null) {
+            throw new IllegalArgumentException("hwssId should be in source map");
+        }
+        if (source.get(ProtocolKeys.CONNID) == null) {
+            throw new IllegalArgumentException("connId should be in source map");
+        }
+        if (source.get(ProtocolKeys.ACTION) == null) {
+            throw new IllegalArgumentException("action should be in source map");
+        }
+        if (source.get(ProtocolKeys.MSG) == null) {
+            throw new IllegalArgumentException("msg should be in source map");
+        }
+    }
+
+
+    private void sendPackMessage(String packMessage) {
+        if (isOpen()) {
+            sendUtf8MessageFast(packMessage);
+        } else {
+            synchronized (cacheQueue) {
+                cacheQueue.add(packMessage);
+            }
+        }
+    }
+
+    /**
+     * Draft_6455 createFrame Code, Skip Valid UTF8
+     * */
+    private void sendUtf8MessageFast(String utf8Message) {
+        FastUtf8TextFrame  frame = new FastUtf8TextFrame();
+        frame.setPayload(ByteBuffer.wrap(Charsetfunctions.utf8Bytes(utf8Message)));
+        frame.setTransferemasked(true); //mask client
+        sendFrame(frame);
+    }
+
+
+    public Executor getReceiveExecutor() {
+        return receiveExecutor;
+    }
+
+    public void setReceiveExecutor(Executor receiveExecutor) {
+        this.receiveExecutor = receiveExecutor;
+    }
+
+    public MessageListener getMessageListener() {
+        return messageListener;
+    }
+
+    public void setMessageListener(MessageListener messageListener) {
+        this.messageListener = messageListener;
+    }
+
+    public InteractConnectionListener getConnectionListener() {
+        return interactConnectionListener;
+    }
+
+    public void setConnectionListener(InteractConnectionListener interactConnectionListener) {
+        this.interactConnectionListener = interactConnectionListener;
+    }
+
+    public boolean isWorkOk() {
+        return isWorkOk;
+    }
+
+    public void setWorkOk(boolean workOk) {
+        isWorkOk = workOk;
+    }
+
+
+    public Executor getSenderExecutor() {
+        return senderExecutor;
+    }
+
+    public void setSenderExecutor(Executor senderExecutor) {
+        this.senderExecutor = senderExecutor;
+    }
+
+    public List<String> getCacheQueue() {
+        return cacheQueue;
+    }
+
+    public void setCacheQueue(List<String> cacheQueue) {
+        this.cacheQueue = cacheQueue;
+    }
+
+
+}

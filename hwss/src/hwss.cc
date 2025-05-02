@@ -438,7 +438,7 @@ template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true
 }
 
 template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true, UserData> *ws) {
-    const HwssSocketData* perSocketData = ws->getUserData();
+    const HwssSocketData* perSocketData = ws->getUserData();  //send close event. for client
     const std::string& connId = perSocketData->connId;
     if (hwssDebug) {
         
