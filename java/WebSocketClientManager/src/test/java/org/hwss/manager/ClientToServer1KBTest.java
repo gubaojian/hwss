@@ -52,11 +52,11 @@ public class ClientToServer1KBTest {
             public void onMessage(String s) {
                 serverReceiveMessageCount.incrementAndGet();
                 if (serverReceiveMessageCount.get() % 10000 == 0) {
-                    System.out.println("messageCount  " + serverReceiveMessageCount
+                    System.out.println("client receive messageCount  " + serverReceiveMessageCount
                     + " " + (System.currentTimeMillis() - serverHandlerMessageStart));
                 }
                 if (s.startsWith("#end_") ||  showLog) {
-                    System.out.println("messageCount end message " + serverReceiveMessageCount);
+                    System.out.println("client receive messageCount end message " + serverReceiveMessageCount);
                     showLog = true;
                 }
             }
