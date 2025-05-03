@@ -15,7 +15,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class ServerInteractClient extends WebSocketClient {
-    private Executor receiveExecutor; //
+    private Executor unpackExecutor; //
     private Executor packExecutor;
     private volatile MessageListener messageListener;
     private volatile InteractConnectionListener interactConnectionListener;
@@ -24,8 +24,9 @@ public class ServerInteractClient extends WebSocketClient {
 
     public ServerInteractClient(URI serverUri) {
         super(serverUri);
-        //单线程处理消息暂时保证有序性, 如果需要并行执行消息处理，业务可创建自己线程池,
-        this.receiveExecutor =  Executors.newSingleThreadExecutor();
+        //7-10万左右，已经满足要求。如果业务场景，需要更大并发，可增加个数。能达到20万年左右。
+        //单线程处理消息暂时保证有序性, 如果需要并行执行消息处理，业务可创建自己线程池,根据connId负载均衡,
+        this.unpackExecutor =  Executors.newSingleThreadExecutor();
         //发送尽量保证同一个connId的消息，发送的有序性.
         // 如果效率优先可增加线程池处理数量。或者connId进行线程池绑定，增加效率处理。
         // 如果server push场景，可增加处理数量。把有序性要求降低一些。
@@ -47,7 +48,7 @@ public class ServerInteractClient extends WebSocketClient {
 
     @Override
     public void onMessage(String packMessage) {
-        receiveExecutor.execute(new Runnable() {
+        unpackExecutor.execute(new Runnable() {
             @Override
             public void run() {
                 if (isWorkOk()) {
@@ -91,8 +92,8 @@ public class ServerInteractClient extends WebSocketClient {
     }
 
     private void shutExecutors() {
-        if (receiveExecutor instanceof ExecutorService) {
-            ((ExecutorService) receiveExecutor).shutdown();
+        if (unpackExecutor instanceof ExecutorService) {
+            ((ExecutorService) unpackExecutor).shutdown();
         }
         if (packExecutor instanceof ExecutorService) {
             ((ExecutorService) packExecutor).shutdown();
@@ -186,6 +187,9 @@ public class ServerInteractClient extends WebSocketClient {
         } else {
             synchronized (cacheQueue) {
                 cacheQueue.add(packMessage);
+                if (cacheQueue.size() > 1024*128) {
+                    cacheQueue.clear();
+                }
             }
         }
     }
@@ -201,12 +205,12 @@ public class ServerInteractClient extends WebSocketClient {
     }
 
 
-    public Executor getReceiveExecutor() {
-        return receiveExecutor;
+    public Executor getUnpackExecutor() {
+        return unpackExecutor;
     }
 
-    public void setReceiveExecutor(Executor receiveExecutor) {
-        this.receiveExecutor = receiveExecutor;
+    public void setUnpackExecutor(Executor unpackExecutor) {
+        this.unpackExecutor = unpackExecutor;
     }
 
     public MessageListener getMessageListener() {

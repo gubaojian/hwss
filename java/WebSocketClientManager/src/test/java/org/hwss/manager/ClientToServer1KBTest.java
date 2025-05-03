@@ -28,11 +28,6 @@ public class ClientToServer1KBTest {
                 if (message.startsWith("#end_")) {
                     System.out.println("server receive message end " + (System.currentTimeMillis() - serverHandlerMessageStart));
                 }
-                //wsClientManager.sendTextMessage(
-                //        (String) source.get(ProtocolKeys.HWSSID),
-                //        (String) source.get(ProtocolKeys.CONNID),
-                //        message
-               //);
             }
 
             @Override
