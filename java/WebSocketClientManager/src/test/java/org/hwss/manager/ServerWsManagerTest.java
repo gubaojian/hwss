@@ -86,7 +86,7 @@ public class ServerWsManagerTest {
         client.connectBlocking();
         Thread.sleep(300);
         long start = System.currentTimeMillis();
-        String message = RandomStringUtils.randomAlphanumeric(512);
+        String message = RandomStringUtils.randomAlphanumeric(1024);
          client.send("#start_");
          for(int i=0; i < 10000*200; i++) {
              FastUtf8TextFrame fastUtf8TextFrame = FastUtf8TextFrame.createUtf8TextFrame(message);

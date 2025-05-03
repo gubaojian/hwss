@@ -195,7 +195,7 @@ std::shared_ptr<std::queue<std::string>> queueMessage(HwssSocketData* perSocketD
     std::shared_ptr<std::queue<std::string>> messageQueue = perSocketData->messageQueue;
     std::string messageStr(message.data(), message.size());
     if (messageQueue == nullptr) {
-          std::shared_ptr<std::queue<std::string>> messages = std::make_shared<std::queue<std::string>>();
+         messageQueue = std::make_shared<std::queue<std::string>>();
          perSocketData->messageQueue = messageQueue;
     }
     messageQueue->push(messageStr);
