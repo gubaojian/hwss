@@ -437,10 +437,9 @@ template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true
 }
 
 template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true, UserData> *ws) {
-    const HwssSocketData* perSocketData = ws->getUserData();  //send close event. for client
+    HwssSocketData* perSocketData = ws->getUserData();  //send close event. for client
     const std::string& connId = perSocketData->connId;
     if (hwssDebug) {
-        
         std::string role = "client";
         if (perSocketData->role == hwss::Role_Admin) {
             role = "server";
@@ -455,6 +454,7 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
             << " ip " <<  ws->getRemoteAddressAsText()
             << " in " << perSocketData->inMessageCount << " out " << perSocketData->outMessageCount << std::endl;
     }
+    perSocketData->messageQueue = nullptr;
     serviceFinder->connIdWsMap.erase(connId);
     if (perSocketData->role == hwss::Role_Client) {
         const std::string& serverConnId = perSocketData->serverConnId;

@@ -50,6 +50,7 @@ struct HwssSocketData {
     std::string appId;
     std::string connId;
     std::string serverConnId;
+    std::shared_ptr<std::queue<std::string>> messageQueue = nullptr;
 };
 
 
