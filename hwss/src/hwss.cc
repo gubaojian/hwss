@@ -191,19 +191,15 @@ inline void* findServerWs(HwssSocketData* perSocketData) {
     return serverWsIt->second;
 }
 
-std::shared_ptr<std::queue<std::string>> queueClientMessageForServer(const std::string& serverConnId, const std::string_view message) {
-    auto messageIt = serviceFinder->serverQueueMessagesMap.find(serverConnId);
+std::shared_ptr<std::queue<std::string>> queueMessage(HwssSocketData* perSocketData, const std::string_view& message) {
+    std::shared_ptr<std::queue<std::string>> messageQueue = perSocketData->messageQueue;
     std::string messageStr(message.data(), message.size());
-    if (messageIt == serviceFinder->serverQueueMessagesMap.end()) {
-        std::shared_ptr<std::queue<std::string>> messages = std::make_shared<std::queue<std::string>>();
-        messages->push(messageStr);
-        serviceFinder->serverQueueMessagesMap[serverConnId] = messages;
-        return messages;
-    } else {
-        std::shared_ptr<std::queue<std::string>> messages = messageIt->second;
-        messages->push(messageStr);
-        return messages;
+    if (messageQueue == nullptr) {
+          std::shared_ptr<std::queue<std::string>> messages = std::make_shared<std::queue<std::string>>();
+         perSocketData->messageQueue = messageQueue;
     }
+    messageQueue->push(messageStr);
+    return messageQueue;
 }
 
 template <bool SSL, typename UserData> bool handleHelpCmd(uWS::WebSocket<SSL, true, UserData> *ws,
@@ -286,7 +282,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 const std::string_view packMessage(packJson, len);
                 //保证按client发送顺序，发送给服务端。消息有序性
                  HwssSocketData* serverPerSocketData = serverWs->getUserData();
-                auto messageQueue = queueClientMessageForServer(serverPerSocketData->connId, packMessage);
+                auto messageQueue = queueMessage(serverPerSocketData, packMessage);
                  if(!messageQueue->empty()) {
                     const std::string&  frontMessage = messageQueue->front();
                     auto status = serverWs->send(frontMessage, uWS::OpCode::TEXT);
@@ -325,7 +321,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 const std::string_view packMessage(packJson, len);
                 //保证按client发送顺序，发送给服务端。消息有序性
                 HwssSocketData* serverPerSocketData = serverWs->getUserData();
-                auto messageQueue = queueClientMessageForServer(serverPerSocketData->connId, packMessage);
+                auto messageQueue = queueMessage(serverPerSocketData, packMessage);
                 if(!messageQueue->empty()) {
                     const std::string&  frontMessage = messageQueue->front();
                     auto status = serverWs->send(frontMessage, uWS::OpCode::TEXT);
@@ -372,8 +368,15 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
             
             if (actionStr == "textMsg") {
                 const std::string_view unpackMessage(yyjson_get_str(msg), yyjson_get_len(msg));
-                clientWs->send(unpackMessage, uWS::OpCode::TEXT);
-                clientPerSocketData->outMessageCount++;
+                auto messageQueue = queueMessage(clientPerSocketData, unpackMessage);
+                if(!messageQueue->empty()) {
+                    const std::string&  frontMessage = messageQueue->front();
+                    auto status =clientWs->send(frontMessage, uWS::OpCode::TEXT);
+                    if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
+                        messageQueue->pop();
+                        clientPerSocketData->outMessageCount++;
+                    }
+                }
             } else if (actionStr == "binaryMsg") {
                 std::string buffer(message.size() + 64, '\n');
                 unsigned char *in = (unsigned char *)message.data();
@@ -386,8 +389,15 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 }
                 buffer.resize(base64Len);
                 const std::string_view unpackMessage(buffer.data(), buffer.size());
-                clientWs->send(unpackMessage, uWS::OpCode::BINARY);
-                clientPerSocketData->outMessageCount++;
+                auto messageQueue = queueMessage(clientPerSocketData, unpackMessage);
+                if(!messageQueue->empty()) {
+                    const std::string&  frontMessage = messageQueue->front();
+                    auto status =clientWs->send(frontMessage, uWS::OpCode::BINARY);
+                    if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
+                        messageQueue->pop();
+                        clientPerSocketData->outMessageCount++;
+                    }
+                }
             } else if (actionStr == "close") {
                 std::string_view closeMessage(yyjson_get_str(msg), yyjson_get_len(msg));
                 clientWs->end(1000, closeMessage);
@@ -401,19 +411,10 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
 
 template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true, UserData> *ws) {
     HwssSocketData* perSocketData = ws->getUserData();
-    if (perSocketData->role == hwss::Role_Client) {
-        if (hwssDebug) {
-            std::cout << "client " << perSocketData->connId << " drain message " << std::endl;
-        }
+    std::shared_ptr<std::queue<std::string>> messages = perSocketData->messageQueue;
+    if (messages == nullptr) {
         return;
     }
-    const std::string& connId = perSocketData->connId;
-    auto queueMessagesIt = serviceFinder->serverQueueMessagesMap.find(connId);
-    if (queueMessagesIt == serviceFinder->serverQueueMessagesMap.end()) {
-        std::cerr << "find none queue for server " << connId << std::endl;
-        return;
-    }
-    std::shared_ptr<std::queue<std::string>> messages = queueMessagesIt->second;
     if (hwssDebug) {
         std::cout << "queue size " << messages->size() << std::endl;
     }
@@ -434,6 +435,9 @@ template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true
     if (hwssDebug) {
         std::cout << "queue size drop end " << messages->size() << std::endl;
     }
+    if (messages->empty()) {
+        perSocketData->messageQueue = nullptr;
+    }
 }
 
 template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true, UserData> *ws) {
@@ -443,16 +447,15 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
         std::string role = "client";
         if (perSocketData->role == hwss::Role_Admin) {
             role = "server";
-            auto queueMessagesIt = serviceFinder->serverQueueMessagesMap.find(connId);
-            int queueSize = 0;
-            if (queueMessagesIt != serviceFinder->serverQueueMessagesMap.end()) {
-                queueSize = queueMessagesIt->second->size();
-            }
-            std::cout << "server queue size " << queueSize << std::endl;
+        }
+        int queueSize = 0;
+        if (perSocketData->messageQueue != nullptr) {
+            queueSize = perSocketData->messageQueue->size();
         }
         std::cout << perSocketData->connId << " role " << role
             << " ip " <<  ws->getRemoteAddressAsText()
-            << " in " << perSocketData->inMessageCount << " out " << perSocketData->outMessageCount << std::endl;
+            << " in " << perSocketData->inMessageCount << " out " << perSocketData->outMessageCount 
+            << " queue " << queueSize << std::endl;
     }
     perSocketData->messageQueue = nullptr;
     serviceFinder->connIdWsMap.erase(connId);
@@ -464,7 +467,6 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
         }
     } else if (perSocketData->role == hwss::Role_Admin) {
         serviceFinder->serverLoadsMap.erase(connId);
-        serviceFinder->serverQueueMessagesMap.erase(connId);
         auto it = configFinder->connIdServersMap.find(connId);
         if (it == configFinder->connIdServersMap.end()) {
             return;

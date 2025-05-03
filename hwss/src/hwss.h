@@ -72,15 +72,12 @@ namespace hwss {
             //connId ws map
             tsl::robin_map<std::string,void*> connIdWsMap;
             
-            //addId to servicing servers
+            //client addId to servicing servers connIds
             std::unordered_map<std::string, std::shared_ptr<std::vector<std::string>>> appIdHandleServersMap;
             
             //server connId with load
             std::unordered_map<std::string, int32_t> serverLoadsMap;
 
-            //connId and queue message
-             std::unordered_map<std::string, std::shared_ptr<std::queue<std::string>>> serverQueueMessagesMap;
-            
             
         };
 }
