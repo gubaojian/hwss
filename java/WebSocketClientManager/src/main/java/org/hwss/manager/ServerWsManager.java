@@ -11,7 +11,7 @@ import java.util.concurrent.*;
 public class ServerWsManager {
     private URI serverUri;
     private MessageListener messageListener;
-    private ServerInteractClient serverInteractClient;
+    private volatile ServerInteractClient serverInteractClient;
     private volatile boolean shutDown = false;
     public ServerWsManager(URI serverUri){
         this.serverUri = serverUri;
@@ -35,18 +35,18 @@ public class ServerWsManager {
                 timer.schedule(new TimerTask() {
                     @Override
                     public void run() {
-                        Executor senderExecutor = serverInteractClient.getPackExecutor();
-                        if (senderExecutor instanceof ExecutorService) {
-                            ((ExecutorService) senderExecutor).shutdown();
-                        }
-                        serverInteractClient = null;
-                        connect();
+                        reconnect();
                     }
                 }, (30 + ((int)(Math.random()*30)))*1000);
             }
         });
         serverInteractClient.setConnectionLostTimeout(120);
         serverInteractClient.connect();
+    }
+
+    private void reconnect() {
+        serverInteractClient = null;
+        connect();
     }
 
     public void shutDown() {

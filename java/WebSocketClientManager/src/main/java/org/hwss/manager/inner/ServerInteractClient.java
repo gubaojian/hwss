@@ -87,6 +87,7 @@ public class ServerInteractClient extends WebSocketClient {
         if (interactConnectionListener != null) {
             interactConnectionListener.onClose();
         }
+        close();
     }
 
     private void shutExecutors() {

@@ -170,14 +170,14 @@ inline void* findServerWs(HwssSocketData* perSocketData) {
         auto loadIt = serviceFinder->serverLoadsMap.find(serverConnId);
         if (loadIt != serviceFinder->serverLoadsMap.end()) {
             load = loadIt->second;
-        } else {
-            serviceFinder->serverLoadsMap[serverConnId] = 0;
         }
         if (load < currentLoad) {
             currentLoad = load;
             handleServerConnId = serverConnId;
         }
-        
+        if (hwssDebug) {
+            std::cout << "server " << serverConnId << " load " << load << std::endl;
+        }
     }
     if (handleServerConnId.empty()) {
         return nullptr;
@@ -250,10 +250,9 @@ template <bool SSL, typename UserData> bool handleHelpCmd(uWS::WebSocket<SSL, tr
 
 template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, true, UserData> *ws,
                                                           const std::string_view& message, const uWS::OpCode& opCode) {
-    if (hwssDebug) {
-        if (handleHelpCmd(ws, message, opCode)) {
-            return;
-        }
+    
+    if (handleHelpCmd(ws, message, opCode)) {
+        return;
     }
     HwssSocketData* perSocketData = ws->getUserData();
     perSocketData->inMessageCount++;
@@ -457,7 +456,13 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
             << " in " << perSocketData->inMessageCount << " out " << perSocketData->outMessageCount << std::endl;
     }
     serviceFinder->connIdWsMap.erase(connId);
-    if (perSocketData->role == hwss::Role_Admin) {
+    if (perSocketData->role == hwss::Role_Client) {
+        const std::string& serverConnId = perSocketData->serverConnId;
+        const auto loadIt = serviceFinder->serverLoadsMap.find(serverConnId);
+        if (loadIt != serviceFinder->serverLoadsMap.end()) {
+           loadIt->second = loadIt->second - 1;
+        }
+    } else if (perSocketData->role == hwss::Role_Admin) {
         serviceFinder->serverLoadsMap.erase(connId);
         serviceFinder->serverQueueMessagesMap.erase(connId);
         auto it = configFinder->connIdServersMap.find(connId);

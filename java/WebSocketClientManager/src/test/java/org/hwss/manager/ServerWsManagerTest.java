@@ -84,6 +84,7 @@ public class ServerWsManagerTest {
             }
         };
         client.connectBlocking();
+        Thread.sleep(300);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(512);
          client.send("#start_");
