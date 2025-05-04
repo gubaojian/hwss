@@ -104,9 +104,10 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
 template <bool SSL, typename UserData> void handleOpen(uWS::WebSocket<SSL, true, UserData> *ws) {
     const HwssSocketData* perSocketData = ws->getUserData();
     const std::string& connId = perSocketData->connId;
-    serviceFinder->connIdWsMap[connId] = ws;
-        
-    if (perSocketData->role == hwss::Role_Admin) { //online server
+    if (perSocketData->role == hwss::Role_Client) {
+        serviceFinder->clientConnIdWsMap[connId] = ws;
+    } else if (perSocketData->role == hwss::Role_Admin) { //online server
+        serviceFinder->serverConnIdWsMap[connId] = ws;
         auto it = configFinder->connIdServersMap.find(connId);
         if (it == configFinder->connIdServersMap.end()) {
             ws->end(1000, "find none config server");
@@ -122,7 +123,6 @@ template <bool SSL, typename UserData> void handleOpen(uWS::WebSocket<SSL, true,
             } else {
                 auto handleServerConns = findServerIt->second;
                 handleServerConns->emplace_back(connId);
-                serviceFinder->appIdHandleServersMap[clientAppId] = handleServerConns;
             }
         }
     }
@@ -130,22 +130,22 @@ template <bool SSL, typename UserData> void handleOpen(uWS::WebSocket<SSL, true,
 }
 
 inline void* findClientWs(const std::string& connId) {
-    auto serverWsIt = serviceFinder->connIdWsMap.find(connId);
-    if (serverWsIt != serviceFinder->connIdWsMap.end()) {
-        return serverWsIt->second;
+    auto clientWsIt = serviceFinder->clientConnIdWsMap.find(connId);
+    if (clientWsIt != serviceFinder->clientConnIdWsMap.end()) {
+        return clientWsIt->second;
     }
     return nullptr;
 }
 
-inline void* findServerWs(HwssSocketData* perSocketData) {
-    if (!perSocketData->serverConnId.empty()) {
-        auto serverWsIt = serviceFinder->connIdWsMap.find(perSocketData->serverConnId);
-        if (serverWsIt != serviceFinder->connIdWsMap.end()) {
+inline void* findServerWs(HwssSocketData* clientPerSocketData) {
+    if (!clientPerSocketData->serverConnId.empty()) {
+        auto serverWsIt = serviceFinder->serverConnIdWsMap.find(clientPerSocketData->serverConnId);
+        if (serverWsIt != serviceFinder->serverConnIdWsMap.end()) {
             return serverWsIt->second;
         }
     }
     
-    const std::string& appId = perSocketData->appId;
+    const std::string& appId = clientPerSocketData->appId;
     auto findServerIt = serviceFinder->appIdHandleServersMap.find(appId);
     if (findServerIt == serviceFinder->appIdHandleServersMap.end()) {
         return nullptr;
@@ -162,8 +162,8 @@ inline void* findServerWs(HwssSocketData* perSocketData) {
     std::string handleServerConnId = "";
     int32_t currentLoad = INT32_MAX;
     for(auto serverConnId : *handleServerConnIds) {
-        auto serverWsIt = serviceFinder->connIdWsMap.find(serverConnId); //已经失效
-        if (serverWsIt == serviceFinder->connIdWsMap.end()) {
+        auto serverWsIt = serviceFinder->serverConnIdWsMap.find(serverConnId); //已经失效
+        if (serverWsIt == serviceFinder->serverConnIdWsMap.end()) {
             continue;
         }
         int32_t load = 0;
@@ -182,12 +182,12 @@ inline void* findServerWs(HwssSocketData* perSocketData) {
     if (handleServerConnId.empty()) {
         return nullptr;
     }
-    auto serverWsIt = serviceFinder->connIdWsMap.find(handleServerConnId); //已经失效
-    if (serverWsIt == serviceFinder->connIdWsMap.end()) {
+    auto serverWsIt = serviceFinder->serverConnIdWsMap.find(handleServerConnId); //已经失效
+    if (serverWsIt == serviceFinder->serverConnIdWsMap.end()) {
         return nullptr;
     }
     serviceFinder->serverLoadsMap[handleServerConnId] = currentLoad + 1;
-    perSocketData->serverConnId = handleServerConnId;
+    clientPerSocketData->serverConnId = handleServerConnId;
     return serverWsIt->second;
 }
 
@@ -244,17 +244,11 @@ template <bool SSL, typename UserData> bool handleHelpCmd(uWS::WebSocket<SSL, tr
     return false;
 }
 
-template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, true, UserData> *ws,
+template <bool SSL, typename UserData> void packMessageToServer(uWS::WebSocket<SSL, true, UserData> *ws,
                                                           const std::string_view& message, const uWS::OpCode& opCode) {
-    
-    if (handleHelpCmd(ws, message, opCode)) {
-        return;
-    }
-    HwssSocketData* perSocketData = ws->getUserData();
-    perSocketData->inMessageCount++;
-    const std::string& connId = perSocketData->connId;
-    if (perSocketData->role == hwss::Role_Client) {
-        uWS::WebSocket<SSL, true, UserData> *serverWs = ( uWS::WebSocket<SSL, true, UserData> *)findServerWs(perSocketData);
+          HwssSocketData* perSocketData = ws->getUserData();
+         const std::string& connId = perSocketData->connId;
+         uWS::WebSocket<SSL, true, UserData> *serverWs = ( uWS::WebSocket<SSL, true, UserData> *)findServerWs(perSocketData);
         if (serverWs == nullptr) {//return will better.
             if(hwssDebug) {
                 std::cout << "find none server for message, message lost " << std::endl;
@@ -335,6 +329,23 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
             
             yyjson_mut_doc_free(serverDoc);
         }
+}
+
+template <bool SSL, typename UserData> void unpackMessageToClient(uWS::WebSocket<SSL, true, UserData> *ws,
+                                                          const std::string_view& message, const uWS::OpCode& opCode) {
+
+}
+
+template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, true, UserData> *ws,
+                                                          const std::string_view& message, const uWS::OpCode& opCode) {
+    
+    if (handleHelpCmd(ws, message, opCode)) {
+        return;
+    }
+    HwssSocketData* perSocketData = ws->getUserData();
+    perSocketData->inMessageCount++;
+    if (perSocketData->role == hwss::Role_Client) {
+        packMessageToServer(ws, message, opCode);
     } else if (perSocketData->role == hwss::Role_Admin) {
         if(opCode == uWS::OpCode::TEXT) {
             yyjson_doc *doc = yyjson_read(message.data(), message.size(), 0);
@@ -416,7 +427,7 @@ template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true
         return;
     }
     if (hwssDebug) {
-        std::cout << "queue size " << messages->size() << std::endl;
+        std::cout << "queue size " << messages->size() << " connId " << perSocketData->connId << std::endl;
     }
     while (!messages->empty()) {
         const std::string&  message = messages->front();
@@ -458,14 +469,17 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
             << " queue " << queueSize << std::endl;
     }
     perSocketData->messageQueue = nullptr;
-    serviceFinder->connIdWsMap.erase(connId);
+    
+    
     if (perSocketData->role == hwss::Role_Client) {
+        serviceFinder->clientConnIdWsMap.erase(connId);
         const std::string& serverConnId = perSocketData->serverConnId;
         const auto loadIt = serviceFinder->serverLoadsMap.find(serverConnId);
         if (loadIt != serviceFinder->serverLoadsMap.end()) {
            loadIt->second = loadIt->second - 1;
         }
     } else if (perSocketData->role == hwss::Role_Admin) {
+        serviceFinder->serverConnIdWsMap.erase(connId);
         serviceFinder->serverLoadsMap.erase(connId);
         auto it = configFinder->connIdServersMap.find(connId);
         if (it == configFinder->connIdServersMap.end()) {

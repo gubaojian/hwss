@@ -7,7 +7,7 @@ import org.java_websocket.util.Charsetfunctions;
 import java.nio.ByteBuffer;
 
 /**
- * for client mode only
+ * for client mode only， json is also utf-8. just skip valid。
  * */
 public class FastUtf8TextFrame extends TextFrame {
 

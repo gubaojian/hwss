@@ -69,8 +69,17 @@ namespace hwss {
 
 
         struct ServiceFinder {
-            //connId ws map
-            tsl::robin_map<std::string,void*> connIdWsMap;
+            //only client connId ws map,
+            //tsl::robin_map fasted than std when data set largre
+            tsl::robin_map<std::string,void*> clientConnIdWsMap;
+            
+            //only server connId ws map
+            std::unordered_map<std::string, void*> serverConnIdWsMap;
+            
+            //only router connId ws map
+            std::unordered_map<std::string, void*> routerConnIdWsMap;
+            
+            
             
             //client addId to servicing servers connIds
             std::unordered_map<std::string, std::shared_ptr<std::vector<std::string>>> appIdHandleServersMap;

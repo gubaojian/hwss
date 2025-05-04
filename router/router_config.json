@@ -1,0 +1,10 @@
+{
+   "routerId" : "routerId_685208380980",
+   "protocol" : "ws",
+   "hwss" : [
+       {
+         "hwssId" : "434608808308",
+         "url" : ""
+       }
+   ]
+ }
