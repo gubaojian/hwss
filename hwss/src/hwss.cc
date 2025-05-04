@@ -244,7 +244,7 @@ template <bool SSL, typename UserData> bool handleHelpCmd(uWS::WebSocket<SSL, tr
     return false;
 }
 
-template <bool SSL, typename UserData> void packMessageToServer(uWS::WebSocket<SSL, true, UserData> *ws,
+template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocket<SSL, true, UserData> *ws,
                                                           const std::string_view& message, const uWS::OpCode& opCode) {
           HwssSocketData* perSocketData = ws->getUserData();
          const std::string& connId = perSocketData->connId;
@@ -331,10 +331,6 @@ template <bool SSL, typename UserData> void packMessageToServer(uWS::WebSocket<S
         }
 }
 
-template <bool SSL, typename UserData> void unpackMessageToClient(uWS::WebSocket<SSL, true, UserData> *ws,
-                                                          const std::string_view& message, const uWS::OpCode& opCode) {
-
-}
 
 template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, true, UserData> *ws,
                                                           const std::string_view& message, const uWS::OpCode& opCode) {
@@ -345,8 +341,9 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
     HwssSocketData* perSocketData = ws->getUserData();
     perSocketData->inMessageCount++;
     if (perSocketData->role == hwss::Role_Client) {
-        packMessageToServer(ws, message, opCode);
-    } else if (perSocketData->role == hwss::Role_Admin) {
+        forwardMessageToServer(ws, message, opCode);
+    } else if (perSocketData->role == hwss::Role_Admin
+               || perSocketData->role == hwss::Role_Router) {
         if(opCode == uWS::OpCode::TEXT) {
             yyjson_doc *doc = yyjson_read(message.data(), message.size(), 0);
             if (doc == NULL) {
@@ -367,8 +364,15 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 return;
             }
             
+            std::string hwssIdStr = std::string(yyjson_get_str(hwssId), yyjson_get_len(hwssId));
+            if (perSocketData->role == hwss::Role_Admin) {
+                if (globalConfig->getHwssId() != hwssIdStr) {
+                    //need router message
+                    yyjson_doc_free(doc);
+                    return;
+                }
+            }
             std::string connIdStr = std::string(yyjson_get_str(connId), yyjson_get_len(connId));
-            std::string actionStr = std::string(yyjson_get_str(action), yyjson_get_len(action));
             uWS::WebSocket<SSL, true, UserData> *clientWs = ( uWS::WebSocket<SSL, true, UserData> *)findClientWs(connIdStr);
             HwssSocketData* clientPerSocketData = clientWs->getUserData();
            
@@ -376,7 +380,8 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 yyjson_doc_free(doc);
                 return;
             }
-            
+            std::string actionStr = std::string(yyjson_get_str(action), yyjson_get_len(action));
+           
             if (actionStr == "textMsg") {
                 const std::string_view unpackMessage(yyjson_get_str(msg), yyjson_get_len(msg));
                 auto messageQueue = queueMessage(clientPerSocketData, unpackMessage);
