@@ -48,6 +48,11 @@ DEFINE_string(config_file, "hwss_config.json",
 #define usePassConfig  true
 
 
+struct HwssMessage { //缓存的message。
+    std::string msg;    //消息内容
+    uWS::OpCode opCode; //消息格式
+};
+
 /**
  * custom socket data on per socket
  */
@@ -60,7 +65,7 @@ struct HwssSocketData {
     std::string appId;
     std::string connId;
     std::string serverConnId;
-    std::shared_ptr<std::queue<std::string>> messageQueue = nullptr;
+    std::shared_ptr<std::queue<HwssMessage>> messageQueue = nullptr;
 };
 
 
