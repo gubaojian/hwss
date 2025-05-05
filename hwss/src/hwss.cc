@@ -3,7 +3,7 @@
 
 
 
-#define hwssDebug   true
+
 
 
 std::shared_ptr<hwss::config::Config> globalConfig;
@@ -18,6 +18,17 @@ template <bool SSL> void failedUpgrade(uWS::HttpResponse<SSL> *res, const std::s
 
 inline std::string to_string(const std::string_view& str) {
     return std::string(str.data(), str.size());
+}
+
+inline std::string role_to_string(uint8_t role) {
+    if (role == hwss::Role_Client) {
+        return "client";
+    }else if (role == hwss::Role_Admin) {
+        return "server";
+    }if (role == hwss::Role_Router) {
+        return "router";
+    }
+    return "unknown";
 }
 
 
@@ -61,12 +72,12 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
         auto serverAppId = to_string(req->getQuery("serverAppId"));
         auto serverAppToken = to_string(req->getQuery("serverAppToken"));
         if (serverAppId.empty() || serverAppToken.empty()) {
-            failedUpgrade(res, "400 Bad Request missing adminAppId or adminAppToken for server role");
+            failedUpgrade(res, "400 Bad Request missing serverAppId or serverAppToken for server role");
             return;
         }
-        auto it = configFinder->appIdServersMap.find(serverAppId.data());
+        auto it = configFinder->appIdServersMap.find(serverAppId);
         if (it == configFinder->appIdServersMap.end()) {
-            failedUpgrade(res, "400 Bad Request not exist adminAppId for admin role");
+            failedUpgrade(res, "400 Bad Request not exist serverAppId for server role");
             return;
         }
         bool authSuccess = false;
@@ -74,7 +85,7 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             authSuccess = true;
         }
         if (!authSuccess) {
-            failedUpgrade(res, "400 Bad Request appId or appToken check failed for client role");
+            failedUpgrade(res, "400 Bad Request serverAppId or serverAppToken check failed for server role");
             return;
         }
         
@@ -92,7 +103,38 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             context
         );
     } else if (role == "router") {
+        auto routerAppId = to_string(req->getQuery("routerAppId"));
+        auto routerAppToken = to_string(req->getQuery("routerAppToken"));
+        if (routerAppId.empty() || routerAppToken.empty()) {
+            failedUpgrade(res, "400 Bad Request missing routerAppId or routerAppToken for server role");
+            return;
+        }
+        auto it = configFinder->appIdRoutersMap.find(routerAppId);
+        if (it == configFinder->appIdRoutersMap.end()) {
+            failedUpgrade(res, "400 Bad Request not exist routerAppId for admin role");
+            return;
+        }
+        bool authSuccess = false;
+        if (it->second.getRouterAppId() == routerAppId && it->second.getRouterAppToken() == routerAppToken) {
+            authSuccess = true;
+        }
+        if (!authSuccess) {
+            failedUpgrade(res, "400 Bad Request routerAppId or routerAppToken check failed for router role");
+            return;
+        }
         
+        auto connId = hwss::util::UUIDUtil::genUUID();
+        res->template upgrade<HwssSocketData>({
+            .role = hwss::Role_Router,
+            .proto_version = 0,
+            .countInSeconds = 0,
+            .appId = routerAppId,
+            .connId = connId,
+        },  req->getHeader("sec-websocket-key"),
+            req->getHeader("sec-websocket-protocol"),
+            req->getHeader("sec-websocket-extensions"),
+            context
+        );
     } else {
         failedUpgrade(res, "400 Bad Request missing role query parameter, please pass connect role");
     }
@@ -125,6 +167,9 @@ template <bool SSL, typename UserData> void handleOpen(uWS::WebSocket<SSL, true,
                 handleServerConns->emplace_back(connId);
             }
         }
+    } else if (perSocketData->role == hwss::Role_Router) {
+        serviceFinder->routerConnIdWsMap[connId] = ws;
+        serviceFinder->routerConnIds->emplace_back(connId);
     }
 
 }
@@ -332,6 +377,32 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
 }
 
 
+template <bool SSL, typename UserData> void forwardMessageToRouter(uWS::WebSocket<SSL, true, UserData> *ws,
+                                                                   const std::string_view& message, const uWS::OpCode& opCode) {
+    HwssSocketData* perSocketData = ws->getUserData();
+    if (serviceFinder->routerConnIdWsMap.empty()
+        || serviceFinder->routerConnIds->empty()) {
+        return;
+    }
+    size_t index = (std::rand()%serviceFinder->routerConnIds->size());
+    const std::string& connId = serviceFinder->routerConnIds->at(index);
+    auto it = serviceFinder->routerConnIdWsMap.find(connId);
+    if (it == serviceFinder->routerConnIdWsMap.end()) {
+        return;
+    }
+    uWS::WebSocket<SSL, true, UserData>* routerWS = ( uWS::WebSocket<SSL, true, UserData> *)it->second;
+    HwssSocketData*  routerPerSocketData = routerWS->getUserData();
+    auto messageQueue = queueMessage(routerPerSocketData, message);
+    if(!messageQueue->empty()) {
+        const std::string&  frontMessage = messageQueue->front();
+        auto status = routerWS->send(frontMessage, uWS::OpCode::TEXT);
+        if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
+            messageQueue->pop();
+            routerPerSocketData->outMessageCount++;
+        }
+    }
+}
+
 template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, true, UserData> *ws,
                                                           const std::string_view& message, const uWS::OpCode& opCode) {
     
@@ -368,6 +439,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
             if (perSocketData->role == hwss::Role_Admin) {
                 if (globalConfig->getHwssId() != hwssIdStr) {
                     //need router message
+                    forwardMessageToRouter(ws, message, opCode);
                     yyjson_doc_free(doc);
                     return;
                 }
@@ -460,11 +532,8 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
     HwssSocketData* perSocketData = ws->getUserData();  //send close event. for client
     const std::string& connId = perSocketData->connId;
     if (hwssDebug) {
-        std::string role = "client";
-        if (perSocketData->role == hwss::Role_Admin) {
-            role = "server";
-        }
-        int queueSize = 0;
+        std::string role = role_to_string(perSocketData->role);
+        size_t queueSize = 0;
         if (perSocketData->messageQueue != nullptr) {
             queueSize = perSocketData->messageQueue->size();
         }
@@ -503,6 +572,12 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
             }
         }
         configFinder->connIdServersMap.erase(connId);
+    }else if (perSocketData->role == hwss::Role_Router) {
+        serviceFinder->routerConnIdWsMap.erase(connId);
+        auto eraseIt = std::find(serviceFinder->routerConnIds->begin(), serviceFinder->routerConnIds->end(), connId);
+        if (eraseIt != serviceFinder->routerConnIds->end()) {
+            serviceFinder->routerConnIds->erase(eraseIt);
+        }
     }
 }
 
@@ -594,11 +669,11 @@ int main(int argc, const char * argv[]) {
     gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), false);
     std::srand((int)time(NULL));
     
-    if(hwssDebug) {
+    if(!usePassConfig) {
         FLAGS_config_file = "/Users/efurture/hwssgit/hwss/hwss_config.json";
     }
     
-    std::cout << "config file: " << FLAGS_config_file << std::endl;
+    std::cout << "default config file: " << FLAGS_config_file << std::endl;
     auto configFileName = FLAGS_config_file;
     auto configFileJson = hwss::util::FileUtil::readFile(configFileName);
     if (configFileJson->empty()) {
@@ -607,7 +682,9 @@ int main(int argc, const char * argv[]) {
     }
     configFinder = std::make_shared<hwss::config::ConfigFinder>();
     serviceFinder =std::make_shared<hwss::ServiceFinder>();
+    serviceFinder->routerConnIds = std::make_shared<std::vector<std::string>>();
     globalConfig = std::make_shared<hwss::config::Config>();
+    
     try {
         nlohmann::json configJson = nlohmann::json::parse(*configFileJson, nullptr, true);
         if (!hwssParseConfig(configJson, globalConfig, configFinder)) {

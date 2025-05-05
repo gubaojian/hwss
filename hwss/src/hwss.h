@@ -38,6 +38,16 @@ DEFINE_string(config_file, "hwss_config.json",
 
 //DEFINE_bool  (help,        false, "show help on all flags [tip: all flags can have two dashes]");
 
+
+#define hwssDebug   true
+
+
+/**
+ * 采用传入config配置文件。
+ */
+#define usePassConfig  true
+
+
 /**
  * custom socket data on per socket
  */
@@ -79,6 +89,7 @@ namespace hwss {
             //only router connId ws map
             std::unordered_map<std::string, void*> routerConnIdWsMap;
             
+            std::shared_ptr<std::vector<std::string>> routerConnIds;
             
             
             //client addId to servicing servers connIds
@@ -89,6 +100,8 @@ namespace hwss {
 
             
         };
+
+   
 }
 
 

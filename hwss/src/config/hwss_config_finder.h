@@ -23,10 +23,13 @@ namespace hwss {
             //appid map with client
             std::unordered_map<std::string, hwss::config::Client> appIdClientsMap;
             
-            //server adminAppId and server
+            //server serverAppId and server
             std::unordered_map<std::string, hwss::config::Server> appIdServersMap;
         
-            //server connId and server info
+            //server routerAppId and router
+            std::unordered_map<std::string, hwss::config::Router> appIdRoutersMap;
+            
+            //server connId and server info, fixed move to server finder/
             std::unordered_map<std::string, hwss::config::Server> connIdServersMap;
         };
     }

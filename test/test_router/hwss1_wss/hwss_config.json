@@ -1,0 +1,37 @@
+{
+   "hwssId" : "hwss_685208380980", 
+   "protocol" : "wss",
+   "port" : 9001,
+   "keyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
+   "certFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
+   "passphrase" : "",
+   "maxConnNum": 800000,
+   "clients" : [
+       {
+         "appId" : "434608808308",
+         "appToken" : "mtnXNik41BYaUSNgLDxWmxoDCmUyl9El"
+       },
+        {
+         "appId" : "223680657222",
+         "appToken" : "yWz2NzVdMQdavlAcYle5849Pl4DNcrc4"
+       }
+   ],
+   "servers" : [
+      {
+         "serverAppId" : "081713074824",
+         "serverAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
+         "handleClientAppIds" : ["434608808308", "434608808301"]
+      },
+      {
+         "serverAppId" : "0817130744",
+         "serverAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
+         "handleClientAppIds" : ["434608808308", "434608808301"]
+      }
+   ],
+   "routers" : [
+      {
+         "routerAppId" : "162374203942",
+         "routerAppToken" : "ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
+      }
+   ]
+ }

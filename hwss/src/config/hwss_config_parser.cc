@@ -242,7 +242,7 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
     }
     
     
-    //parse servers
+    //parse routers
     {
         auto routersJson = configJson["routers"];
         if (routersJson.is_null()) {
@@ -269,6 +269,7 @@ bool hwssParseConfig(const nlohmann::json& configJson, std::shared_ptr<hwss::con
             router.setRouterAppToken(routerAppToken);
             
             routers.emplace_back(router);
+            configFinder->appIdRoutersMap[routerAppId] = router;
         }
     }
     
