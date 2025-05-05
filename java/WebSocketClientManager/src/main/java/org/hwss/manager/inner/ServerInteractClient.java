@@ -13,7 +13,10 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
-
+/**
+ * 用json格式进行交互，但以二进制形式发送，二进制可以兼容文本，但跳过了编解码效率。
+ * 二进制和文本都行，用二进制兼容文本，提升效率。实现端两种方式都支持
+ * */
 public class ServerInteractClient extends WebSocketClient {
     private Executor unpackExecutor; //
     private Executor packExecutor;
@@ -40,7 +43,7 @@ public class ServerInteractClient extends WebSocketClient {
     public void onOpen(ServerHandshake serverHandshake) {
         synchronized (cacheQueue) {
             for(String packMessage : cacheQueue) {
-                send(packMessage);
+                sendJSONMessageAsBinary(packMessage);
             }
             cacheQueue.clear();
         }
@@ -69,6 +72,32 @@ public class ServerInteractClient extends WebSocketClient {
             }
         });
     }
+    @Override
+    public void onMessage(ByteBuffer bytes) {
+        unpackExecutor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (isWorkOk()) {
+                    String packMessage = StandardCharsets.UTF_8.decode(bytes).toString();
+                    Map<String, Object> source = JSON.parseObject(packMessage);
+                    String action = (String)source.get(ProtocolKeys.ACTION);
+                    String message = (String) source.get(ProtocolKeys.MSG);
+                    if (ProtocolValues.ACTION_TEXT_MESSAGE.equals(action)) {
+                        if (messageListener != null) {
+                            messageListener.onTextMessage(message, source);
+                        }
+                    } else if (ProtocolValues.ACTION_BINARY_MESSAGE.equals(action)) {
+                        byte[] binaryMessage = Base64.getDecoder().decode(message.getBytes(StandardCharsets.UTF_8));
+                        if (messageListener != null) {
+                            messageListener.onBinaryMessage(binaryMessage, source);
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+
 
 
 
@@ -109,6 +138,9 @@ public class ServerInteractClient extends WebSocketClient {
     }
 
     public void sendTextMessage(String hwssId, String connId, String message) {
+        if (!isWorkOk()) {
+            return;
+        }
         Map<String,String> source = new HashMap<>();
         source.put(ProtocolKeys.CONNID, connId);
         source.put(ProtocolKeys.MSG, message);
@@ -127,6 +159,9 @@ public class ServerInteractClient extends WebSocketClient {
     }
 
     public void sendBinaryMessage(String hwssId, String connId, byte[] message) {
+        if (!isWorkOk()) {
+            return;
+        }
         Map<String,String> source = new HashMap<>();
         source.put(ProtocolKeys.CONNID, connId);
         source.put(ProtocolKeys.HWSSID, hwssId);
@@ -145,6 +180,9 @@ public class ServerInteractClient extends WebSocketClient {
     }
 
     public void closeClientWsConn(String hwssId, String connId, String reason) {
+        if (!isWorkOk()) {
+            return;
+        }
         if (reason == null) {
             reason = " close ws by server";
         }
@@ -183,7 +221,7 @@ public class ServerInteractClient extends WebSocketClient {
 
     private void sendPackMessage(String packMessage) {
         if (isOpen()) {
-            sendUtf8MessageFast(packMessage);
+            sendJSONMessageAsBinary(packMessage);
         } else {
             synchronized (cacheQueue) {
                 cacheQueue.add(packMessage);
@@ -197,11 +235,8 @@ public class ServerInteractClient extends WebSocketClient {
     /**
      * Draft_6455 createFrame Code, Skip Valid UTF8
      * */
-    private void sendUtf8MessageFast(String utf8Message) {
-        FastUtf8TextFrame  frame = new FastUtf8TextFrame();
-        frame.setPayload(ByteBuffer.wrap(Charsetfunctions.utf8Bytes(utf8Message)));
-        frame.setTransferemasked(true); //mask client
-        sendFrame(frame);
+    private void sendJSONMessageAsBinary(String utf8Message) {
+        send(Charsetfunctions.utf8Bytes(utf8Message));
     }
 
 

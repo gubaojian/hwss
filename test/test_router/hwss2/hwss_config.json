@@ -1,5 +1,5 @@
 {
-   "hwssId" : "hwss_685208380981",
+   "hwssId" : "ws_685208380981",
    "protocol" : "ws",
    "port" : 9002,
    "keyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",

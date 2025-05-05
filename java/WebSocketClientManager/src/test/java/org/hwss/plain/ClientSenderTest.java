@@ -1,12 +1,12 @@
 package org.hwss.plain;
 
 import org.apache.commons.lang3.RandomStringUtils;
-import org.hwss.manager.inner.FastUtf8TextFrame;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 
 public class ClientSenderTest {
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
@@ -37,8 +37,7 @@ public class ClientSenderTest {
         String message = RandomStringUtils.randomAlphanumeric(1024);
         client.send("#start_");
         for(int i=0; i < 10000; i++) {
-            FastUtf8TextFrame fastUtf8TextFrame = FastUtf8TextFrame.createUtf8TextFrame(message);
-            client.sendFrame(fastUtf8TextFrame);
+            client.send(message.getBytes(StandardCharsets.UTF_8));
         }
         client.send("#end_");
         System.out.println("client send message end " + (System.currentTimeMillis() - start));

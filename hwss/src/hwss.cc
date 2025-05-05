@@ -324,7 +324,8 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
                 auto messageQueue = queueMessage(serverPerSocketData, packMessage);
                  if(!messageQueue->empty()) {
                     const std::string&  frontMessage = messageQueue->front();
-                    auto status = serverWs->send(frontMessage, uWS::OpCode::TEXT);
+                     //二进制和文本都行，用二进制兼容文本，提升效率。实现端两种方式都支持
+                    auto status = serverWs->send(frontMessage, uWS::OpCode::BINARY);
                     if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
                         messageQueue->pop();
                         serverPerSocketData->outMessageCount++;
@@ -363,7 +364,8 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
                 auto messageQueue = queueMessage(serverPerSocketData, packMessage);
                 if(!messageQueue->empty()) {
                     const std::string&  frontMessage = messageQueue->front();
-                    auto status = serverWs->send(frontMessage, uWS::OpCode::TEXT);
+                     //二进制和文本都行，用二进制兼容文本，提升效率。实现端两种方式都支持
+                    auto status = serverWs->send(frontMessage, uWS::OpCode::BINARY); 
                     if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
                         messageQueue->pop();
                         serverPerSocketData->outMessageCount++;
@@ -395,7 +397,8 @@ template <bool SSL, typename UserData> void forwardMessageToRouter(uWS::WebSocke
     auto messageQueue = queueMessage(routerPerSocketData, message);
     if(!messageQueue->empty()) {
         const std::string&  frontMessage = messageQueue->front();
-        auto status = routerWS->send(frontMessage, uWS::OpCode::TEXT);
+        //二进制和文本都行，用二进制兼容文本，提升效率
+        auto status = routerWS->send(frontMessage, uWS::OpCode::BINARY); 
         if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
             messageQueue->pop();
             routerPerSocketData->outMessageCount++;
@@ -415,7 +418,8 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
         forwardMessageToServer(ws, message, opCode);
     } else if (perSocketData->role == hwss::Role_Admin
                || perSocketData->role == hwss::Role_Router) {
-        if(opCode == uWS::OpCode::TEXT) {
+        if(opCode == uWS::OpCode::TEXT 
+              || opCode == uWS::OpCode::BINARY) { //数据是 JSON，但放到二进制字段中，减少编解码验证效率
             yyjson_doc *doc = yyjson_read(message.data(), message.size(), 0);
             if (doc == NULL) {
                 std::cerr << perSocketData->appId << " send data not in json format" <<std::endl;
@@ -506,9 +510,16 @@ template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true
     if (hwssDebug) {
         std::cout << "queue size " << messages->size() << " connId " << perSocketData->connId << std::endl;
     }
+    uWS::OpCode opCode = uWS::OpCode::TEXT;
+     //二进制和文本都行，用二进制兼容文本，提升效率。实现端两种方式都支持
+    if(perSocketData->role == hwss::Role_Admin) { //数据是json，但以二进制形式发送，减少编解码效率。
+            opCode = uWS::OpCode::BINARY;
+    } else if(perSocketData->role == hwss::Role_Router) { //数据是json，但以二进制形式发送，减少编解码效率。
+            opCode = uWS::OpCode::BINARY;
+    }
     while (!messages->empty()) {
         const std::string&  message = messages->front();
-        auto status = ws->send(message, uWS::OpCode::TEXT);
+        auto status = ws->send(message, opCode);
         if (status ==  uWS::WebSocket<SSL, true, UserData>::SendStatus::BACKPRESSURE) {
             perSocketData->outMessageCount++;
             messages->pop();

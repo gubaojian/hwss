@@ -1,12 +1,12 @@
 package org.hwss.manager;
 
 import org.apache.commons.lang3.RandomStringUtils;
-import org.hwss.manager.inner.FastUtf8TextFrame;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -68,7 +68,7 @@ public class ServerWsManagerTest {
                     System.out.println("client receive message end  "
                             + (System.currentTimeMillis()-serverHandlerMessageStart)
                             + " message count "
-                            + serverReceiveMessageCount);
+                            + clientReceiveMessageCount);
                     showLog = true;
                 }
             }
@@ -89,8 +89,7 @@ public class ServerWsManagerTest {
         String message = RandomStringUtils.randomAlphanumeric(1024);
          client.send("#start_");
          for(int i=0; i < 10000*200; i++) {
-             FastUtf8TextFrame fastUtf8TextFrame = FastUtf8TextFrame.createUtf8TextFrame(message);
-             client.sendFrame(fastUtf8TextFrame);
+             client.sendFrame(FastUtf8TextFrame.createUtf8TextFrame(message));
         }
         client.send("#end_");
         System.out.println("client send message end " + (System.currentTimeMillis() - start));

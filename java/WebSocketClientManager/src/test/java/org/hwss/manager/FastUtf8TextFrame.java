@@ -1,4 +1,4 @@
-package org.hwss.manager.inner;
+package org.hwss.manager;
 
 import org.java_websocket.exceptions.InvalidDataException;
 import org.java_websocket.framing.TextFrame;
@@ -23,3 +23,4 @@ public class FastUtf8TextFrame extends TextFrame {
         return frame;
     }
 }
+
