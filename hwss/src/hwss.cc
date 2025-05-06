@@ -599,7 +599,7 @@ void runWssApp() {
     });
     app.ws<HwssSocketData>("/wsg", {
         .compression = uWS::CompressOptions(uWS::SHARED_COMPRESSOR | uWS::SHARED_DECOMPRESSOR),
-        .idleTimeout = 120,
+        .idleTimeout = 240,
         .maxBackpressure = 512 * 1024,
         .closeOnBackpressureLimit = false,
         .resetIdleTimeoutOnSend = false,
@@ -639,9 +639,9 @@ void runWsApp() {
     });
     app.ws<HwssSocketData>("/wsg", {
         /* Settings */
-        .compression = uWS::CompressOptions(uWS::DEDICATED_COMPRESSOR_4KB | uWS::DEDICATED_DECOMPRESSOR),
+        .compression = uWS::CompressOptions(uWS::SHARED_COMPRESSOR | uWS::SHARED_DECOMPRESSOR),
         .maxBackpressure = 512 * 1024,
-        .idleTimeout = 120,
+        .idleTimeout = 240,
         .closeOnBackpressureLimit = false,
         .resetIdleTimeoutOnSend = false,
         .sendPingsAutomatically = true,
