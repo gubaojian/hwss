@@ -2,9 +2,9 @@ package org.hwss.router;
 
 import com.alibaba.fastjson2.JSON;
 import org.apache.commons.lang3.RandomStringUtils;
-import org.hwss.manager.MessageListener;
-import org.hwss.manager.ProtocolKeys;
-import org.hwss.manager.ServerWsManager;
+import org.hwss.admin.manager.MessageListener;
+import org.hwss.admin.manager.ProtocolKeys;
+import org.hwss.admin.manager.ServerWsManager;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 

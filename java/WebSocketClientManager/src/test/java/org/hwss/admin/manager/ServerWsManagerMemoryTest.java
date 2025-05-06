@@ -1,4 +1,4 @@
-package org.hwss.manager;
+package org.hwss.admin.manager;
 
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
@@ -6,7 +6,6 @@ import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 

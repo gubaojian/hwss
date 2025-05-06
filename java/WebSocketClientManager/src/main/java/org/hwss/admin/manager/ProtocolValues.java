@@ -1,4 +1,4 @@
-package org.hwss.manager;
+package org.hwss.admin.manager;
 
 public class ProtocolValues {
     public static final  String ACTION_TEXT_MESSAGE = "textMsg";

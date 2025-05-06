@@ -1,4 +1,4 @@
-package org.hwss.manager;
+package org.hwss.admin.manager;
 
 import org.java_websocket.exceptions.InvalidDataException;
 import org.java_websocket.framing.TextFrame;

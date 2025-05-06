@@ -1,4 +1,4 @@
-package org.hwss.manager;
+package org.hwss.admin.manager;
 
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
@@ -6,20 +6,14 @@ import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * client->server->client
- * */
-public class ServerWsManagerTest {
+public class ClientToServer1KBTest {
 
     static  boolean showLog = false;
     static volatile long serverHandlerMessageStart = System.currentTimeMillis();
     static volatile AtomicInteger serverReceiveMessageCount = new AtomicInteger();
-    static volatile long clientReceiveMessageStart = System.currentTimeMillis();
-    static volatile AtomicInteger clientReceiveMessageCount = new AtomicInteger();
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         URI serverUri = new URI("ws://127.0.0.1:9001/wsg?role=server&serverAppId=081713074824&serverAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
@@ -30,18 +24,9 @@ public class ServerWsManagerTest {
                 if (message.startsWith("#start_")) {
                     serverHandlerMessageStart = System.currentTimeMillis();
                 }
-                serverReceiveMessageCount.incrementAndGet();
                 if (message.startsWith("#end_")) {
-                    System.out.println("server receive message end " +
-                            (System.currentTimeMillis() - serverHandlerMessageStart)
-                            + " receive message " + serverReceiveMessageCount.get()
-                    );
+                    System.out.println("server receive message end " + (System.currentTimeMillis() - serverHandlerMessageStart));
                 }
-                serverWsManager.sendTextMessage(
-                        (String) source.get(ProtocolKeys.HWSSID),
-                        (String) source.get(ProtocolKeys.CONNID),
-                        message
-               );
             }
 
             @Override
@@ -59,16 +44,13 @@ public class ServerWsManagerTest {
 
             @Override
             public void onMessage(String s) {
-                clientReceiveMessageCount.incrementAndGet();
-                if (clientReceiveMessageCount.get() % 10000 == 0) {
-                    System.out.println("client receive messageCount  " + clientReceiveMessageCount
+                serverReceiveMessageCount.incrementAndGet();
+                if (serverReceiveMessageCount.get() % 10000 == 0) {
+                    System.out.println("client receive messageCount  " + serverReceiveMessageCount
                     + " " + (System.currentTimeMillis() - serverHandlerMessageStart));
                 }
                 if (s.startsWith("#end_") ||  showLog) {
-                    System.out.println("client receive message end  "
-                            + (System.currentTimeMillis()-serverHandlerMessageStart)
-                            + " message count "
-                            + clientReceiveMessageCount);
+                    System.out.println("client receive messageCount end message " + serverReceiveMessageCount);
                     showLog = true;
                 }
             }
@@ -84,7 +66,6 @@ public class ServerWsManagerTest {
             }
         };
         client.connectBlocking();
-        Thread.sleep(300);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
          client.send("#start_");

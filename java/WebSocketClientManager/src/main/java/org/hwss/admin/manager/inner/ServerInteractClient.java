@@ -1,9 +1,9 @@
-package org.hwss.manager.inner;
+package org.hwss.admin.manager.inner;
 
 import com.alibaba.fastjson2.JSON;
-import org.hwss.manager.MessageListener;
-import org.hwss.manager.ProtocolKeys;
-import org.hwss.manager.ProtocolValues;
+import org.hwss.admin.manager.MessageListener;
+import org.hwss.admin.manager.ProtocolKeys;
+import org.hwss.admin.manager.ProtocolValues;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import org.java_websocket.util.Charsetfunctions;

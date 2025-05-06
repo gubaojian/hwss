@@ -1,4 +1,4 @@
-package org.hwss.manager;
+package org.hwss.admin.manager;
 
 import java.util.Map;
 import java.util.concurrent.Executor;

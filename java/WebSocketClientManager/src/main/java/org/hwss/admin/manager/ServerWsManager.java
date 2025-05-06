@@ -1,12 +1,11 @@
-package org.hwss.manager;
+package org.hwss.admin.manager;
 
-import org.hwss.manager.inner.InteractConnectionListener;
-import org.hwss.manager.inner.ServerInteractClient;
+import org.hwss.admin.manager.inner.InteractConnectionListener;
+import org.hwss.admin.manager.inner.ServerInteractClient;
 
 import java.net.URI;
 import java.util.Timer;
 import java.util.TimerTask;
-import java.util.concurrent.*;
 
 public class ServerWsManager {
     private URI serverUri;

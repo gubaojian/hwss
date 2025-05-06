@@ -1,4 +1,4 @@
-package org.hwss.manager;
+package org.hwss.admin.manager;
 
 import com.alibaba.fastjson2.JSON;
 import org.apache.commons.lang3.RandomStringUtils;
