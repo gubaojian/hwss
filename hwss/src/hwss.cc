@@ -608,7 +608,7 @@ void runWssApp() {
         .idleTimeout = 240,
         .maxBackpressure = 512 * 1024,
         .closeOnBackpressureLimit = false,
-        .resetIdleTimeoutOnSend = false,
+        .resetIdleTimeoutOnSend = true,
         .sendPingsAutomatically = true,
         /* Handlers */
         .upgrade = [](uWS::HttpResponse<true> *res, uWS::HttpRequest* req, auto *context) {
@@ -649,7 +649,7 @@ void runWsApp() {
         .maxBackpressure = 512 * 1024,
         .idleTimeout = 240,
         .closeOnBackpressureLimit = false,
-        .resetIdleTimeoutOnSend = false,
+        .resetIdleTimeoutOnSend = true,
         .sendPingsAutomatically = true,
         /* Handlers */
         .upgrade = [](uWS::HttpResponse<false> *res, uWS::HttpRequest* req, auto *context) {
