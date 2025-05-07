@@ -383,15 +383,20 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
 
 
 template <bool SSL, typename UserData> void forwardMessageToRouter(uWS::WebSocket<SSL, true, UserData> *ws,
-                                                                   const std::string_view& message, const uWS::OpCode& opCode) {
+                                                                   const std::string_view& message,
+                                                                   const std::string& msgConnId,
+                                                                   const uWS::OpCode& opCode) {
     HwssSocketData* perSocketData = ws->getUserData();
     if (serviceFinder->routerConnIdWsMap.empty()
         || serviceFinder->routerConnIds->empty()) {
         return;
     }
-    size_t index = (std::rand()%serviceFinder->routerConnIds->size());
-    const std::string& connId = serviceFinder->routerConnIds->at(index);
-    auto it = serviceFinder->routerConnIdWsMap.find(connId);
+    //同一个connId发送到同一个router，避免随机发送到router，网络时间不一定导致的消息无序性。
+    // 保证的消息有序性，保证消息的有序性
+    std::hash<std::string> hasher;
+    size_t index = (hasher(msgConnId)%serviceFinder->routerConnIds->size());
+    const std::string& routerConnId = serviceFinder->routerConnIds->at(index);
+    auto it = serviceFinder->routerConnIdWsMap.find(routerConnId);
     if (it == serviceFinder->routerConnIdWsMap.end()) {
         return;
     }
@@ -446,6 +451,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
             if (perSocketData->role == hwss::Role_Admin) {
                 if (globalConfig->getHwssId() != hwssIdStr) {
                     //need router message
+                    std::string connIdStr = std::string(yyjson_get_str(connId), yyjson_get_len(connId));
                     forwardMessageToRouter(ws, message, opCode);
                     yyjson_doc_free(doc);
                     return;
