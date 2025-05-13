@@ -27,27 +27,27 @@
 
 build/
 build/**
-hwss/build/
-hwss/build/**
+wsg/build/
+wsg/build/**
 
-wss/third_party/yyjson-master/docs/
-wss/third_party/yyjson-master/docs/**
+wsg/third_party/yyjson-master/docs/
+wsg/third_party/yyjson-master/docs/**
 
-wss/third_party/yyjson-master/test/
-wss/third_party/yyjson-master/test/**
-hwss/third_party/googletest-1.15.2/docs/
-hwss/third_party/googletest-1.15.2/docs/**
-hwss/third_party/yyjson-master/doc/** 
-hwss/third_party/yyjson-master/test/data/json/*/**
-hwss/third_party/yyjson-master/test/**
+wsg/third_party/yyjson-master/test/
+wsg/third_party/yyjson-master/test/**
+wsg/third_party/googletest-1.15.2/docs/
+wsg/third_party/googletest-1.15.2/docs/**
+wsg/third_party/yyjson-master/doc/** 
+wsg/third_party/yyjson-master/test/data/json/*/**
+wsg/third_party/yyjson-master/test/**
 
 
-hwss/third_party/json-3.11.3/docs/**
+wsg/third_party/json-3.11.3/docs/**
 
 
 xbuild/
 xbuild/**
-hwss/xbuild/
-hwss/xbuild/**
+wsg/xbuild/
+wsg/xbuild/**
 
-## hwss/third_party/zlib-1.2.12/ztest*
+## wsg/third_party/zlib-1.2.12/ztest*

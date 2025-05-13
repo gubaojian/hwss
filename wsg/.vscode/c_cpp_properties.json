@@ -1,0 +1,37 @@
+{
+    "env": {
+        "myDefaultIncludePath": [
+            "${workspaceRoot}/**",
+            "${workspaceRoot}/src"
+        ],
+        "myIncludePath": [
+             "${workspaceFolder}/wsg/third_party/uWebSockets/uSockets/src",
+             "${workspaceFolder}/wsg/third_party/uWebSockets/src",
+             "${workspaceFolder}/wsg/third_party/yyjson-master/src",
+             "${workspaceFolder}/wsg/src",
+             "${workspaceRoot}/wsg/src"
+       ]
+    },
+    "configurations": [
+        {
+            "name": "Mac",
+            "includePath": [
+                "${myIncludePath}",
+                "${default}",
+                "${workspaceRoot}/wsg/src",
+                "${workspaceRoot}/**",
+                "${workspaceFolder}/wsg/third_party/googletest-1.15.2/googletest/include/**"
+            ],
+            "defines": [],
+            "macFrameworkPath": [
+                "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks"
+            ],
+            "compilerPath": "/usr/bin/clang",
+            "cStandard": "c11",
+            "cppStandard": "c++17",
+            "intelliSenseMode": "clang-x64",
+            "configurationProvider": "ms-vscode.cmake-tools"
+        }
+    ],
+    "version": 4
+}
