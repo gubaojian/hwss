@@ -26,7 +26,8 @@ public class ServerToClient1KbTest {
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         URI serverUri = new URI("ws://127.0.0.1:9001/wsg?role=server&serverAppId=081713074824&serverAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
-        WsgManagerServer wsgManagerServer = new WsgManagerServer(serverUri);
+        String wsgId = "ws_685208380980";
+        WsgManagerServer wsgManagerServer = new WsgManagerServer(wsgId, serverUri);
         wsgManagerServer.setMessageListener(new MessageListener() {
             @Override
             public void onTextMessage(String message, Map<String, Object> source) {
@@ -82,14 +83,14 @@ public class ServerToClient1KbTest {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String wsgId = (String) connectInfo.get(ProtocolKeys.WSGID);
-        String connId = (String) connectInfo.get(ProtocolKeys.CONNID);
-        System.out.println("wsgId " + wsgId + " connId " + connId);
-        wsgManagerServer.sendTextMessage(wsgId, connId, "#start_");
+        String connectWsgId = (String) connectInfo.get(ProtocolKeys.WSGID);
+        String connectConnId = (String) connectInfo.get(ProtocolKeys.CONNID);
+        System.out.println("wsgId " + wsgId + " connId " + connectConnId);
+        wsgManagerServer.sendTextMessage(connectWsgId, connectConnId, "#start_");
         for(int i=0; i < 10000*200; i++) {
-            wsgManagerServer.sendTextMessage(wsgId, connId, message);
+            wsgManagerServer.sendTextMessage(connectWsgId, connectConnId, message);
         }
-        wsgManagerServer.sendTextMessage(wsgId, connId, "#end_");
+        wsgManagerServer.sendTextMessage(connectWsgId, connectConnId, "#end_");
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 }

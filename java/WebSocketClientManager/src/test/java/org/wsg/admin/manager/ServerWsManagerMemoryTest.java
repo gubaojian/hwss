@@ -22,7 +22,8 @@ public class ServerWsManagerMemoryTest {
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         URI serverUri = new URI("ws://127.0.0.1:9001/wsg?role=server&serverAppId=081713074824&serverAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
-        WsgManagerServer wsgManagerServer = new WsgManagerServer(serverUri);
+        String wsgId = "ws_685208380980";
+        WsgManagerServer wsgManagerServer = new WsgManagerServer(wsgId, serverUri);
         wsgManagerServer.setMessageListener(new MessageListener() {
             @Override
             public void onTextMessage(String message, Map<String, Object> source) {

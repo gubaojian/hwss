@@ -2,8 +2,8 @@
    "wsgId" : "wss_685208380981", 
    "protocol" : "wss",
    "port" : 8002,
-   "keyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
-   "certFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
+   "keyFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com-key.pem",
+   "certFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem",
    "passphrase" : "",
    "maxConnNum": 800000,
    "clients" : [

@@ -135,7 +135,7 @@ endif()
 ##find_library(ROCKSDB_LIB rocksdb /Users/efurture/code/lionio/lionio/third_party/rocksdb-7.1.2/librocksdb.a)
 ## /rocksdb-7.1.2/
 
-##set(wsg_SOURCES
+##set(WSG_SOURCES
 ##  src/storage/file_storage.cc  
 ##  src/storage/rocksdb_storage.cc
 ##  src/storage/storage.cc)

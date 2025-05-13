@@ -24,7 +24,8 @@ public class RouterTestMultiAdmin {
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         URI serverUri = new URI("ws://127.0.0.1:9002/wsg?role=server&serverAppId=081713074824&serverAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
-        WsgManagerServer wsgManagerServer = new WsgManagerServer(serverUri);
+        String wsgId = "ws_685208380980";
+        WsgManagerServer wsgManagerServer = new WsgManagerServer(wsgId, serverUri);
         wsgManagerServer.setMessageListener(new MessageListener() {
             @Override
             public void onTextMessage(String message, Map<String, Object> source) {
@@ -37,7 +38,8 @@ public class RouterTestMultiAdmin {
             }
         });
         wsgManagerServer.connect();
-        WsgManagerServer wsgManagerServer2 = new WsgManagerServer(serverUri);
+        String wsgId3 = "ws_685208380980";
+        WsgManagerServer wsgManagerServer2 = new WsgManagerServer(wsgId3, serverUri);
         wsgManagerServer2.connect();
         URI clientUri = new URI("ws://127.0.0.1:9001/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
         WebSocketClient client = new WebSocketClient(clientUri) {
@@ -82,15 +84,15 @@ public class RouterTestMultiAdmin {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String wsgId = (String) connectInfo.get(ProtocolKeys.WSGID);
+        String wsgId2 = (String) connectInfo.get(ProtocolKeys.WSGID);
         String connId = (String) connectInfo.get(ProtocolKeys.CONNID);
-        System.out.println("wsgId " + wsgId + " connId " + connId);
-        wsgManagerServer.sendTextMessage(wsgId, connId, "#start_");
+        System.out.println("wsgId " + wsgId2 + " connId " + connId);
+        wsgManagerServer.sendTextMessage(wsgId2, connId, "#start_");
         for(int i=0; i < 10000*200; i++) {
-            wsgManagerServer.sendTextMessage(wsgId, connId, message);
-            wsgManagerServer2.sendTextMessage(wsgId, connId, message);
+            wsgManagerServer.sendTextMessage(wsgId2, connId, message);
+            wsgManagerServer2.sendTextMessage(wsgId2, connId, message);
         }
-        wsgManagerServer.sendTextMessage(wsgId, connId, "#end_");
+        wsgManagerServer.sendTextMessage(wsgId2, connId, "#end_");
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 }
