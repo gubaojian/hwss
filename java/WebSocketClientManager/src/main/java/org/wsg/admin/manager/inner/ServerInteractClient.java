@@ -23,7 +23,7 @@ public class ServerInteractClient extends WebSocketClient {
     private volatile MessageListener messageListener;
     private volatile Timer timer;
     private volatile LinkedList<String> cacheQueue;
-    private volatile boolean isShutdown = true;
+    private volatile boolean isShutdown = false;
 
     public ServerInteractClient(URI serverUri) {
         super(serverUri);

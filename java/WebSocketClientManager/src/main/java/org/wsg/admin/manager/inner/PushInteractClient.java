@@ -23,7 +23,7 @@ public class PushInteractClient extends WebSocketClient {
      private Executor packExecutor;
     private volatile Timer timer;
     private volatile LinkedList<String> cacheQueue;
-    private volatile boolean isShutdown = true;
+    private volatile boolean isShutdown = false;
 
     public PushInteractClient(URI serverUri) {
         super(serverUri);

@@ -40,7 +40,7 @@ public class WsgManagerServer {
         if (!query.contains("role=pusher")) {
             throw new IllegalArgumentException("push uri must contains role=pusher parameter");
         }
-        pusherMap.put(wsgId, serverUri);
+        pusherMap.put(wsgId, pushUri);
     }
 
 

@@ -37,6 +37,7 @@ public class RouterTest2 {
 
             }
         });
+
         wsgManagerServer.connect();
         URI clientUri = new URI("wss://127.0.0.1:8002/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
         WebSocketClient client = new WebSocketClient(clientUri) {

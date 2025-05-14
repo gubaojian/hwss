@@ -149,6 +149,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
         
         int64_t maxConnNum = wsg_parse_json_get_int64(configJson, "maxConnNum");
         if (maxConnNum <= 0) {
+            std::cout << "please config maxConnNum" << std::endl;
             return false;
         }
         config->setMaxConnNum(maxConnNum);
@@ -241,11 +242,11 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
         }
     }
 
-     //parse pushers
-    {
-        auto pushersJson = configJson["pushers"];
-        if (!pushersJson.is_null()) {
-           if (!pushersJson.is_array()) {
+       //parse pushers
+     {
+        if (configJson.contains("pushers")) {
+            auto pushersJson = configJson["pushers"];
+            if (!pushersJson.is_array()) {
                 std::cout << "pushers should be array element" << std::endl;
                 return false;
             }

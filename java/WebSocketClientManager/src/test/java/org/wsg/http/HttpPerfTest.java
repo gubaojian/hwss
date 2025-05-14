@@ -28,7 +28,7 @@ public class HttpPerfTest {
         builder.protocols(Arrays.asList(Protocol.HTTP_2, Protocol.HTTP_1_1));
 
         OkHttpClient client = builder.build();
-        String url  = "https://127.0.0.1:8002/sendMsg2";
+        String url  = "https://127.0.0.1:8002/sendMsg?role=pusher&pusherAppId=181713074824&pusherAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg";
         String json = RandomStringUtils.randomAlphanumeric(256);
         final AtomicInteger count = new AtomicInteger(0);
         int times = 100000;

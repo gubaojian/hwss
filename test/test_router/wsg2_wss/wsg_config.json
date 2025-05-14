@@ -1,5 +1,5 @@
 {
-   "hwssId" : "wss_685208380981",
+   "wsgId" : "wss_685208380981",
    "protocol" : "wss",
    "port" : 8002,
    "keyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
@@ -26,6 +26,16 @@
          "serverAppId" : "0817130744",
          "serverAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
          "handleClientAppIds" : ["434608808308", "434608808301"]
+      }
+   ],
+   "pushers" : [
+      {
+         "pusherAppId" : "181713074824",
+         "pusherAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg"
+      },
+      {
+         "pusherAppId" : "281713074824",
+         "pusherAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw"
       }
    ],
    "routers" : [
