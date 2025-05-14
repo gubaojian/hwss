@@ -21,10 +21,12 @@ inline std::string to_string(const std::string_view& str) {
 inline std::string role_to_string(uint8_t role) {
     if (role == wsg::Role_Client) {
         return "client";
-    }else if (role == wsg::Role_Admin) {
+    } else if (role == wsg::Role_Admin) {
         return "server";
-    }if (role == wsg::Role_Router) {
+    } else if (role == wsg::Role_Router) {
         return "router";
+    } else if (role == wsg::Role_Pusher) {
+        return "pusher";
     }
     return "unknown";
 }
@@ -109,7 +111,7 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
         }
         auto it = configFinder->appIdRoutersMap.find(routerAppId);
         if (it == configFinder->appIdRoutersMap.end()) {
-            failedUpgrade(res, "400 Bad Request not exist routerAppId for admin role");
+            failedUpgrade(res, "400 Bad Request not exist routerAppId for role router");
             return;
         }
         bool authSuccess = false;
@@ -127,6 +129,39 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             .proto_version = 0,
             .countInSeconds = 0,
             .appId = routerAppId,
+            .connId = connId,
+        },  req->getHeader("sec-websocket-key"),
+            req->getHeader("sec-websocket-protocol"),
+            req->getHeader("sec-websocket-extensions"),
+            context
+        );
+    } else if (role == "pusher") {
+        auto pusherAppId = to_string(req->getQuery("pusherAppId"));
+        auto pusherAppToken = to_string(req->getQuery("pusherAppToken"));
+        if (pusherAppId.empty() || pusherAppToken.empty()) {
+            failedUpgrade(res, "400 Bad Request missing routerAppId or routerAppToken for server role");
+            return;
+        }
+        auto it = configFinder->appIdPushersMap.find(pusherAppId);
+        if (it == configFinder->appIdPushersMap.end()) {
+            failedUpgrade(res, "400 Bad Request not exist pusherAppId for role pusher");
+            return;
+        }
+        bool authSuccess = false;
+        if (it->second.getPusherAppId() == pusherAppId && it->second.getPusherAppToken() == pusherAppToken) {
+            authSuccess = true;
+        }
+        if (!authSuccess) {
+            failedUpgrade(res, "400 Bad Request pusherAppId or pusherAppToken check failed for role pusher");
+            return;
+        }
+        
+        auto connId = wsg::util::UUIDUtil::genUUID();
+        res->template upgrade<WsgSocketData>({
+            .role = wsg::Role_Pusher,
+            .proto_version = 0,
+            .countInSeconds = 0,
+            .appId = pusherAppId,
             .connId = connId,
         },  req->getHeader("sec-websocket-key"),
             req->getHeader("sec-websocket-protocol"),
@@ -164,9 +199,16 @@ template <bool SSL, typename UserData> void handleOpen(uWS::WebSocket<SSL, true,
             }
         }
     } else if (perSocketData->role == wsg::Role_Router) {
-        std::cout << "router connect open " << connId << std::endl; 
+        if (wsgDebug) {
+            std::cout << "router connect open " << connId << std::endl; 
+        }
         serviceFinder->routerConnIdWsMap[connId] = ws;
         serviceFinder->routerConnIds->emplace_back(connId);
+    } else if (perSocketData->role == wsg::Role_Pusher) {
+        if (wsgDebug) {
+            std::cout << "pusher connect open " << connId << std::endl; 
+        }
+        serviceFinder->pusherConnIdWsMap[connId] = ws;
     }
 
 }
@@ -433,7 +475,8 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
     if (perSocketData->role == wsg::Role_Client) {
         forwardMessageToServer(ws, message, opCode);
     } else if (perSocketData->role == wsg::Role_Admin
-               || perSocketData->role == wsg::Role_Router) {
+               || perSocketData->role == wsg::Role_Router
+               || perSocketData->role == wsg::Role_Pusher) {
         if(opCode == uWS::OpCode::TEXT 
               || opCode == uWS::OpCode::BINARY) { //数据是 JSON，但放到二进制字段中，减少编解码验证效率
             yyjson_doc *doc = yyjson_read(message.data(), message.size(), 0);
@@ -456,7 +499,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
             }
             
             std::string wsgIdStr = std::string(yyjson_get_str(wsgId), yyjson_get_len(wsgId));
-            if (perSocketData->role == wsg::Role_Admin) {
+            if (perSocketData->role == wsg::Role_Admin) { //混合发送模式，支持路由？router和pusher一样，只接收消息。这个路由功能。可以禁用掉
                 if (globalConfig->getWsgId() != wsgIdStr) {
                     //need router message
                     std::string_view msgConnId(yyjson_get_str(connId), yyjson_get_len(connId));
@@ -530,7 +573,7 @@ template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true
     }
 
     while (!messages->empty()) {
-         const WsgMessage&  message = messages->front();
+        const WsgMessage&  message = messages->front();
         auto status = ws->send(message.msg, message.opCode);
         if (status ==  uWS::WebSocket<SSL, true, UserData>::SendStatus::BACKPRESSURE) {
             perSocketData->outMessageCount++;
@@ -551,7 +594,7 @@ template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true
     }
 }
 
-template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true, UserData> *ws) {
+template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true, UserData> *ws, const int code, const std::string_view& reason) {
     WsgSocketData* perSocketData = ws->getUserData();  //send close event. for client
     const std::string& connId = perSocketData->connId;
     if (wsgDebug) {
@@ -561,6 +604,7 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
             queueSize = perSocketData->messageQueue->size();
         }
         std::cout << perSocketData->connId << " role " << role
+            << " code " << code << " reason " << reason
             << " ip " <<  ws->getRemoteAddressAsText()
             << " in " << perSocketData->inMessageCount << " out " << perSocketData->outMessageCount
             << " time " << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now().time_since_epoch()).count()  
@@ -602,7 +646,8 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
         if (eraseIt != serviceFinder->routerConnIds->end()) {
             serviceFinder->routerConnIds->erase(eraseIt);
         }
-        std::cout << "hell wo" << std::endl;
+    } else if (perSocketData->role == wsg::Role_Pusher) {
+        serviceFinder->pusherConnIdWsMap.erase(connId);
     }
 }
 
@@ -634,8 +679,9 @@ void runWssApp() {
         .cert_file_name = globalConfig->getCertFileName().c_str(),
         .passphrase = globalConfig->getPassphrase().c_str()
     });
-    app.get("/sendMsg", [](uWS::HttpResponse<true> *res, uWS::HttpRequest* req) {
+    app.get("/pusherSendMsg", [](uWS::HttpResponse<true> *res, uWS::HttpRequest* req) {
         res->writeHeader("Connection", "keep-alive");
+
         res->end("Hello world!");
         res->onAborted([]{
             std::cout << "respone be aboted" << std::endl;
@@ -667,8 +713,7 @@ void runWssApp() {
             handleDrain<true,WsgSocketData>(ws);
         },
         .close = [](auto *ws, int code, std::string_view message) {
-            std::cout << "wss close " << code << " " << message <<  std::endl;
-            handleClose<true,WsgSocketData>(ws);
+            handleClose<true,WsgSocketData>(ws, code, message);
         }
     }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
@@ -710,8 +755,7 @@ void runWsApp() {
             handleDrain<false, WsgSocketData>(ws);
         },
         .close = [](auto *ws, int code, std::string_view message) {
-            std::cout << "ws close " << code << " " << message <<  std::endl;
-            handleClose<false, WsgSocketData>(ws);
+            handleClose<false, WsgSocketData>(ws, code, message);
         }
     }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
@@ -725,7 +769,7 @@ void runWsApp() {
 
 int main(int argc, const char * argv[]) {
     gflags::SetVersionString("0.0.1");
-    gflags::SetUsageMessage("wsg server usage: ");
+    gflags::SetUsageMessage("wsg usage: ");
     gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), false);
     std::srand((int)time(NULL));
     

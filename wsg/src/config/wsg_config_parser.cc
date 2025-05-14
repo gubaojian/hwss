@@ -240,13 +240,41 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
             configFinder->appIdServersMap[serverAppId] = server;
         }
     }
+
+     //parse pushers
+    {
+        auto pushersJson = configJson["pushers"];
+        if (!pushersJson.is_null()) {
+           if (!pushersJson.is_array()) {
+                std::cout << "pushers should be array element" << std::endl;
+                return false;
+            }
+            auto& pushers = config->getMutablePushers();
+            pushers.clear();
+            for(int i=0; i<pushersJson.size(); i++) {
+                auto& pusherJson = pushersJson[i];
+                auto pusherAppId = wsg_parse_json_get_string_or_number(pusherJson, "pusherAppId");
+                auto pusherAppToken = wsg_parse_json_get_string_or_number(pusherJson, "pusherAppToken");
+                if (pusherAppId.empty() || pusherAppToken.empty()) {
+                    return false;
+                }
+                
+                wsg::config::Pusher pusher;
+                pusher.setPusherAppId(pusherAppId);
+                pusher.setPusherAppToken(pusherAppToken);
+                
+                pushers.emplace_back(pusher);
+                configFinder->appIdPushersMap[pusherAppId] = pusher;
+            }
+        }
+    }
     
     
     //parse routers
     {
         auto routersJson = configJson["routers"];
         if (routersJson.is_null()) {
-            std::cout << "waring router not config for wsg, message will not be router to other wsg via router client" << std::endl;
+            std::cout << "waring router not config for wsg, message will not be router to other wsg via router" << std::endl;
             return true;
         }
         if (!routersJson.is_array()) {

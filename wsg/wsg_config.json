@@ -30,12 +30,12 @@
    ],
    "pushers" : [
       {
-         "pushAppId" : "181713074824",
-         "pushAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg"
+         "pusherAppId" : "181713074824",
+         "pusherAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg"
       },
       {
-         "pushAppId" : "281713074824",
-         "pushAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw"
+         "pusherAppId" : "281713074824",
+         "pusherAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw"
       }
    ],
    "routers" : [

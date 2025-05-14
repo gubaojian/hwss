@@ -28,6 +28,9 @@ namespace wsg {
         
             //server routerAppId and router
             std::unordered_map<std::string, wsg::config::Router> appIdRoutersMap;
+
+            //pusher pusherAppId and pusher
+            std::unordered_map<std::string, wsg::config::Pusher> appIdPushersMap;
             
             //server connId and server info, fixed move to server finder/
             std::unordered_map<std::string, wsg::config::Server> connIdServersMap;

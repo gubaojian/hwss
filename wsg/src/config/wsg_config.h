@@ -45,6 +45,25 @@ class Client {
     void setAppToken(const std::string & value) { this->appToken = value; }
 };
 
+class Pusher {
+    public:
+    Pusher() = default;
+    virtual ~Pusher() = default;
+
+    private:
+    std::string pusherAppId;
+    std::string pusherAppToken;
+
+    public:
+    const std::string & getPusherAppId() const { return pusherAppId; }
+    std::string & getMutablePusherAppId() { return pusherAppId; }
+    void setPusherAppId(const std::string & value) { this->pusherAppId = value; }
+
+    const std::string & getPusherAppToken() const { return pusherAppToken; }
+    std::string & getMutablePusherAppToken() { return pusherAppToken; }
+    void setPusherAppToken(const std::string & value) { this->pusherAppToken = value; }
+};
+
 class Router {
     public:
     Router() = default;
@@ -104,6 +123,7 @@ class Config {
     std::vector<Client> clients;
     std::vector<Server> servers;
     std::vector<Router> routers;
+    std::vector<Pusher> pushers;
 
     public:
     const std::string & getWsgId() const { return wsgId; }
@@ -145,6 +165,10 @@ class Config {
     const std::vector<Router> & getRouters() const { return routers; }
     std::vector<Router> & getMutableRouters() { return routers; }
     void setRouters(const std::vector<Router> & value) { this->routers = value; }
+
+    const std::vector<Pusher> & getPushers() const { return pushers; }
+    std::vector<Pusher> & getMutablePushers() { return pushers; }
+    void setPushers(const std::vector<Pusher> & value) { this->pushers = value; }
 };
 
 }

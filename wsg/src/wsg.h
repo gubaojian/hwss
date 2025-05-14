@@ -45,7 +45,7 @@ DEFINE_string(config_file, "wsg_config.json",
 /**
  * 采用传入config配置文件。
  */
-#define useDebugConfig  false
+#define useDebugConfig  true
 
 
 
@@ -59,6 +59,8 @@ namespace wsg {
         const uint8_t Role_Client = 0;
         const uint8_t Role_Admin = 1;
         const uint8_t Role_Router = 2;
+        const uint8_t Role_Pusher = 3;
+        
 
         const uint8_t StatusUpgrade = 0;
         const uint8_t StatusAuthed = 2;
@@ -96,6 +98,9 @@ namespace wsg {
             
             //only router connId ws map
             std::unordered_map<std::string, void*> routerConnIdWsMap;
+
+              //only router connId ws map
+            std::unordered_map<std::string, void*> pusherConnIdWsMap;
             
             std::shared_ptr<std::vector<std::string>> routerConnIds;
             
