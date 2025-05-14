@@ -27,6 +27,7 @@
 #include "gflags/gflags.h"
 
 #include "util/hex_util.h"
+#include "util/query_parse.h"
 #include "util/file_util.h"
 #include "util/uuid_util.h"
 #include "config/wsg_config.h"

@@ -169,6 +169,8 @@ set(WSG_COMMON_SOURCES
       src/util/uuid_util.cc
       src/util/hex_util.h
       src/util/hex_util.cc
+      src/util/query_parse.h
+      src/util/query_parse.cc
       src/config/wsg_config.h
       src/config/wsg_config_finder.h
       src/config/wsg_config_parser.h

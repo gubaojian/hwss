@@ -421,11 +421,9 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
 }
 
 
-template <bool SSL, typename UserData> void forwardMessageToRouter(uWS::WebSocket<SSL, true, UserData> *ws,
-                                                                   const std::string_view& message,
+template <bool SSL, typename UserData> void forwardMessageToRouter(const std::string_view& message,
                                                                    const std::string_view& msgConnId,
                                                                    const uWS::OpCode& opCode) {
-    WsgSocketData* perSocketData = ws->getUserData();
     if (serviceFinder->routerConnIdWsMap.empty()
         || serviceFinder->routerConnIds->empty()) {
          std::cout << "router find none router, may be add a buffer will be better。" << std::endl;   
@@ -481,7 +479,9 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
               || opCode == uWS::OpCode::BINARY) { //数据是 JSON，但放到二进制字段中，减少编解码验证效率
             yyjson_doc *doc = yyjson_read(message.data(), message.size(), 0);
             if (doc == NULL) {
-                std::cerr << perSocketData->appId << " send data not in json format" <<std::endl;
+                if (wsgDebug) {
+                  std::cerr << perSocketData->appId << " send data not in json format" <<std::endl;
+                }
                 return;
             }
         
@@ -503,7 +503,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 if (globalConfig->getWsgId() != wsgIdStr) {
                     //need router message
                     std::string_view msgConnId(yyjson_get_str(connId), yyjson_get_len(connId));
-                    forwardMessageToRouter(ws, message, msgConnId, opCode);
+                    forwardMessageToRouter<SSL, UserData>(message, msgConnId, opCode);
                     yyjson_doc_free(doc);
                     return;
                 }
@@ -530,10 +530,11 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                     }
                 }
             } else if (actionStr == "binaryMsg") {
-                std::string buffer(message.size() + 64, '\n');
-                unsigned char *in = (unsigned char *)message.data();
+                const size_t msgSize = yyjson_get_len(msg);
+                std::string buffer(msgSize + 64, '\n');
+                unsigned char *in = (unsigned char *)yyjson_get_str(msg);
                 unsigned char *out = (unsigned char *)buffer.c_str();
-                size_t base64Len = tb64dec(in, message.size(), out);
+                size_t base64Len = tb64dec(in, msgSize, out);
                 if (base64Len == 0) {
                     std::cerr << perSocketData->appId << " send data invalid base64 binary" <<std::endl;
                     yyjson_doc_free(doc);
@@ -560,6 +561,8 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
         }
     }
 }
+
+
 
 template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true, UserData> *ws) {
     WsgSocketData* perSocketData = ws->getUserData();
@@ -612,7 +615,6 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
     }
     perSocketData->messageQueue = nullptr;
     
-    
     if (perSocketData->role == wsg::Role_Client) {
         serviceFinder->clientConnIdWsMap.erase(connId);
         const std::string& serverConnId = perSocketData->serverConnId;
@@ -651,6 +653,149 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
     }
 }
 
+template <bool SSL, typename UserData> void handleRestfulSendMsg(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
+        const std::string_view contentType  = req->getHeader("content-type");
+        if (contentType.empty() || !contentType.contains("application/json")) {
+            res->writeHeader("Connection", "keep-alive");
+            res->end("{\"success\":false,\"code\":-1,\"msg\":\"please pass content-type with applicaiton/json\"}");
+            return;
+        }
+        const std::string query(req->getQuery());
+        const auto queryParameters = wsg::util::Uri::parseQuery(query);
+        const std::string role(wsg::util::Uri::getParameter(queryParameters, "role"));
+        const std::string pusherAppId(wsg::util::Uri::getParameter(queryParameters, "pusherAppId"));
+        const std::string pusherAppToken(wsg::util::Uri::getParameter(queryParameters,"pusherAppToken"));
+        if (role == "pusher") {
+            auto it = configFinder->appIdPushersMap.find(pusherAppId);
+            if (it == configFinder->appIdPushersMap.end()) {
+                res->writeHeader("Connection", "keep-alive");
+                res->end("{\"success\":false,\"code\":-2,\"msg\":\"Bad Request not exist pusherAppId for role pusher\"}");
+                return;
+            }
+            bool authSuccess = false;
+            if (it->second.getPusherAppId() == pusherAppId && it->second.getPusherAppToken() == pusherAppToken) {
+                authSuccess = true;
+            }
+            if (!authSuccess) {
+                res->writeHeader("Connection", "keep-alive");
+                res->end("{\"success\":false,\"code\":-3,\"msg\":\" pusherAppId pusherAppToken not match\"}");
+                return;
+            }
+        } else {
+            res->writeHeader("Connection", "keep-alive");
+            res->end("{\"success\":false,\"code\":-10,\"msg\":\"only role pusher support send msg via restful api\"}");
+            return;
+        }
+        std::shared_ptr<std::string> body = std::make_shared<std::string>();
+        res->onData([body, res, role](std::string_view buffer, bool isLast) {
+            body->append(buffer);
+            if(isLast) {
+                const std::string& json = *body;
+                yyjson_doc *doc = yyjson_read(body->data(), body->size(), 0);
+                if (doc == NULL) {
+                    if (wsgDebug) {
+                       std::cerr << "restful api post data not in json format" <<std::endl;
+                    }
+                    res->writeHeader("Connection", "keep-alive");
+                    res->end("{\"success\":false,\"code\":-11,\"msg\":\"restful api post data not in json format\"}");
+                    return;
+                }
+            
+                yyjson_val *root = yyjson_doc_get_root(doc);
+                yyjson_val *wsgId = yyjson_obj_get(root, "wsgId");
+                yyjson_val *connId = yyjson_obj_get(root, "connId");
+                yyjson_val *action = yyjson_obj_get(root, "action");
+                yyjson_val *msg = yyjson_obj_get(root, "msg");
+                if (wsgId == nullptr
+                    || connId == nullptr
+                    || action == nullptr
+                    || msg == nullptr) {
+                    yyjson_doc_free(doc);
+                    res->writeHeader("Connection", "keep-alive");
+                    res->end("{\"success\":false,\"code\":-11,\"msg\":\"restful api protocol format error\"}");
+                    return;
+                }
+                std::string wsgIdStr = std::string(yyjson_get_str(wsgId), yyjson_get_len(wsgId));
+                if (role != "router") { //混合发送模式，支持路由？router和pusher一样，只接收消息。这个路由功能。可以禁用掉
+                    if (globalConfig->getWsgId() != wsgIdStr) {
+                        //need router message
+                        std::string_view msgConnId(yyjson_get_str(connId), yyjson_get_len(connId));
+                        forwardMessageToRouter<SSL, UserData>(json, msgConnId, uWS::OpCode::BINARY);
+                        yyjson_doc_free(doc);
+                        res->writeHeader("Connection", "keep-alive");
+                        res->end("{\"success\":true,\"code\":0,\"msg\":\"router msg to other routers\"}");
+                        return;
+                    }
+                }
+
+                std::string connIdStr(yyjson_get_str(connId), yyjson_get_len(connId));
+                uWS::WebSocket<SSL, true, UserData> *clientWs = ( uWS::WebSocket<SSL, true, UserData> *)findClientWs(connIdStr);
+                WsgSocketData* clientPerSocketData = clientWs->getUserData();
+           
+                if (clientWs == nullptr) {
+                    yyjson_doc_free(doc);
+                    res->writeHeader("Connection", "keep-alive");
+                    res->end("{\"success\":false,\"code\":-12,\"msg\":\"find none connId, may be conn change or offline.\"}");
+                    return;
+                }
+
+                std::string actionStr(yyjson_get_str(action), yyjson_get_len(action));
+        
+                if (actionStr == "textMsg") {
+                    const std::string_view unpackMessage(yyjson_get_str(msg), yyjson_get_len(msg));
+                    auto messageQueue = queueMessage(clientPerSocketData, unpackMessage, uWS::OpCode::TEXT);
+                    if(!messageQueue->empty()) {
+                        const WsgMessage& frontMessage = messageQueue->front();
+                        auto status =clientWs->send(frontMessage.msg, frontMessage.opCode);
+                        if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
+                            messageQueue->pop();
+                            clientPerSocketData->outMessageCount++;
+                        }
+                    }
+                } else if (actionStr == "binaryMsg") {
+                    const size_t msgSize = yyjson_get_len(msg);
+                    std::string buffer(msgSize + 64, '\n');
+                    unsigned char *in = (unsigned char *)yyjson_get_str(msg);
+                    unsigned char *out = (unsigned char *)buffer.c_str();
+                    size_t base64Len = tb64dec(in, msgSize, out);
+                    if (base64Len == 0) {
+                        yyjson_doc_free(doc);
+                        res->writeHeader("Connection", "keep-alive");
+                        res->end("{\"success\":false,\"code\":-13,\"msg\":\"restfull api send msg data invalid base64 binary\"}");
+                        return;
+                    }
+                    buffer.resize(base64Len);
+                    const std::string_view unpackMessage(buffer.data(), buffer.size());
+                    auto messageQueue = queueMessage(clientPerSocketData, unpackMessage, uWS::OpCode::BINARY);
+                    if(!messageQueue->empty()) {
+                        const WsgMessage&  frontMessage = messageQueue->front();
+                        auto status = clientWs->send(frontMessage.msg, frontMessage.opCode);
+                        if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
+                            messageQueue->pop();
+                            clientPerSocketData->outMessageCount++;
+                        }
+                    }
+                } else if (actionStr == "close") {
+                    std::string_view closeMessage(yyjson_get_str(msg), yyjson_get_len(msg));
+                    clientWs->end(1000, closeMessage);
+                } else {
+                      //handle author
+                     yyjson_doc_free(doc);
+                     res->writeHeader("Connection", "keep-alive");
+                     res->end("{\"success\":false,\"code\":-13,\"msg\":\"action not supported.\"}");
+                     return;
+                }
+
+                //handle author
+                yyjson_doc_free(doc);
+
+                res->writeHeader("Connection", "keep-alive");
+                res->end("{\"success\":true,\"code\":0,\"msg\":\"send success\"}");
+            }
+        });
+        res->onAborted([]() {});
+}
+
 /**
  * @brief  router 会有时会自动断开，增加ping机制进行保活。 建议小于30秒
  * @tparam SSL 
@@ -660,7 +805,11 @@ template <bool SSL, typename UserData> void pingForRouters() {
     struct us_loop_t *loop = (struct us_loop_t *) uWS::Loop::get();
     struct us_timer_t *delayTimer = us_create_timer(loop, 0, 0);
     us_timer_set(delayTimer, [](struct us_timer_t *t) {
-        std::cout << "ping keep alive for routers " << serviceFinder->routerConnIdWsMap.size() << std::endl;
+        if (wsgDebug) {
+            if (!serviceFinder->routerConnIdWsMap.empty()) {
+                std::cout << "ping keep alive for routers " << serviceFinder->routerConnIdWsMap.size() << std::endl;
+            }
+        }
         for (auto it = serviceFinder->routerConnIdWsMap.begin(); it != serviceFinder->routerConnIdWsMap.end(); it++) {
             uWS::WebSocket<SSL, true, UserData> *routerWs = (uWS::WebSocket<SSL, true, UserData> *)it->second;
             routerWs->send("",  uWS::OpCode::PING);
@@ -679,19 +828,8 @@ void runWssApp() {
         .cert_file_name = globalConfig->getCertFileName().c_str(),
         .passphrase = globalConfig->getPassphrase().c_str()
     });
-    app.get("/pusherSendMsg", [](uWS::HttpResponse<true> *res, uWS::HttpRequest* req) {
-        res->writeHeader("Connection", "keep-alive");
-
-        res->end("Hello world!");
-        res->onAborted([]{
-            std::cout << "respone be aboted" << std::endl;
-        });
-    }).post("/sendMsg2", [](uWS::HttpResponse<true> *res, uWS::HttpRequest* req) {
-        res->writeHeader("Connection", "keep-alive");
-        res->end("Hello world!");
-        res->onAborted([]{
-            std::cout << "respone be aboted" << std::endl;
-        });
+    app.post("/sendMsg", [](uWS::HttpResponse<true> *res, uWS::HttpRequest* req) {
+        handleRestfulSendMsg<true, WsgSocketData>(res, req);
     }).ws<WsgSocketData>("/wsg", {
         .compression = uWS::DISABLED,
         .idleTimeout = 120,
@@ -733,7 +871,9 @@ void runWsApp() {
         .cert_file_name = "",
         .passphrase = ""
     });
-    app.ws<WsgSocketData>("/wsg", {
+    app.post("/sendMsg", [](uWS::HttpResponse<false> *res, uWS::HttpRequest* req) {
+        handleRestfulSendMsg<false, WsgSocketData>(res, req);
+    }).ws<WsgSocketData>("/wsg", {
         /* Settings */
         .compression = uWS::DISABLED,
         .maxBackpressure = 1024 * 1024,

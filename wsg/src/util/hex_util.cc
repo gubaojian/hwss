@@ -44,6 +44,7 @@ namespace wsg {
            return result;
         }
     
+        /**
         std::map<std::string, std::string> Util::parseQuery(std::string& query) {
             std::map<std::string,std::string> params;
             size_t  pos = 0;
@@ -58,13 +59,12 @@ namespace wsg {
                     pos = end;
                 }
                 size_t kpos = kv.find('=');
-                std::cout << kv << std::endl;
                 if (kpos > 0) {
                     params[kv.substr(0, kpos)] = kv.substr(kpos+1, kv.length() - kpos - 1);
                 }
             } while (pos > 0);
             return params;
-        }
+        } */
     
     }
 }
