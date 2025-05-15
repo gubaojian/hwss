@@ -36,6 +36,10 @@ public class WsgManagerServer {
      *  add push cluster for sending message to others wsg
      * */
     public void addPushCluster(String wsgId, URI pushUri){
+        if (this.wsgId != null && this.wsgId.equals(wsgId)) {
+            //server 已有连接，无需pusher再连接。
+            return;
+        }
         String query = pushUri.getQuery();
         if (!query.contains("role=pusher")) {
             throw new IllegalArgumentException("push uri must contains role=pusher parameter");
@@ -51,7 +55,6 @@ public class WsgManagerServer {
         serverInteractClient.setMessageListener(messageListener);
         serverInteractClient.setConnectionLostTimeout(120);
         serverInteractClient.connect();
-
         //connect push client
         Set<Map.Entry<String, URI>> pushEntries =  pusherMap.entrySet();
         for(Map.Entry<String, URI> pushEntry : pushEntries) {
@@ -79,7 +82,9 @@ public class WsgManagerServer {
         PushInteractClient pushInteractClient = pusherClientMap.get(wsgId);
         if (pushInteractClient != null) {
             pushInteractClient.sendTextMessage(wsgId, connId, message);
+            return;
         }
+        throw new UnsupportedOperationException("can't find wsgId " + wsgId + ", please config it。");
     }
 
     public void sendBinaryMessage(String wsgId, String connId, byte[] message) {
@@ -90,7 +95,9 @@ public class WsgManagerServer {
         PushInteractClient pushInteractClient = pusherClientMap.get(wsgId);
         if (pushInteractClient != null) {
             pushInteractClient.sendBinaryMessage(wsgId, connId, message);
+            return;
         }
+        throw new UnsupportedOperationException("can't find wsgId " + wsgId + ", please config it。");
     }
 
     public void closeWsgClientConn(String wsgId, String connId, String reason) {
@@ -101,7 +108,9 @@ public class WsgManagerServer {
         PushInteractClient pushInteractClient = pusherClientMap.get(wsgId);
         if (pushInteractClient != null) {
             pushInteractClient.closeWsgClientConn(wsgId, connId, reason);
+            return;
         }
+        throw new UnsupportedOperationException("can't find wsgId " + wsgId + ", please config it。");
     }
 
     public MessageListener getMessageListener() {

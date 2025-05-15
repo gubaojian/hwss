@@ -24,7 +24,7 @@ public class RouterTest2 {
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         URI serverUri = new URI("wss://127.0.0.1:8001/wsg?role=server&serverAppId=081713074824&serverAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
-        String wsgId = "ws_685208380980";
+        String wsgId = "wss_685208380980";
         WsgManagerServer wsgManagerServer = new WsgManagerServer(wsgId, serverUri);
         wsgManagerServer.setMessageListener(new MessageListener() {
             @Override
@@ -87,7 +87,6 @@ public class RouterTest2 {
         System.out.println("wsgId " + wsgId2 + " connId " + connId);
         wsgManagerServer.sendTextMessage(wsgId2, connId, "#start_");
         for(int i=0; i < 10000*200; i++) {
-
             wsgManagerServer.sendTextMessage(wsgId2, connId, message);
         }
         wsgManagerServer.sendTextMessage(wsgId2, connId, "#end_");
