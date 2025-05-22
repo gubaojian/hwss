@@ -1,6 +1,6 @@
 #include "wsg.h"
 #include "turbob64.h"
-
+#include "jwt-cpp/jwt.h"
 
 
 std::shared_ptr<wsg::config::Config> globalConfig;
@@ -32,14 +32,92 @@ inline std::string role_to_string(uint8_t role) {
 }
 
 
+inline void* findClientWs(const std::string& connId) {
+    auto clientWsIt = serviceFinder->clientConnIdWsMap.find(connId);
+    if (clientWsIt != serviceFinder->clientConnIdWsMap.end()) {
+        return clientWsIt->second;
+    }
+    return nullptr;
+}
+
+
 template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
                                         uWS::HttpRequest* req,
                                         auto *context) {
     auto role = req->getQuery("role");
     if (role == "client") {
+        auto jwtToken = to_string(req->getQuery("jwtToken"));
         auto appId = to_string(req->getQuery("appId"));
         auto appToken = to_string(req->getQuery("appToken"));
-        if (appId.empty() || appToken.empty()) {
+        if (appId.empty()) {
+            failedUpgrade(res, "400 Bad Request missing appId or appToken for client role");
+            return;
+        }
+        if (!jwtToken.empty()) {
+            auto it = configFinder->appIdClientsMap.find(appId);
+            if (it == configFinder->appIdClientsMap.end()) {
+                failedUpgrade(res, "400 Bad Request not exist appId or appToken for client role");
+                return;
+            }
+            bool authSuccess = false;
+            std::string connId;
+            if (it->second.getAppId() == appId
+                && !(it->second.getJwtSecret().empty())) {
+                auto decoded = jwt::decode(jwtToken);
+                auto playload = decoded.get_payload_json();
+                auto header = decoded.get_header_json();
+                auto algIt = header.find("alg");
+                if (algIt != header.end()) {
+                    auto alg = algIt->second.to_str();
+                    std::transform(alg.begin(), alg.end(), alg.begin(), ::toupper);
+                    auto verifier = jwt::verify();
+                    if ("HS256" == alg) { //current only support HS256
+                        verifier = verifier.allow_algorithm(jwt::algorithm::hs256{
+                            it->second.getJwtSecret()});
+                    }
+                    for(auto it = playload.begin(); it != playload.end(); it++) {
+                        if (it->first == "exp" || it->first == "iat") {
+                            continue;
+                        }
+                        if (it->first == "connId") {
+                            connId = it->second.to_str();
+                        }
+                        verifier = verifier.with_claim(it->first, jwt::claim(it->second));
+                    }
+                    std::error_code ec;
+                    verifier.verify(decoded, ec);
+                    if (!ec) {
+                        authSuccess = true;
+                    }
+                }
+            }
+            if (!authSuccess) {
+                failedUpgrade(res, "400 Bad Request jwt check failed for client role");
+                return;
+            }
+            if (connId.empty()) {
+                failedUpgrade(res, "400 Bad Request jwt connId missing for client role");
+                return;
+            }
+            uWS::WebSocket<SSL, true, wsg::WsgSocketData> *clientWs = ( uWS::WebSocket<SSL, true, wsg::WsgSocketData> *)findClientWs(connId);
+            if (clientWs != nullptr) {
+                clientWs->end(1000, "close same connId when upgrade");
+            }
+        
+            res->template upgrade<WsgSocketData>({
+                .role = wsg::Role_Client,
+                .proto_version = 0,
+                .countInSeconds = 0,
+                .appId = appId,
+                .connId = connId
+            },  req->getHeader("sec-websocket-key"),
+                req->getHeader("sec-websocket-protocol"),
+                req->getHeader("sec-websocket-extensions"),
+                context
+            );
+            return;
+        }
+        if (appToken.empty()) {
             failedUpgrade(res, "400 Bad Request missing appId or appToken for client role");
             return;
         }
@@ -213,13 +291,7 @@ template <bool SSL, typename UserData> void handleOpen(uWS::WebSocket<SSL, true,
 
 }
 
-inline void* findClientWs(const std::string& connId) {
-    auto clientWsIt = serviceFinder->clientConnIdWsMap.find(connId);
-    if (clientWsIt != serviceFinder->clientConnIdWsMap.end()) {
-        return clientWsIt->second;
-    }
-    return nullptr;
-}
+
 
 inline void* findServerWs(WsgSocketData* clientPerSocketData) {
     if (!clientPerSocketData->serverConnId.empty()) {
@@ -475,8 +547,9 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
     } else if (perSocketData->role == wsg::Role_Admin
                || perSocketData->role == wsg::Role_Router
                || perSocketData->role == wsg::Role_Pusher) {
-        if(opCode == uWS::OpCode::TEXT 
-              || opCode == uWS::OpCode::BINARY) { //数据是 JSON，但放到二进制字段中，减少编解码验证效率
+        //数据是 JSON，但放到二进制字段中，减少编解码验证效率
+        if(opCode == uWS::OpCode::TEXT
+              || opCode == uWS::OpCode::BINARY) {
             yyjson_doc *doc = yyjson_read(message.data(), message.size(), 0);
             if (doc == NULL) {
                 if (wsgDebug) {
@@ -555,8 +628,6 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 std::string_view closeMessage(yyjson_get_str(msg), yyjson_get_len(msg));
                 clientWs->end(1000, closeMessage);
             }
-
-            //handle author
             yyjson_doc_free(doc);
         }
     }
@@ -610,8 +681,9 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
             << " code " << code << " reason " << reason
             << " ip " <<  ws->getRemoteAddressAsText()
             << " in " << perSocketData->inMessageCount << " out " << perSocketData->outMessageCount
-            << " time " << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now().time_since_epoch()).count()  
-            << " queue " << queueSize << std::endl;
+            << " queue " << queueSize
+            << " at time " << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now().time_since_epoch()).count()
+            << std::endl;
     }
     perSocketData->messageQueue = nullptr;
     

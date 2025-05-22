@@ -9,11 +9,13 @@
    "clients" : [
        {
          "appId" : "434608808308",
-         "appToken" : "mtnXNik41BYaUSNgLDxWmxoDCmUyl9El"
+         "appToken" : "mtnXNik41BYaUSNgLDxWmxoDCmUyl9El",
+         "jwtSecret" : "i8zIHoTLy2t4uMIztIUi3vA129xYVKAE"
        },
         {
          "appId" : "223680657222",
-         "appToken" : "yWz2NzVdMQdavlAcYle5849Pl4DNcrc4"
+         "appToken" : "yWz2NzVdMQdavlAcYle5849Pl4DNcrc4",
+          "jwtSecret" : "i8zIHoTLy2t4uMIztIUi3vA129xYVKAE"
        }
    ],
    "servers" : [

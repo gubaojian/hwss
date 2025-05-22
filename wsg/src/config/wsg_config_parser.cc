@@ -175,12 +175,15 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
             if (appId.empty() || appToken.empty()) {
                 return false;
             }
+            std::string jwtSecret;
+            if (clientJson.contains("jwtSecret")) {
+                clientJson["jwtSecret"].get_to(jwtSecret);
+            }
             //FIXME 增加每分钟连接格式
             wsg::config::Client client;
             client.setAppId(appId);
             client.setAppToken(appToken);
-            
-            
+            client.setJwtSecret(jwtSecret);
             
             
             clients.emplace_back(client);

@@ -34,6 +34,7 @@ class Client {
     private:
     std::string appId;
     std::string appToken;
+    std::string jwtSecret;
 
     public:
     const std::string & getAppId() const { return appId; }
@@ -43,6 +44,10 @@ class Client {
     const std::string & getAppToken() const { return appToken; }
     std::string & getMutableAppToken() { return appToken; }
     void setAppToken(const std::string & value) { this->appToken = value; }
+    
+    const std::string & getJwtSecret() const { return jwtSecret; }
+    std::string & getMutableJwtSecret() { return jwtSecret; }
+    void setJwtSecret(const std::string & value) { this->jwtSecret = value; }
 };
 
 class Pusher {

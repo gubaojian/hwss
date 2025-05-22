@@ -46,8 +46,7 @@ DEFINE_string(config_file, "wsg_config.json",
 /**
  * 采用传入config配置文件。
  */
-#define useDebugConfig  false
-
+#define useDebugConfig  true
 
 
 
