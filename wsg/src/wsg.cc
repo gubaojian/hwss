@@ -914,9 +914,13 @@ template <bool SSL, typename UserData> void updateClockTimeTimers() {
     struct us_timer_t *delayTimer = us_create_timer(loop, 0, 0);
     us_timer_set(delayTimer, [](struct us_timer_t *t) {
         serviceFinder->clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+        if (wsgDebug) {
+            std::cout << "update service finder system clock time " << serviceFinder->clockTime  << std::endl;
+        }
+        updateClockTimeTimers<SSL, UserData>();
         us_timer_close(t);
     },
-    (15)*1000, 0);  //1s更新一次。
+    (1)*1000, 0);  //1s更新一次。
 }
 
 // wss协议，ssl连接
