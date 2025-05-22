@@ -103,7 +103,13 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             if (clientWs != nullptr) {
                 clientWs->end(1000, "close same connId when upgrade");
             }
-        
+            
+            //限制client端最大连接数量
+            if (globalConfig->getMaxConnNum() < serviceFinder->clientConnIdWsMap.size()) {
+                failedUpgrade(res, "conn over max conn num limit");
+                return;
+            }
+            
             res->template upgrade<WsgSocketData>({
                 .role = wsg::Role_Client,
                 .proto_version = 0,
@@ -133,6 +139,13 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             failedUpgrade(res, "400 Bad Request appId or appToken check failed for client role");
             return;
         }
+        
+        //限制client端最大连接数量
+        if (globalConfig->getMaxConnNum() < serviceFinder->clientConnIdWsMap.size()) {
+            failedUpgrade(res, "conn over max conn num limit");
+            return;
+        }
+        
         auto connId = wsg::util::UUIDUtil::genUUID();
         res->template upgrade<WsgSocketData>({
             .role = wsg::Role_Client,
