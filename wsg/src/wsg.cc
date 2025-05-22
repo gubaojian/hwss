@@ -880,6 +880,118 @@ template <bool SSL, typename UserData> void handleRestfulSendMsg(uWS::HttpRespon
         res->onAborted([]() {});
 }
 
+template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
+    std::string connId = to_string(req->getQuery("connId"));
+   
+    //支持查询client等角色端连接信息
+    uWS::WebSocket<SSL, true, wsg::WsgSocketData> *wsConn = nullptr;
+    auto clientIt = serviceFinder->clientConnIdWsMap.find(connId);
+    auto serverIt = serviceFinder->serverConnIdWsMap.find(connId);
+    auto pusherIt = serviceFinder->pusherConnIdWsMap.find(connId);
+    auto routerIt = serviceFinder->routerConnIdWsMap.find(connId);
+    
+    if (clientIt != serviceFinder->clientConnIdWsMap.end()) {
+        wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)clientIt->second;
+    }
+    
+    if (serverIt != serviceFinder->serverConnIdWsMap.end()) {
+        wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)serverIt->second;
+    }
+    
+    if (pusherIt != serviceFinder->pusherConnIdWsMap.end()) {
+        wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)pusherIt->second;
+    }
+    
+    if (routerIt != serviceFinder->routerConnIdWsMap.end()) {
+        wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)routerIt->second;
+    }
+
+    
+    std::stringstream os;
+    os << "<!DOCTYPE html>" << std::endl;
+    os << "<html lang=\"zh-CN\">" << std::endl;
+    os << "<head>" << std::endl;
+    os << "<head>" << std::endl;
+    os << "<meta charset=\"UTF-8\">" << std::endl;
+    os << "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">" << std::endl;
+    os << "<title>连接查询</title>" << std::endl;
+    os << "<style>" << std::endl;
+    os << "body{font-family:Arial,sans-serif;padding:20px;text-align:center}.search-container{max-width:600px;margin:50px auto}h1{color:#333;margin-bottom:20px}.search-box{display:flex;width:100%}input[type=text]{flex:1;padding:10px;border:1px solid #ddd;border-radius:4px 0 0 4px;font-size:16px}button{padding:10px 20px;background-color:#4caf50;color:#fff;border:none;border-radius:0 4px 4px 0;cursor:pointer;font-size:16px}button:hover{background-color:#45a049}.results{margin-top:30px;text-align:left}.result-item{padding:10px;border-bottom:1px solid #eee}.result-item:last-child{border-bottom:none}.no-results{color:#666;font-style:italic}" << std::endl;
+    os << "</style>" << std::endl;
+    os << "<body>" << std::endl;
+    
+    
+    os << " <div class=\"search-container\">" << std::endl;
+    
+    os << "<h1>连接查询</h1>" << std::endl;
+    os << "<div class=\"search-box\">" << std::endl;
+    os << "<input type=\"text\" id=\"search-input\"" << std::endl;
+    os << "value=\""<<  connId << "\"" << std::endl;
+    os << "placeholder=\"输入连接标识符connId\">" << std::endl;
+    os << "<button id=\"search-button\">查询</button>" << std::endl;
+    os << "</div>" << std::endl;
+    
+    os << "<div class=\"results\" id=\"search-results\">" << std::endl;
+    
+    
+    os << "<div class=\"no-result\">" << std::endl;
+    if(wsConn != nullptr) {
+        wsg::WsgSocketData* wsgData = (wsg::WsgSocketData*)wsConn->getUserData();
+        
+     
+        // https://blog.csdn.net/truthhk/article/details/125343222
+        auto timePoint = std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>(std::chrono::milliseconds(wsgData->connectTime
+                                                                                                                                 + 28800000L));
+        auto time =  std::chrono::system_clock::to_time_t(timePoint);
+        char formatTime[20];
+        std::strftime(std::data(formatTime), std::size(formatTime),
+                          "%Y-%m-%d %H:%M:%S", std::gmtime(&time));
+        os << "连接信息<br/>" << std::endl;
+        os << "角色: " << role_to_string(wsgData->role) << "<br/>"<< std::endl;
+        os << "appId: " << wsgData->appId << "<br/>"<< std::endl;
+        os << "connId: " << wsgData->connId << "<br/>"<< std::endl;
+        os << "发送数量: " << wsgData->inMessageCount << "<br/>"<< std::endl;
+        os << "接收数量: " << wsgData->outMessageCount << "<br/>"<< std::endl;
+        os << "连接时长: " << ((serviceFinder->clockTime - wsgData->connectTime)/1000)
+                          << "s" << "<br/>"<< std::endl;
+        os << "连接时间time_since_epoch: " << wsgData->connectTime << "<br/>"<< std::endl;
+        os << "连接北京时间: " << formatTime << "<br/>"<< std::endl;
+        os << "最近每秒消息数: " << wsgData->inMessageCountPerSeconds << "<br/>"<< std::endl;
+        os << "处理服务器: " << wsgData->serverConnId << "<br/>"<< std::endl;
+        if (wsgData->messageQueue) {
+            os << "消息队列: " << wsgData->messageQueue->size() << "<br/>"<< std::endl;
+        }
+    } else {
+        os << "未找到连接信息" << std::endl;
+    }
+    
+    os << "</div>" << std::endl;
+    
+    os << "</div>" << std::endl;
+    
+    os << "</div>" << std::endl;
+    
+    
+    os << " <script>" << std::endl;
+    os << " document.getElementById('search-button').addEventListener('click', function() {" << std::endl;
+    os << " var searchTerm = document.getElementById('search-input').value.trim();" << std::endl;
+    os << " var href = window.location.href.split(\"?\")[0];" << std::endl;
+    os << " var url = href + \"?connId=\" +  searchTerm;" << std::endl;
+    os << " window.location.href = url;" << std::endl;
+    os << "});" << std::endl;
+    os << "</script>" << std::endl;
+    
+    
+    os << "</body>" << std::endl;
+    os << "</html>" << std::endl;
+    
+    
+
+    res->writeHeader("Connection", "keep-alive");
+    res->end(os.str());
+    res->onAborted([]() {});
+}
+
 /**
  * @brief  router 会有时会自动断开，增加ping机制进行保活。 建议小于30秒
  * @tparam SSL 
@@ -932,6 +1044,13 @@ void runWssApp() {
         .cert_file_name = globalConfig->getCertFileName().c_str(),
         .passphrase = globalConfig->getPassphrase().c_str()
     });
+    app.any("/*", [](auto *res, auto */*req*/) {
+        res->writeStatus("404 File Not Found");
+        res->end("<html><body><h1>File Not Found</h1><hr><i> wsg/0.0.1 Server</i></body></html>");
+    });
+    app.get("/queryConn.htm", [](uWS::HttpResponse<true> *res, uWS::HttpRequest* req) {
+        handleQueryConn<true, WsgSocketData>(res, req);
+    });
     app.post("/sendMsg", [](uWS::HttpResponse<true> *res, uWS::HttpRequest* req) {
         handleRestfulSendMsg<true, WsgSocketData>(res, req);
     }).ws<WsgSocketData>("/wsg", {
@@ -975,6 +1094,13 @@ void runWsApp() {
         .key_file_name = "",
         .cert_file_name = "",
         .passphrase = ""
+    });
+    app.any("/*", [](auto *res, auto */*req*/) {
+        res->writeStatus("404 File Not Found");
+        res->end("<html><body><h1>File Not Found</h1><hr><i> wsg/0.0.1 Server</i></body></html>");
+    });
+    app.get("/queryConn.htm", [](uWS::HttpResponse<false> *res, uWS::HttpRequest* req) {
+        handleQueryConn<false, WsgSocketData>(res, req);
     });
     app.post("/sendMsg", [](uWS::HttpResponse<false> *res, uWS::HttpRequest* req) {
         handleRestfulSendMsg<false, WsgSocketData>(res, req);
