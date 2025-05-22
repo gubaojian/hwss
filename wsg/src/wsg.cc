@@ -107,7 +107,6 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             res->template upgrade<WsgSocketData>({
                 .role = wsg::Role_Client,
                 .proto_version = 0,
-                .countInSeconds = 0,
                 .appId = appId,
                 .connId = connId
             },  req->getHeader("sec-websocket-key"),
@@ -138,7 +137,6 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
         res->template upgrade<WsgSocketData>({
             .role = wsg::Role_Client,
             .proto_version = 0,
-            .countInSeconds = 0,
             .appId = appId,
             .connId = connId,
         },  req->getHeader("sec-websocket-key"),
@@ -172,7 +170,6 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
         res->template upgrade<WsgSocketData>({
             .role = wsg::Role_Admin,
             .proto_version = 0,
-            .countInSeconds = 0,
             .appId = serverAppId,
             .connId = connId,
         },  req->getHeader("sec-websocket-key"),
@@ -205,7 +202,6 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
         res->template upgrade<WsgSocketData>({
             .role = wsg::Role_Router,
             .proto_version = 0,
-            .countInSeconds = 0,
             .appId = routerAppId,
             .connId = connId,
         },  req->getHeader("sec-websocket-key"),
@@ -238,7 +234,6 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
         res->template upgrade<WsgSocketData>({
             .role = wsg::Role_Pusher,
             .proto_version = 0,
-            .countInSeconds = 0,
             .appId = pusherAppId,
             .connId = connId,
         },  req->getHeader("sec-websocket-key"),
@@ -253,7 +248,8 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
 
 
 template <bool SSL, typename UserData> void handleOpen(uWS::WebSocket<SSL, true, UserData> *ws) {
-    const WsgSocketData* perSocketData = ws->getUserData();
+    WsgSocketData* perSocketData = ws->getUserData();
+    perSocketData->connectTime = serviceFinder->clockTime;
     const std::string& connId = perSocketData->connId;
     if (perSocketData->role == wsg::Role_Client) {
         serviceFinder->clientConnIdWsMap[connId] = ws;
@@ -543,6 +539,22 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
     WsgSocketData* perSocketData = ws->getUserData();
     perSocketData->inMessageCount++;
     if (perSocketData->role == wsg::Role_Client) {
+        if (perSocketData->inMessageCountClockTime != serviceFinder->clockTime) {
+            perSocketData->inMessageCountPerSeconds = 0;
+            perSocketData->inMessageCountClockTime = serviceFinder->clockTime;
+        }
+        perSocketData->inMessageCountPerSeconds += 1;
+        auto it = configFinder->appIdClientsMap.find(perSocketData->appId);
+        if (it != configFinder->appIdClientsMap.end()) {
+            if (it->second.getLimitRatePerSecond() > 0
+                && it->second.getLimitRatePerSecond() < perSocketData->inMessageCountPerSeconds) {
+                if (wsgDebug) {
+                    std::cout << perSocketData->connId << " send over limit rate "
+                    << perSocketData->inMessageCountPerSeconds << std::endl;
+                }
+                return;
+            }
+        }
         forwardMessageToServer(ws, message, opCode);
     } else if (perSocketData->role == wsg::Role_Admin
                || perSocketData->role == wsg::Role_Router
@@ -892,9 +904,25 @@ template <bool SSL, typename UserData> void pingForRouters() {
     (15 + std::rand()%15)*1000, 0);  //保活30s一次。          
 }
 
+/**
+ * @brief  更新timer信息
+ * @tparam SSL
+ * @tparam UserData
+ */
+template <bool SSL, typename UserData> void updateClockTimeTimers() {
+    struct us_loop_t *loop = (struct us_loop_t *) uWS::Loop::get();
+    struct us_timer_t *delayTimer = us_create_timer(loop, 0, 0);
+    us_timer_set(delayTimer, [](struct us_timer_t *t) {
+        serviceFinder->clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+        us_timer_close(t);
+    },
+    (15)*1000, 0);  //1s更新一次。
+}
+
 // wss协议，ssl连接
 void runWssApp() {
     pingForRouters<true, WsgSocketData>();
+    updateClockTimeTimers<true, WsgSocketData>();
     auto app = uWS::SSLApp({
         .key_file_name = globalConfig->getKeyFileName().c_str(),
         .cert_file_name = globalConfig->getCertFileName().c_str(),
@@ -937,6 +965,7 @@ void runWssApp() {
 //ws协议，非ssl连接
 void runWsApp() {
     pingForRouters<false, WsgSocketData>();
+    updateClockTimeTimers<false, WsgSocketData>();
     auto app = uWS::App({
         /* There are example certificates in uWebSockets.js repo */
         .key_file_name = "",
@@ -1016,7 +1045,7 @@ int main(int argc, const char * argv[]) {
         std::cout << e.what() << std::endl;
         return 0;
     }
-    
+    serviceFinder->clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     if (globalConfig->getProtocol() == "wss") {
         runWssApp();
     } else {

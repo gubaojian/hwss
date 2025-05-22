@@ -84,7 +84,7 @@ int64_t wsg_parse_json_get_int64(const nlohmann::json& json, const std::string& 
         return -1;
     }
     if (!fieldValue.is_number_integer()) {
-        std::cout << field << " should be number integer" << std::endl;
+        std::cout << field << " should be number int type" << std::endl;
         return -1;
     }
     int64_t fieldValueInt64;
@@ -179,11 +179,22 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
             if (clientJson.contains("jwtSecret")) {
                 clientJson["jwtSecret"].get_to(jwtSecret);
             }
+            int64_t limitRatePerSecond = 0;
+            if (clientJson.contains("limitRatePerSecond")) {
+                auto fieldValue =  clientJson["limitRatePerSecond"];
+                if (!fieldValue.is_number_integer()) {
+                    std::cout <<"limitRatePerSecond should be number int type" << std::endl;
+                    return false;
+                }
+                fieldValue.get_to(limitRatePerSecond);
+            }
+            
             //FIXME 增加每分钟连接格式
             wsg::config::Client client;
             client.setAppId(appId);
             client.setAppToken(appToken);
             client.setJwtSecret(jwtSecret);
+            client.setLimitRatePerSecond(limitRatePerSecond);
             
             
             clients.emplace_back(client);

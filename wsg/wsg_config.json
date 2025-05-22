@@ -12,10 +12,16 @@
          "appToken" : "mtnXNik41BYaUSNgLDxWmxoDCmUyl9El",
          "jwtSecret" : "i8zIHoTLy2t4uMIztIUi3vA129xYVKAE"
        },
-        {
+       {
          "appId" : "223680657222",
          "appToken" : "yWz2NzVdMQdavlAcYle5849Pl4DNcrc4",
           "jwtSecret" : "i8zIHoTLy2t4uMIztIUi3vA129xYVKAE"
+       },
+       {
+         "appId" : "223680657223",
+         "appToken" : "yWz2NzVdMQdavlAcYle5849Pl4DNcrc4",
+          "jwtSecret" : "i8zIHoTLy2t4uMIztIUi3vA129xYVKAE",
+          "limitRatePerSecond" : 2
        }
    ],
    "servers" : [

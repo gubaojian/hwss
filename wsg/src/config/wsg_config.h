@@ -35,6 +35,7 @@ class Client {
     std::string appId;
     std::string appToken;
     std::string jwtSecret;
+    int64_t limitRatePerSecond;
 
     public:
     const std::string & getAppId() const { return appId; }
@@ -48,6 +49,11 @@ class Client {
     const std::string & getJwtSecret() const { return jwtSecret; }
     std::string & getMutableJwtSecret() { return jwtSecret; }
     void setJwtSecret(const std::string & value) { this->jwtSecret = value; }
+    
+    const int64_t & getLimitRatePerSecond() const { return limitRatePerSecond; }
+    int64_t & getMutableLimitRatePerSecond() { return limitRatePerSecond; }
+    void setLimitRatePerSecond(const int64_t & value) { this->limitRatePerSecond = value; }
+   
 };
 
 class Pusher {

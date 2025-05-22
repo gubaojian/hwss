@@ -73,9 +73,11 @@ namespace wsg {
         struct WsgSocketData {
             uint8_t role;
             uint8_t proto_version; //自定义通信协议版本，默认json，admin 和router才生效。
-            int32_t countInSeconds;
             int64_t inMessageCount = 0;
             int64_t outMessageCount = 0;
+            int64_t connectTime = 0; //连接时间
+            int32_t inMessageCountPerSeconds = 0; //每秒钟消息数量
+            int64_t inMessageCountClockTime = 0; //每秒钟消息数量
             std::string appId;
             std::string connId;
             std::string serverConnId;
@@ -96,7 +98,7 @@ namespace wsg {
             //only router connId ws map
             std::unordered_map<std::string, void*> routerConnIdWsMap;
 
-              //only router connId ws map
+              //only pusher connId ws map
             std::unordered_map<std::string, void*> pusherConnIdWsMap;
             
             std::shared_ptr<std::vector<std::string>> routerConnIds;
@@ -107,6 +109,8 @@ namespace wsg {
             
             //server connId with load
             std::unordered_map<std::string, int32_t> serverLoadsMap;
+            
+            int64_t clockTime;
 
             
         };
