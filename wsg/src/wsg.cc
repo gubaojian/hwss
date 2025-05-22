@@ -532,12 +532,9 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
     if (message.size() == 0) {
         return; //ignore empty message
     }
-    
-    if (handleHelpCmd(ws, message, opCode)) {
-        return;
-    }
     WsgSocketData* perSocketData = ws->getUserData();
-    perSocketData->inMessageCount++;
+    
+    //先判断是否超过限制速度
     if (perSocketData->role == wsg::Role_Client) {
         if (perSocketData->inMessageCountClockTime != serviceFinder->clockTime) {
             perSocketData->inMessageCountPerSeconds = 0;
@@ -552,9 +549,19 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                     std::cout << perSocketData->connId << " send over limit rate "
                     << perSocketData->inMessageCountPerSeconds << std::endl;
                 }
+                perSocketData->inMessageCount++;
                 return;
             }
         }
+    }
+    
+    //看一下是否内置命令
+    if (handleHelpCmd(ws, message, opCode)) {
+        return;
+    }
+    
+    perSocketData->inMessageCount++;
+    if (perSocketData->role == wsg::Role_Client) {
         forwardMessageToServer(ws, message, opCode);
     } else if (perSocketData->role == wsg::Role_Admin
                || perSocketData->role == wsg::Role_Router
