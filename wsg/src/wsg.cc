@@ -50,6 +50,69 @@ inline void* findClientWs(const std::string& connId) {
     return nullptr;
 }
 
+/**
+ * 仅清理通过appId和appToken连接的,  这种方式连接6分钟内要发送认证消息
+ * 通过jwt认证的无需处理。
+ */
+template <bool SSL> void cleanBadClientConn() {
+    while (!serviceFinder->checkBadClientConnsQueue.empty()) {
+        auto& connId = serviceFinder->checkBadClientConnsQueue.front();
+        uWS::WebSocket<SSL, true, wsg::WsgSocketData> *clientWs = ( uWS::WebSocket<SSL, true, wsg::WsgSocketData> *)findClientWs(connId);
+        
+        //连接已断开
+        if (clientWs == nullptr) {
+            serviceFinder->checkBadClientConnsQueue.pop();
+            continue;;
+        }
+        
+        //已经发过消息认证过,无需再检查处理
+        WsgSocketData* perSocketData = clientWs->getUserData();
+        if (!perSocketData->serverConnId.empty()) {
+            serviceFinder->checkBadClientConnsQueue.pop();
+            continue;
+        }
+        
+        //连接数量少时,清理超过6分钟无任何消息的连接
+        if (serviceFinder->clientConnIdWsMap.size() < globalConfig->getMaxConnNum()) {
+            if (perSocketData->connectTime <= 0) {
+                break;
+            }
+            int64_t stayTime = serviceFinder->clockTime - perSocketData->connectTime;
+            if(stayTime >= 1000L*60*6) { //超过6分钟，无消息发送，自动关闭。
+               serviceFinder->checkBadClientConnsQueue.pop();
+               clientWs->end(1000, "close by bad conn check");
+               continue;
+            }
+            break;
+        }
+        
+        //连接数量多时，清理最先创建的无效的连接
+        clientWs->end(1000, "close by bad conn check");
+        serviceFinder->checkBadClientConnsQueue.pop();
+    }
+    
+    //队列数量多时，针对异常中间连接频繁创建断开，强制清理最先创建的无效的连接
+    while (serviceFinder->checkBadClientConnsQueue.size() > globalConfig->getMaxConnNum()) {
+        auto& connId = serviceFinder->checkBadClientConnsQueue.front();
+        uWS::WebSocket<SSL, true, wsg::WsgSocketData> *clientWs = ( uWS::WebSocket<SSL, true, wsg::WsgSocketData> *)findClientWs(connId);
+        
+        //连接已断开
+        if (clientWs == nullptr) {
+            serviceFinder->checkBadClientConnsQueue.pop();
+            continue;;
+        }
+        
+        WsgSocketData* perSocketData = clientWs->getUserData();
+        if (!perSocketData->serverConnId.empty()) {
+            serviceFinder->checkBadClientConnsQueue.pop();
+            continue;
+        }
+        
+        clientWs->end(1000, "close by bad conn check");
+        serviceFinder->checkBadClientConnsQueue.pop();
+    }
+}
+
 
 template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
                                         uWS::HttpRequest* req,
@@ -114,6 +177,11 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
                 clientWs->end(1000, "close same connId when upgrade");
             }
             
+            //超过连接数量时，先清理无效连接
+            if (globalConfig->getMaxConnNum() < serviceFinder->clientConnIdWsMap.size()) {
+                cleanBadClientConn<SSL>();
+            }
+            
             //限制client端最大连接数量
             if (globalConfig->getMaxConnNum() < serviceFinder->clientConnIdWsMap.size()) {
                 failedUpgrade(res, "conn over max conn num limit");
@@ -150,6 +218,11 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             return;
         }
         
+        //超过连接数量时，先清理无效连接
+        if (globalConfig->getMaxConnNum() < serviceFinder->clientConnIdWsMap.size()) {
+            cleanBadClientConn<SSL>();
+        }
+        
         //限制client端最大连接数量
         if (globalConfig->getMaxConnNum() < serviceFinder->clientConnIdWsMap.size()) {
             failedUpgrade(res, "conn over max conn num limit");
@@ -157,6 +230,7 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
         }
         
         auto connId = wsg::util::UUIDUtil::genUUID();
+        serviceFinder->checkBadClientConnsQueue.push(connId);
         res->template upgrade<WsgSocketData>({
             .role = wsg::Role_Client,
             .proto_version = 0,
@@ -1079,7 +1153,7 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
  * @tparam SSL 
  * @tparam UserData 
  */
-template <bool SSL, typename UserData> void pingForRouters() {
+template <bool SSL, typename UserData> void startPingForRouterTimer() {
     struct us_loop_t *loop = (struct us_loop_t *) uWS::Loop::get();
     struct us_timer_t *delayTimer = us_create_timer(loop, 0, 0);
     us_timer_set(delayTimer, [](struct us_timer_t *t) {
@@ -1092,7 +1166,7 @@ template <bool SSL, typename UserData> void pingForRouters() {
             uWS::WebSocket<SSL, true, UserData> *routerWs = (uWS::WebSocket<SSL, true, UserData> *)it->second;
             routerWs->send("",  uWS::OpCode::PING);
         }
-        pingForRouters<SSL, WsgSocketData>();
+        startPingForRouterTimer<SSL, WsgSocketData>();
         us_timer_close(t);
     },
     (15 + std::rand()%15)*1000, 0);  //保活30s一次。          
@@ -1103,7 +1177,7 @@ template <bool SSL, typename UserData> void pingForRouters() {
  * @tparam SSL
  * @tparam UserData
  */
-template <bool SSL, typename UserData> void updateClockTimeTimers() {
+template <bool SSL, typename UserData> void startUpdateClockTimeTimer() {
     struct us_loop_t *loop = (struct us_loop_t *) uWS::Loop::get();
     struct us_timer_t *delayTimer = us_create_timer(loop, 0, 0);
     us_timer_set(delayTimer, [](struct us_timer_t *t) {
@@ -1111,16 +1185,37 @@ template <bool SSL, typename UserData> void updateClockTimeTimers() {
         if (wsgDebug) {
             std::cout << "update service finder system clock time " << serviceFinder->clockTime  << std::endl;
         }
-        updateClockTimeTimers<SSL, UserData>();
+        startUpdateClockTimeTimer<SSL, UserData>();
         us_timer_close(t);
     },
     (1)*1000, 0);  //1s更新一次。
 }
 
+/**
+ * @brief  清理无效连接
+ * @tparam SSL
+ * @tparam UserData
+ */
+template <bool SSL, typename UserData> void startCleanBadClientConnTimer() {
+    struct us_loop_t *loop = (struct us_loop_t *) uWS::Loop::get();
+    struct us_timer_t *delayTimer = us_create_timer(loop, 0, 0);
+    us_timer_set(delayTimer, [](struct us_timer_t *t) {
+        serviceFinder->clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+        if (wsgDebug) {
+            std::cout << "cleanBadClientConnTimers at time " << serviceFinder->clockTime  << std::endl;
+        }
+        cleanBadClientConn<SSL>();
+        startCleanBadClientConnTimer<SSL, UserData>();
+        us_timer_close(t);
+    },
+    (60)*1000, 0);  //1分钟清理一次。
+}
+
 // wss协议，ssl连接
 void runWssApp() {
-    pingForRouters<true, WsgSocketData>();
-    updateClockTimeTimers<true, WsgSocketData>();
+    startPingForRouterTimer<true, WsgSocketData>();
+    startUpdateClockTimeTimer<true, WsgSocketData>();
+    startCleanBadClientConnTimer<true,WsgSocketData>();
     auto app = uWS::SSLApp({
         .key_file_name = globalConfig->getKeyFileName().c_str(),
         .cert_file_name = globalConfig->getCertFileName().c_str(),
@@ -1172,8 +1267,9 @@ void runWssApp() {
 
 //ws协议，非ssl连接
 void runWsApp() {
-    pingForRouters<false, WsgSocketData>();
-    updateClockTimeTimers<false, WsgSocketData>();
+    startPingForRouterTimer<false, WsgSocketData>();
+    startUpdateClockTimeTimer<false, WsgSocketData>();
+    startCleanBadClientConnTimer<false,WsgSocketData>();
     auto app = uWS::App({
         /* There are example certificates in uWebSockets.js repo */
         .key_file_name = "",

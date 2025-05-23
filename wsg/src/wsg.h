@@ -114,8 +114,9 @@ namespace wsg {
             std::unordered_map<std::string, int32_t> serverLoadsMap;
             
             
-            //清理无效空闲连接
-            std::queue<std::string> clientIdleConnsClearQueue;
+            //清理无效无消息的连接，仅针对appId和appToken能频繁创建连接，需要发消一个息认证的连接。
+            // jwt指定conId方式通过服务端颁发jwtToken无需处理。
+            std::queue<std::string> checkBadClientConnsQueue;
             
             //clock time
             int64_t clockTime;
