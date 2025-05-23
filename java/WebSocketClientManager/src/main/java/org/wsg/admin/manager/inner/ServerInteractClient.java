@@ -19,6 +19,7 @@ import java.util.concurrent.*;
  * */
 public class ServerInteractClient extends WebSocketClient {
     private Executor unpackExecutor; //
+    private List<Executor> bizHandleExecutor;
     private Executor packExecutor;
     private volatile MessageListener messageListener;
     private volatile Timer timer;
@@ -59,14 +60,10 @@ public class ServerInteractClient extends WebSocketClient {
                     String action = (String)source.get(ProtocolKeys.ACTION);
                     String message = (String) source.get(ProtocolKeys.MSG);
                     if (ProtocolValues.ACTION_TEXT_MESSAGE.equals(action)) {
-                        if (messageListener != null) {
-                            messageListener.onTextMessage(message, source);
-                        }
+                       handleTextMessageOnBizExecutor(message, source);
                     } else if (ProtocolValues.ACTION_BINARY_MESSAGE.equals(action)) {
                         byte[] binaryMessage = Base64.getDecoder().decode(message.getBytes(StandardCharsets.UTF_8));
-                        if (messageListener != null) {
-                            messageListener.onBinaryMessage(binaryMessage, source);
-                        }
+                        handleBinaryMessageOnBizExecutor(binaryMessage, source);
                     }
                 }
             }
@@ -83,9 +80,7 @@ public class ServerInteractClient extends WebSocketClient {
                     String action = (String)source.get(ProtocolKeys.ACTION);
                     String message = (String) source.get(ProtocolKeys.MSG);
                     if (ProtocolValues.ACTION_TEXT_MESSAGE.equals(action)) {
-                        if (messageListener != null) {
-                            messageListener.onTextMessage(message, source);
-                        }
+                        handleTextMessageOnBizExecutor(message, source);
                     } else if (ProtocolValues.ACTION_BINARY_MESSAGE.equals(action)) {
                         byte[] binaryMessage = Base64.getDecoder().decode(message.getBytes(StandardCharsets.UTF_8));
                         if (messageListener != null) {
@@ -115,6 +110,56 @@ public class ServerInteractClient extends WebSocketClient {
     }
 
     /**
+     * 保证消息的有序性
+     * */
+    private void handleTextMessageOnBizExecutor(String message, Map<String,Object> source) {
+        if (bizHandleExecutor == null || bizHandleExecutor.isEmpty()) {
+            if (messageListener != null) {
+                messageListener.onTextMessage(message, source);
+            }
+            return;
+        }
+        String connId = (String) source.get(ProtocolKeys.CONNID);
+        int index = connId.hashCode()%bizHandleExecutor.size();
+        Executor executor = bizHandleExecutor.get(index);
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (!isShutdown()) {
+                    if (messageListener != null) {
+                        messageListener.onTextMessage(message, source);
+                    }
+                }
+            }
+        });
+    }
+    
+    /**
+     * 保证消息的有序性
+     * */
+    private void handleBinaryMessageOnBizExecutor(byte[] binaryMessage, Map<String,Object> source) {
+        if (bizHandleExecutor == null || bizHandleExecutor.isEmpty()) {
+            if (messageListener != null) {
+                messageListener.onBinaryMessage(binaryMessage, source);
+            }
+            return;
+        }
+        String connId = (String) source.get(ProtocolKeys.CONNID);
+        int index = connId.hashCode()%bizHandleExecutor.size();
+        Executor executor = bizHandleExecutor.get(index);
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (!isShutdown()) {
+                    if (messageListener != null) {
+                        messageListener.onBinaryMessage(binaryMessage, source);
+                    }
+                }
+            }
+        });
+    }
+
+    /**
      * 服务器数量不多，连接数量不大，
      * 有可能网络抖动导致连接断开，因此2-3秒连接即可。
      * */
@@ -138,6 +183,13 @@ public class ServerInteractClient extends WebSocketClient {
         }
         if (packExecutor instanceof ExecutorService) {
             ((ExecutorService) packExecutor).shutdown();
+        }
+        if (bizHandleExecutor != null) {
+            for(Executor executor : bizHandleExecutor) {
+                if (executor instanceof  ExecutorService) {
+                    ((ExecutorService) executor).shutdown();
+                }
+            }
         }
     }
 
@@ -243,6 +295,15 @@ public class ServerInteractClient extends WebSocketClient {
         }
     }
 
+    public void initBizHandleExecutor(int bizHandleExecutorNum) {
+        if (bizHandleExecutor != null) {
+            throw new IllegalStateException("BizHandleExecutor has been init");
+        }
+        bizHandleExecutor = new ArrayList<>();
+        for(int i=0; i<bizHandleExecutorNum; i++) {
+            bizHandleExecutor.add(Executors.newSingleThreadExecutor());
+        }
+    }
     /**
      * Draft_6455 createFrame Code, Skip Valid UTF8
      * */

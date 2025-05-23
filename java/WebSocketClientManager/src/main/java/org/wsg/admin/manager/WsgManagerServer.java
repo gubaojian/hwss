@@ -19,6 +19,7 @@ public class WsgManagerServer {
     private volatile ServerInteractClient serverInteractClient;
     private Map<String, URI> pusherMap;
     private Map<String, PushInteractClient> pusherClientMap;
+    private int bizHandleExecutorNum;
 
     public WsgManagerServer(String wsgId, URI serverUri){
         String query = serverUri.getQuery();
@@ -30,6 +31,7 @@ public class WsgManagerServer {
         this.pusherMap = new HashMap<>();
         this.pusherClientMap = new HashMap<>();
         this.serverInteractClient = new ServerInteractClient(serverUri);
+        this.bizHandleExecutorNum = Math.max(Runtime.getRuntime().availableProcessors()*4, 64);
     }
 
     /**
@@ -49,9 +51,7 @@ public class WsgManagerServer {
 
 
     public void connect() {
-        if (serverInteractClient == null) {
-            serverInteractClient = new ServerInteractClient(serverUri);
-        }
+        serverInteractClient.initBizHandleExecutor(bizHandleExecutorNum);
         serverInteractClient.setMessageListener(messageListener);
         serverInteractClient.setConnectionLostTimeout(120);
         serverInteractClient.connect();
@@ -121,7 +121,16 @@ public class WsgManagerServer {
         this.messageListener = messageListener;
     }
 
+    public int getBizHandleExecutorNum() {
+        return bizHandleExecutorNum;
+    }
+
+    public void setBizHandleExecutorNum(int bizHandleExecutorNum) {
+        this.bizHandleExecutorNum = bizHandleExecutorNum;
+    }
+
     public ServerInteractClient getServerInteractClient() {
         return serverInteractClient;
     }
+
 }
