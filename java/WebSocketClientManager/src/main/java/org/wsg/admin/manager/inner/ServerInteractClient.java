@@ -26,7 +26,6 @@ public class ServerInteractClient extends WebSocketClient {
     private volatile MessageListener messageListener;
     private volatile Timer timer;
     private volatile LinkedList<String> cacheQueue;
-    private volatile int cacheQueueSize = 0;
     private volatile boolean isShutdown = false;
     //消息多时，60秒内，pong来不及响应时把message回应当做pong
     private int receiveMessageAsPongCount = 0;
@@ -41,7 +40,6 @@ public class ServerInteractClient extends WebSocketClient {
         // 如果server push场景，可增加处理数量。把有序性要求降低一些。
         this.packExecutor = Executors.newSingleThreadExecutor();
         this.cacheQueue = new LinkedList<>();
-        this.cacheQueueSize = 0;
     }
 
 
@@ -53,7 +51,6 @@ public class ServerInteractClient extends WebSocketClient {
                 sendJSONMessageAsBinary(packMessage);
             }
             cacheQueue.clear();
-            cacheQueueSize = 0;
         }
     }
 
@@ -307,10 +304,8 @@ public class ServerInteractClient extends WebSocketClient {
         } else {
             synchronized (cacheQueue) {
                 cacheQueue.push(packMessage);
-                cacheQueueSize++;
-                while (cacheQueueSize > 1024*512) {
+                while (cacheQueue.size() > 1024*512) {
                     cacheQueue.pop();
-                    cacheQueueSize--;
                 }
             }
         }

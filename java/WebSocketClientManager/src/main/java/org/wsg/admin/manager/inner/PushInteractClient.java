@@ -23,7 +23,6 @@ public class PushInteractClient extends WebSocketClient {
      private Executor packExecutor;
     private volatile Timer timer;
     private volatile LinkedList<String> cacheQueue;
-    private volatile int cacheQueueSize = 0;
     private volatile boolean isShutdown = false;
 
     public PushInteractClient(URI serverUri) {
@@ -35,8 +34,6 @@ public class PushInteractClient extends WebSocketClient {
         this.cacheQueue = new LinkedList<>();
     }
 
-
-
     @Override
     public void onOpen(ServerHandshake serverHandshake) {
         synchronized (cacheQueue) {
@@ -44,7 +41,6 @@ public class PushInteractClient extends WebSocketClient {
                 sendJSONMessageAsBinary(packMessage);
             }
             cacheQueue.clear();
-            cacheQueueSize = 0;
         }
     }
 
@@ -192,10 +188,8 @@ public class PushInteractClient extends WebSocketClient {
         } else {
             synchronized (cacheQueue) {
                 cacheQueue.push(packMessage);
-                cacheQueueSize++;
-                while (cacheQueueSize > 1024*512) {
+                while (cacheQueue.size() > 1024*512) {
                     cacheQueue.pop();
-                    cacheQueueSize--;
                 }
             }
         }
