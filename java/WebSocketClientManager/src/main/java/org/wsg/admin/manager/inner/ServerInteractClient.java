@@ -27,7 +27,7 @@ public class ServerInteractClient extends WebSocketClient {
     private volatile Timer timer;
     private volatile LinkedList<String> cacheQueue;
     private volatile boolean isShutdown = false;
-    //消息多时，pong来不及响应时把message回应当做pong
+    //消息多时，60秒内，pong来不及响应时把message回应当做pong
     private int receiveMessageAsPongCount = 0;
 
     public ServerInteractClient(URI serverUri) {

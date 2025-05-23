@@ -53,13 +53,11 @@ public class WsgManagerServer {
     public void connect() {
         serverInteractClient.initBizHandleExecutor(bizHandleExecutorNum);
         serverInteractClient.setMessageListener(messageListener);
-        serverInteractClient.setConnectionLostTimeout(120);
         serverInteractClient.connect();
         //connect push client
         Set<Map.Entry<String, URI>> pushEntries =  pusherMap.entrySet();
         for(Map.Entry<String, URI> pushEntry : pushEntries) {
             PushInteractClient pushInteractClient = new PushInteractClient(pushEntry.getValue());
-            pushInteractClient.setConnectionLostTimeout(120);
             pushInteractClient.connect();
             pusherClientMap.put(pushEntry.getKey(), pushInteractClient);
         }
