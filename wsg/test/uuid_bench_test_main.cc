@@ -37,4 +37,5 @@ int uuid_bench_test_main(int argc, const char * argv[]) {
     end = std::chrono::high_resolution_clock::now();
     used = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
     std::cout << "lib fast uuid time " << used.count() << "ms " << std::endl;
+    return 0;
 }

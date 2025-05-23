@@ -21,6 +21,13 @@ public class WsgManagerServer {
     private Map<String, PushInteractClient> pusherClientMap;
     private int bizHandleExecutorNum;
 
+    /**
+     * router流量暂时不经过wsg绕，集群规模大时无效流量多,这样效率更高效。
+     * 直接走router连接，wsg专注一点。这样更网络路由高效。
+     * */
+    @Deprecated
+    private boolean wsgSupportRouter = false;
+
     public WsgManagerServer(String wsgId, URI serverUri){
         String query = serverUri.getQuery();
         if (!query.contains("role=server")) {
@@ -82,7 +89,11 @@ public class WsgManagerServer {
             pushInteractClient.sendTextMessage(wsgId, connId, message);
             return;
         }
-        throw new UnsupportedOperationException("can't find wsgId " + wsgId + ", please config it。");
+        if (wsgSupportRouter) {
+            serverInteractClient.sendTextMessage(wsgId, connId, message);
+            return;
+        }
+        throw new UnsupportedOperationException("can't find wsgId " + wsgId + ", please config pusher or router。");
     }
 
     public void sendBinaryMessage(String wsgId, String connId, byte[] message) {
@@ -95,7 +106,11 @@ public class WsgManagerServer {
             pushInteractClient.sendBinaryMessage(wsgId, connId, message);
             return;
         }
-        throw new UnsupportedOperationException("can't find wsgId " + wsgId + ", please config it。");
+        if (wsgSupportRouter) {
+            serverInteractClient.sendBinaryMessage(wsgId, connId, message);
+            return;
+        }
+        throw new UnsupportedOperationException("can't find wsgId " + wsgId + ", please config pusher or router。");
     }
 
     public void closeWsgClientConn(String wsgId, String connId, String reason) {
@@ -108,7 +123,11 @@ public class WsgManagerServer {
             pushInteractClient.closeWsgClientConn(wsgId, connId, reason);
             return;
         }
-        throw new UnsupportedOperationException("can't find wsgId " + wsgId + ", please config it。");
+        if (wsgSupportRouter) {
+            serverInteractClient.closeWsgClientConn(wsgId, connId, reason);
+            return;
+        }
+        throw new UnsupportedOperationException("can't find wsgId " + wsgId + ", please config pusher or router。");
     }
 
     public MessageListener getMessageListener() {
@@ -131,4 +150,13 @@ public class WsgManagerServer {
         return serverInteractClient;
     }
 
+    @Deprecated
+    public boolean isWsgSupportRouter() {
+        return wsgSupportRouter;
+    }
+
+    @Deprecated
+    public void setWsgSupportRouter(boolean wsgSupportRouter) {
+        this.wsgSupportRouter = wsgSupportRouter;
+    }
 }

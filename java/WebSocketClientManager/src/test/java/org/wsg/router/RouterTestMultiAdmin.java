@@ -14,6 +14,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * router流量暂时不经过wsg绕，集群规模大时无效流量多,这样效率更高效。
+ * 直接走router连接，wsg专注一点。这样更网络路由高效。
+ * */
 public class RouterTestMultiAdmin {
 
     static  boolean showLog = false;

@@ -6,6 +6,7 @@
    "certFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
    "passphrase" : "",
    "maxConnNum": 800000,
+   "queryConnPwd" : "admin1234",
    "clients" : [
        {
          "appId" : "434608808308",

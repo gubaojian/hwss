@@ -14,6 +14,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * router流量暂时不经过wsg绕,这样效率更高效。
+ * 直接走router连接，wsg专注一点。这样更网络路由高效。
+ * */
 public class RouterTest4 {
 
     static  boolean showLog = false;
@@ -83,7 +87,7 @@ public class RouterTest4 {
         String message = RandomStringUtils.randomAlphanumeric(1024);
         String wsgId2 = (String) connectInfo.get(ProtocolKeys.WSGID);
         String connId = (String) connectInfo.get(ProtocolKeys.CONNID);
-        System.out.println("wsgId " + wsgId2 + " connId " + connId);
+        System.out.println("wsgId2 " + wsgId2 + " connId " + connId);
         wsgManagerServer.sendTextMessage(wsgId2, connId, "#start_");
         for(int i=0; i < 10000*200; i++) {
             wsgManagerServer.sendTextMessage(wsgId2, connId, message);

@@ -60,7 +60,7 @@ public class ServerInteractClient extends WebSocketClient {
         unpackExecutor.execute(new Runnable() {
             @Override
             public void run() {
-                if (isShutdown()) {
+                if (!isShutdown()) {
                     Map<String, Object> source = JSON.parseObject(packMessage);
                     String action = (String)source.get(ProtocolKeys.ACTION);
                     String message = (String) source.get(ProtocolKeys.MSG);
@@ -80,7 +80,7 @@ public class ServerInteractClient extends WebSocketClient {
         unpackExecutor.execute(new Runnable() {
             @Override
             public void run() {
-                if (isShutdown()) {
+                if (!isShutdown()) {
                     String packMessage = StandardCharsets.UTF_8.decode(bytes).toString();
                     Map<String, Object> source = JSON.parseObject(packMessage);
                     String action = (String)source.get(ProtocolKeys.ACTION);
