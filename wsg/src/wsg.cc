@@ -536,7 +536,7 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
 
                  //二进制和文本都行，用二进制兼容文本，提升效率。实现端两种方式都支持
                 auto messageQueue = queueMessage(serverPerSocketData, packMessage, uWS::OpCode::BINARY);
-                 if(messageQueue->empty() == 1) { //no send pressure
+                 if(messageQueue->size() == 1) { //no send pressure
                     const WsgMessage&  frontMessage = messageQueue->front();
                     auto status = serverWs->send(frontMessage.msg, frontMessage.opCode);
                     if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
@@ -612,7 +612,7 @@ template <bool SSL, typename UserData> void forwardMessageToRouter(const std::st
     uWS::WebSocket<SSL, true, UserData>* routerWS = ( uWS::WebSocket<SSL, true, UserData> *)it->second;
     WsgSocketData*  routerPerSocketData = routerWS->getUserData();
     auto messageQueue = queueMessage(routerPerSocketData, message, uWS::OpCode::BINARY);
-    if(messageQueue->empty() == 1) {
+    if(messageQueue->size() == 1) {
         const WsgMessage&  frontMessage = messageQueue->front();
         //二进制和文本都行，用二进制兼容文本，提升效率
         auto status = routerWS->send(frontMessage.msg, frontMessage.opCode); 
