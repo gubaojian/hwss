@@ -135,8 +135,6 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
             }
             config->setKeyFileName(keyFileName);
             config->setCertFileName(certFileName);
-            //FIXME get public key from certFileName by c++ language
-            //Improve verify key and cert
             auto passphrase = configJson["passphrase"];
             if (!passphrase.is_null()) {
                 if (!passphrase.is_string()) {
@@ -152,6 +150,13 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
             std::cout << "please config maxConnNum" << std::endl;
             return false;
         }
+        
+        std::string queryConnPwd = wsg_parse_json_get_string(configJson, "queryConnPwd");
+        if (queryConnPwd.empty()) {
+            return false;
+        }
+        
+        config->setQueryConnPwd(queryConnPwd);
         config->setMaxConnNum(maxConnNum);
     }
     

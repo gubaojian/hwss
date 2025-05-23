@@ -18,6 +18,16 @@ inline std::string to_string(const std::string_view& str) {
     return std::string(str.data(), str.size());
 }
 
+std::string formatDateTime(int64_t timeSinceEpo) {
+    auto timePoint = std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>(std::chrono::milliseconds(timeSinceEpo + 28800000L));
+    auto time =  std::chrono::system_clock::to_time_t(timePoint);
+    std::tm tm = *std::localtime(&time);
+    auto formatTime = std::put_time(&tm, "%Y-%m-%d %H:%M:%S %Z");
+    std::stringstream ss;
+    ss << formatTime;
+    return ss.str();
+}
+
 inline std::string role_to_string(uint8_t role) {
     if (role == wsg::Role_Client) {
         return "client";
@@ -902,30 +912,40 @@ template <bool SSL, typename UserData> void handleRestfulSendMsg(uWS::HttpRespon
 
 template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
     std::string connId = to_string(req->getQuery("connId"));
+    std::string queryConnPwd = to_string(req->getQuery("queryConnPwd"));
+    
+    bool authSuccess = false;
+    
+    if(queryConnPwd == globalConfig->getQueryConnPwd()) {
+        authSuccess = true;
+    }
    
     //支持查询client等角色端连接信息
     uWS::WebSocket<SSL, true, wsg::WsgSocketData> *wsConn = nullptr;
-    auto clientIt = serviceFinder->clientConnIdWsMap.find(connId);
-    auto serverIt = serviceFinder->serverConnIdWsMap.find(connId);
-    auto pusherIt = serviceFinder->pusherConnIdWsMap.find(connId);
-    auto routerIt = serviceFinder->routerConnIdWsMap.find(connId);
     
-    if (clientIt != serviceFinder->clientConnIdWsMap.end()) {
-        wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)clientIt->second;
+    if (authSuccess) {
+        auto clientIt = serviceFinder->clientConnIdWsMap.find(connId);
+        auto serverIt = serviceFinder->serverConnIdWsMap.find(connId);
+        auto pusherIt = serviceFinder->pusherConnIdWsMap.find(connId);
+        auto routerIt = serviceFinder->routerConnIdWsMap.find(connId);
+        
+        if (clientIt != serviceFinder->clientConnIdWsMap.end()) {
+            wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)clientIt->second;
+        }
+        
+        if (serverIt != serviceFinder->serverConnIdWsMap.end()) {
+            wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)serverIt->second;
+        }
+        
+        if (pusherIt != serviceFinder->pusherConnIdWsMap.end()) {
+            wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)pusherIt->second;
+        }
+        
+        if (routerIt != serviceFinder->routerConnIdWsMap.end()) {
+            wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)routerIt->second;
+        }
     }
-    
-    if (serverIt != serviceFinder->serverConnIdWsMap.end()) {
-        wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)serverIt->second;
-    }
-    
-    if (pusherIt != serviceFinder->pusherConnIdWsMap.end()) {
-        wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)pusherIt->second;
-    }
-    
-    if (routerIt != serviceFinder->routerConnIdWsMap.end()) {
-        wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)routerIt->second;
-    }
-
+ 
     
     std::stringstream os;
     os << "<!DOCTYPE html>" << std::endl;
@@ -944,10 +964,17 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
     os << " <div class=\"search-container\">" << std::endl;
     
     os << "<h1>连接查询</h1>" << std::endl;
+    
     os << "<div class=\"search-box\">" << std::endl;
     os << "<input type=\"text\" id=\"search-input\"" << std::endl;
     os << "value=\""<<  connId << "\"" << std::endl;
     os << "placeholder=\"输入连接标识符connId\">" << std::endl;
+    os << "</div>" << std::endl;
+    os << "<br/>" << std::endl;
+    os << "<div class=\"search-box\">" << std::endl;
+    os << "<input type=\"text\" id=\"pwd-input\"" << std::endl;
+    os << "value=\""<<  queryConnPwd << "\"" << std::endl;
+    os << "placeholder=\"输入查询密码\">" << std::endl;
     os << "<button id=\"search-button\">查询</button>" << std::endl;
     os << "</div>" << std::endl;
     
@@ -957,16 +984,7 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
     os << "<div class=\"no-result\">" << std::endl;
     if(wsConn != nullptr) {
         wsg::WsgSocketData* wsgData = (wsg::WsgSocketData*)wsConn->getUserData();
-        
-     
-        // https://blog.csdn.net/truthhk/article/details/125343222
-        auto timePoint = std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>(std::chrono::milliseconds(wsgData->connectTime
-                                                                                                                                 + 28800000L));
-        auto time =  std::chrono::system_clock::to_time_t(timePoint);
-        char formatTime[20];
-        std::strftime(std::data(formatTime), std::size(formatTime),
-                          "%Y-%m-%d %H:%M:%S", std::gmtime(&time));
-        os << "连接信息<br/>" << std::endl;
+        os << "连接详细信息<br/>" << std::endl;
         os << "角色: " << role_to_string(wsgData->role) << "<br/>"<< std::endl;
         os << "appId: " << wsgData->appId << "<br/>"<< std::endl;
         os << "connId: " << wsgData->connId << "<br/>"<< std::endl;
@@ -974,16 +992,39 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
         os << "接收数量: " << wsgData->outMessageCount << "<br/>"<< std::endl;
         os << "连接时长: " << ((serviceFinder->clockTime - wsgData->connectTime)/1000)
                           << "s" << "<br/>"<< std::endl;
-        os << "连接时间time_since_epoch: " << wsgData->connectTime << "<br/>"<< std::endl;
-        os << "连接北京时间: " << formatTime << "<br/>"<< std::endl;
+        os << "连接时间since_epoch: " << wsgData->connectTime << "<br/>"<< std::endl;
+        os << "连接时间: " << formatDateTime(wsgData->connectTime) << "<br/>"<< std::endl;
         os << "client最近每秒消息数: " << wsgData->inMessageCountPerSeconds << "<br/>"<< std::endl;
-        os << "处理服务器: " << wsgData->serverConnId << "<br/>"<< std::endl;
+        if (wsgData->inMessageCountClockTime > 0 ){
+            os << "client最近消息时间: " << formatDateTime(wsgData->inMessageCountClockTime) << "<br/>"<< std::endl;
+        } else {
+            os << "client无任息发送 " << "<br/>"<< std::endl;
+        }
         os << "连接Ip: " << wsConn->getRemoteAddressAsText() << "<br/>"<< std::endl;
+        os << "处理服务器: " << wsgData->serverConnId << "<br/>"<< std::endl;
         if (wsgData->messageQueue) {
             os << "消息队列: " << wsgData->messageQueue->size() << "<br/>"<< std::endl;
         }
+    }
+    
+    if (authSuccess) {
+        if (wsConn == nullptr) {
+            os << "未找到连接信息<br/>" << std::endl;
+        }
     } else {
-        os << "未找到连接信息" << std::endl;
+        if (queryConnPwd.empty()) {
+            os << "请输入查询密码<br/>" << std::endl;
+        } else {
+            os << "查询密码错误<br/>" << std::endl;
+        }
+    }
+    
+    if (authSuccess) {
+        os << " <br/>" << std::endl;
+        os << "clients连接数量: " << serviceFinder->clientConnIdWsMap.size() << " <br/>" << std::endl;
+        os << "server连接数量: " << serviceFinder->serverConnIdWsMap.size() << " <br/>" << std::endl;
+        os << "pusher连接数量: " << serviceFinder->pusherConnIdWsMap.size() << " <br/>" << std::endl;
+        os << "router连接数量: " << serviceFinder->routerConnIdWsMap.size() << " <br/>" << std::endl;
     }
     
     os << "</div>" << std::endl;
@@ -996,8 +1037,9 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
     os << " <script>" << std::endl;
     os << " document.getElementById('search-button').addEventListener('click', function() {" << std::endl;
     os << " var searchTerm = document.getElementById('search-input').value.trim();" << std::endl;
+    os << " var pwd = document.getElementById('pwd-input').value.trim();" << std::endl;
     os << " var href = window.location.href.split(\"?\")[0];" << std::endl;
-    os << " var url = href + \"?connId=\" +  searchTerm;" << std::endl;
+    os << " var url = href + \"?connId=\" +  searchTerm + \"&queryConnPwd=\" + pwd;" << std::endl;
     os << " window.location.href = url;" << std::endl;
     os << "});" << std::endl;
     os << "</script>" << std::endl;

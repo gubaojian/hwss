@@ -13,12 +13,18 @@ body{font-family:Arial,sans-serif;padding:20px;text-align:center}.search-contain
 <body>
  <div class="search-container">
 <h1>连接查询</h1>
-<div class="search-box">
-<input type="text" id="search-input"
-value="7d2296cf-a31e-49b7-ad0f-a8da89a9b869"
-placeholder="输入连接标识符connId">
-<button id="search-button">查询</button>
-</div>
+    <div class="search-box">
+   <input type="text" id="search-input"
+    value="7d2296cf-a31e-49b7-ad0f-a8da89a9b869"
+    placeholder="输入连接标识符connId">
+  </div>
+   <br/>
+   <div class="search-box">
+   <input type="text" id="pwd-input"
+    value="7d2296cf-a31e-49b7-ad0f-a8da89a9b869"
+    placeholder="输入查询密码">
+   <button id="search-button">查询</button>
+  </div>
 <div class="results" id="search-results">
 <div class="no-result">
 连接信息<br/>
@@ -37,10 +43,11 @@ connId: 7d2296cf-a31e-49b7-ad0f-a8da89a9b869<br/>
 </div>
  <script>
  document.getElementById('search-button').addEventListener('click', function() {
- var searchTerm = document.getElementById('search-input').value.trim();
- var href = window.location.href.split("?")[0];
- var url = href + "?connId=" +  searchTerm;
- window.location.href = url;
+    var searchTerm = document.getElementById('search-input').value.trim();
+    var pwd = document.getElementById('pwd-input').value.trim();
+    var href = window.location.href.split("?")[0];
+    var url = href + "?connId=" +  searchTerm + "&queryConnPwd=" + pwd;
+    window.location.href = url;
 });
 </script>
 </body>

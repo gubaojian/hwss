@@ -131,6 +131,7 @@ class Config {
     std::string certFileName;
     std::string passphrase;
     int64_t maxConnNum;
+    std::string queryConnPwd;
     std::vector<Client> clients;
     std::vector<Server> servers;
     std::vector<Router> routers;
@@ -164,6 +165,10 @@ class Config {
     const int64_t & getMaxConnNum() const { return maxConnNum; }
     int64_t & getMutableMaxConnNum() { return maxConnNum; }
     void setMaxConnNum(const int64_t & value) { this->maxConnNum = value; }
+    
+    const std::string & getQueryConnPwd() const { return queryConnPwd; }
+    std::string & getMutableQueryConnPwd() { return queryConnPwd; }
+    void setQueryConnPwd(const std::string & value) { this->queryConnPwd = value; }
 
     const std::vector<Client> & getClients() const { return clients; }
     std::vector<Client> & getMutableClients() { return clients; }
