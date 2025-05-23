@@ -349,8 +349,14 @@ template <bool SSL, typename UserData> void handleOpen(uWS::WebSocket<SSL, true,
     perSocketData->connectTime = serviceFinder->clockTime;
     const std::string& connId = perSocketData->connId;
     if (perSocketData->role == wsg::Role_Client) {
+        if (wsgDebug) {
+            std::cout << "client connect open " << connId << std::endl; 
+        }
         serviceFinder->clientConnIdWsMap[connId] = ws;
     } else if (perSocketData->role == wsg::Role_Admin) { //online server
+        if (wsgDebug) {
+            std::cout << "admin server connect open " << connId << std::endl; 
+        }
         serviceFinder->serverConnIdWsMap[connId] = ws;
         auto it = configFinder->connIdServersMap.find(connId);
         if (it == configFinder->connIdServersMap.end()) {

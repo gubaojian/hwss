@@ -14,7 +14,7 @@
 #include <random>
 
 #include "util/file_util.h"
-#include "util/wsg_util.h"
+#include "util/hex_util.h"
 
 #include "cppcodec/base32_crockford.hpp"
 #include "cppcodec/base64_rfc4648.hpp"
@@ -70,6 +70,5 @@ int hex_bench_test_main(int argc, const char * argv[]) {
     std::cout << "hex decode time " << used.count() << "ms " << std::endl;
     auto it = hex::decode(encodeHex);
     std::cout << "from hex  " <<  std::string((char*)it.data(), it.size()) << std::endl;
-
-
+    return 0;
 }

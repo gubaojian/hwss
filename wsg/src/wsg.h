@@ -41,13 +41,13 @@ DEFINE_string(config_file, "wsg_config.json",
 //DEFINE_bool  (help,        false, "show help on all flags [tip: all flags can have two dashes]");
 
 
-#define wsgDebug   true
+#define wsgDebug  true
 
 
 /**
  * 采用传入config配置文件。
  */
-#define useDebugConfig  true
+#define useDebugConfig false
 
 
 

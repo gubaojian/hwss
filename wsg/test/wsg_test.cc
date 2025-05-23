@@ -8,7 +8,7 @@
 #include <random>
 
 
-#include "../src/util/wsg_util.h"
+#include "../src/util/hex_util.h"
 
 
 
