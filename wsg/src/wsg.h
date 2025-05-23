@@ -14,6 +14,7 @@
 #include <set>
 #include <iostream>
 #include <queue>
+#include <deque>
 #include <memory>
 #include <random>
 #include <cmath>

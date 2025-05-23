@@ -1143,10 +1143,8 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
     os << "});" << std::endl;
     os << "</script>" << std::endl;
     
-    
     os << "</body>" << std::endl;
     os << "</html>" << std::endl;
-    
     
 
     res->writeHeader("Connection", "keep-alive");
