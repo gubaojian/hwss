@@ -92,6 +92,7 @@ namespace wsg {
             //tsl::robin_map fasted than std when data set largre
             tsl::robin_map<std::string,void*> clientConnIdWsMap;
             
+            
             //only server connId ws map
             std::unordered_map<std::string, void*> serverConnIdWsMap;
             
@@ -110,7 +111,13 @@ namespace wsg {
             //server connId with load
             std::unordered_map<std::string, int32_t> serverLoadsMap;
             
+            
+            //清理无效空闲连接
+            std::queue<std::string> clientIdleConnsClearQueue;
+            
+            //clock time
             int64_t clockTime;
+        
 
             
         };

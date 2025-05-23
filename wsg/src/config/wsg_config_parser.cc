@@ -178,6 +178,10 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
             std::string jwtSecret;
             if (clientJson.contains("jwtSecret")) {
                 clientJson["jwtSecret"].get_to(jwtSecret);
+                if (jwtSecret.size() < 32) {
+                    std::cout <<"jwtSecret length at least be 32 byte" << std::endl;
+                    return false;
+                }
             }
             int64_t limitRatePerSecond = 0;
             if (clientJson.contains("limitRatePerSecond")) {

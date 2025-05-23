@@ -978,6 +978,7 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
         os << "连接北京时间: " << formatTime << "<br/>"<< std::endl;
         os << "client最近每秒消息数: " << wsgData->inMessageCountPerSeconds << "<br/>"<< std::endl;
         os << "处理服务器: " << wsgData->serverConnId << "<br/>"<< std::endl;
+        os << "连接Ip: " << wsConn->getRemoteAddressAsText() << "<br/>"<< std::endl;
         if (wsgData->messageQueue) {
             os << "消息队列: " << wsgData->messageQueue->size() << "<br/>"<< std::endl;
         }
