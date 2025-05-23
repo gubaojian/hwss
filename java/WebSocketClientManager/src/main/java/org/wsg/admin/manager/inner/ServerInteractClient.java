@@ -27,6 +27,7 @@ public class ServerInteractClient extends WebSocketClient {
     private volatile Timer timer;
     private volatile LinkedList<String> cacheQueue;
     private volatile boolean isShutdown = false;
+    private int receiveMessageAsPongCount = 0;
 
     public ServerInteractClient(URI serverUri) {
         super(serverUri);
@@ -54,10 +55,7 @@ public class ServerInteractClient extends WebSocketClient {
 
     @Override
     public void onMessage(String packMessage) {
-        WebSocket engine = getConnection();
-        if (engine instanceof WebSocketImpl) {
-            ((WebSocketImpl) engine).updateLastPong();
-        }
+        markReceiveMessageAsPong();
         unpackExecutor.execute(new Runnable() {
             @Override
             public void run() {
@@ -77,10 +75,7 @@ public class ServerInteractClient extends WebSocketClient {
     }
     @Override
     public void onMessage(ByteBuffer bytes) {
-        WebSocket engine = getConnection();
-        if (engine instanceof WebSocketImpl) {
-            ((WebSocketImpl) engine).updateLastPong();
-        }
+        markReceiveMessageAsPong();
         unpackExecutor.execute(new Runnable() {
             @Override
             public void run() {
@@ -102,6 +97,16 @@ public class ServerInteractClient extends WebSocketClient {
         });
     }
 
+    private void markReceiveMessageAsPong() {
+        if (receiveMessageAsPongCount > 128) {
+            WebSocket engine = getConnection();
+            if (engine instanceof WebSocketImpl) {
+                ((WebSocketImpl) engine).updateLastPong();
+            }
+            receiveMessageAsPongCount = 0;
+        }
+        receiveMessageAsPongCount++;
+    }
 
     @Override
     public void onClose(int i, String s, boolean b) {
