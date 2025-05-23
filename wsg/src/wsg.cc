@@ -456,7 +456,7 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
 
                  //二进制和文本都行，用二进制兼容文本，提升效率。实现端两种方式都支持
                 auto messageQueue = queueMessage(serverPerSocketData, packMessage, uWS::OpCode::BINARY);
-                 if(!messageQueue->empty()) {
+                 if(messageQueue->empty() == 1) { //no send pressure
                     const WsgMessage&  frontMessage = messageQueue->front();
                     auto status = serverWs->send(frontMessage.msg, frontMessage.opCode);
                     if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
@@ -496,7 +496,7 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
                 WsgSocketData* serverPerSocketData = serverWs->getUserData();
                 //二进制和文本都行，用二进制兼容文本，提升效率。实现端两种方式都支持
                 auto messageQueue = queueMessage(serverPerSocketData, packMessage, uWS::OpCode::BINARY);
-                if(!messageQueue->empty()) {
+                if(messageQueue->size() == 1) { //no send pressure
                     const WsgMessage&  frontMessage = messageQueue->front();
                     auto status = serverWs->send(frontMessage.msg, frontMessage.opCode); 
                     if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
@@ -532,7 +532,7 @@ template <bool SSL, typename UserData> void forwardMessageToRouter(const std::st
     uWS::WebSocket<SSL, true, UserData>* routerWS = ( uWS::WebSocket<SSL, true, UserData> *)it->second;
     WsgSocketData*  routerPerSocketData = routerWS->getUserData();
     auto messageQueue = queueMessage(routerPerSocketData, message, uWS::OpCode::BINARY);
-    if(!messageQueue->empty()) {
+    if(messageQueue->empty() == 1) {
         const WsgMessage&  frontMessage = messageQueue->front();
         //二进制和文本都行，用二进制兼容文本，提升效率
         auto status = routerWS->send(frontMessage.msg, frontMessage.opCode); 
@@ -636,7 +636,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
             if (actionStr == "textMsg") {
                 const std::string_view unpackMessage(yyjson_get_str(msg), yyjson_get_len(msg));
                 auto messageQueue = queueMessage(clientPerSocketData, unpackMessage, uWS::OpCode::TEXT);
-                if(!messageQueue->empty()) {
+                if(messageQueue->size() == 1) {
                     const WsgMessage& frontMessage = messageQueue->front();
                     auto status =clientWs->send(frontMessage.msg, frontMessage.opCode);
                     if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
@@ -658,7 +658,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 buffer.resize(base64Len);
                 const std::string_view unpackMessage(buffer.data(), buffer.size());
                 auto messageQueue = queueMessage(clientPerSocketData, unpackMessage, uWS::OpCode::BINARY);
-                if(!messageQueue->empty()) {
+                if(messageQueue->size() == 1) {
                      const WsgMessage&  frontMessage = messageQueue->front();
                     auto status = clientWs->send(frontMessage.msg, frontMessage.opCode);
                     if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
@@ -872,7 +872,7 @@ template <bool SSL, typename UserData> void handleRestfulSendMsg(uWS::HttpRespon
                 if (actionStr == "textMsg") {
                     const std::string_view unpackMessage(yyjson_get_str(msg), yyjson_get_len(msg));
                     auto messageQueue = queueMessage(clientPerSocketData, unpackMessage, uWS::OpCode::TEXT);
-                    if(!messageQueue->empty()) {
+                    if(messageQueue->size() == 1) {
                         const WsgMessage& frontMessage = messageQueue->front();
                         auto status =clientWs->send(frontMessage.msg, frontMessage.opCode);
                         if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
@@ -895,7 +895,7 @@ template <bool SSL, typename UserData> void handleRestfulSendMsg(uWS::HttpRespon
                     buffer.resize(base64Len);
                     const std::string_view unpackMessage(buffer.data(), buffer.size());
                     auto messageQueue = queueMessage(clientPerSocketData, unpackMessage, uWS::OpCode::BINARY);
-                    if(!messageQueue->empty()) {
+                    if(messageQueue->size() == 1) {
                         const WsgMessage&  frontMessage = messageQueue->front();
                         auto status = clientWs->send(frontMessage.msg, frontMessage.opCode);
                         if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
