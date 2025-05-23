@@ -79,6 +79,7 @@ namespace wsg {
             int64_t connectTime = 0; //连接时间
             int32_t inMessageCountPerSeconds = 0; //每秒钟消息数量
             int64_t inMessageCountClockTime = 0; //每秒钟消息数量
+            int64_t receivePingTime = 0;
             std::string appId;
             std::string connId;
             std::string serverConnId;

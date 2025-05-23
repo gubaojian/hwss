@@ -1,6 +1,8 @@
 package org.wsg.admin.manager.inner;
 
 import com.alibaba.fastjson2.JSON;
+import org.java_websocket.WebSocket;
+import org.java_websocket.WebSocketImpl;
 import org.wsg.admin.manager.MessageListener;
 import org.wsg.admin.manager.ProtocolKeys;
 import org.wsg.admin.manager.ProtocolValues;
@@ -52,6 +54,10 @@ public class ServerInteractClient extends WebSocketClient {
 
     @Override
     public void onMessage(String packMessage) {
+        WebSocket engine = getConnection();
+        if (engine instanceof WebSocketImpl) {
+            ((WebSocketImpl) engine).updateLastPong();
+        }
         unpackExecutor.execute(new Runnable() {
             @Override
             public void run() {
@@ -71,6 +77,10 @@ public class ServerInteractClient extends WebSocketClient {
     }
     @Override
     public void onMessage(ByteBuffer bytes) {
+        WebSocket engine = getConnection();
+        if (engine instanceof WebSocketImpl) {
+            ((WebSocketImpl) engine).updateLastPong();
+        }
         unpackExecutor.execute(new Runnable() {
             @Override
             public void run() {

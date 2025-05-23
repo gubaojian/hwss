@@ -675,6 +675,20 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
     }
 }
 
+/**
+ *   alread send pong for ping. so none need send pong.
+ *   if (opCode == PING) {
+ *    webSocket->send(std::string_view(data, length), (OpCode) OpCode::PONG);
+ *    if (webSocketContextData->pingHandler) {
+ *     webSocketContextData->pingHandler(webSocket, {data, length});
+ *   }
+ *  }
+ */
+template <bool SSL, typename UserData> void handlePing(uWS::WebSocket<SSL, true, UserData> *ws,
+                                                          const std::string_view& message){
+    WsgSocketData* perSocketData = ws->getUserData();
+    perSocketData->receivePingTime = serviceFinder->clockTime;
+}
 
 
 template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true, UserData> *ws) {
@@ -1000,6 +1014,11 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
         } else {
             os << "client无任息发送 " << "<br/>"<< std::endl;
         }
+        if (wsgData->receivePingTime > 0 ) {
+            os << "收到ping时间: " << formatDateTime(wsgData->receivePingTime) << "<br/>"<< std::endl;
+        } else {
+            os << "收到ping时间: 无" << "<br/>"<< std::endl;
+        }
         os << "连接Ip: " << wsConn->getRemoteAddressAsText() << "<br/>"<< std::endl;
         os << "处理服务器: " << wsgData->serverConnId << "<br/>"<< std::endl;
         if (wsgData->messageQueue) {
@@ -1133,6 +1152,9 @@ void runWssApp() {
         .message = [](auto *ws, std::string_view message, uWS::OpCode opCode) {
             handleMessage<true,WsgSocketData>(ws, message, opCode);
         },
+        .ping = [](auto *ws, std::string_view message){
+            handlePing<true,WsgSocketData>(ws, message);
+         },
         .drain = [](auto *ws) {
             handleDrain<true,WsgSocketData>(ws);
         },
@@ -1185,6 +1207,9 @@ void runWsApp() {
         .message = [](auto *ws, std::string_view message, uWS::OpCode opCode) {
             handleMessage<false,WsgSocketData>(ws, message, opCode);
         },
+        .ping = [](auto *ws, std::string_view message){
+            handlePing<false, WsgSocketData>(ws, message);
+         },
         .drain = [](auto *ws) {
             handleDrain<false, WsgSocketData>(ws);
         },
@@ -1231,6 +1256,16 @@ int main(int argc, const char * argv[]) {
         }
         auto config = globalConfig.get();
         std::cout << globalConfig->getWsgId() << " use protocol " << globalConfig->getProtocol() << " at port " << globalConfig->getPort() << std::endl;
+        
+        std::cout << "you can query connect info by url" << std::endl;
+        if (globalConfig->getProtocol() == "wss") {
+            std::cout << "https://127.0.0.1:" << globalConfig->getPort()
+            <<"/queryConn.htm" << std::endl;
+        } else {
+            std::cout << "http://127.0.0.1:" << globalConfig->getPort()
+            <<"/queryConn.htm" << std::endl;
+        }
+        
     } catch(nlohmann::json::type_error e) {
         std::cout << e.what() << std::endl;
         return 0;
