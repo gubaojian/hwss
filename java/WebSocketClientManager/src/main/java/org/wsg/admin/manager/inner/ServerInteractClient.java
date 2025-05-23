@@ -133,7 +133,7 @@ public class ServerInteractClient extends WebSocketClient {
             }
         });
     }
-    
+
     /**
      * 保证消息的有序性
      * */
@@ -353,6 +353,4 @@ public class ServerInteractClient extends WebSocketClient {
     public void setCacheQueue(LinkedList<String> cacheQueue) {
         this.cacheQueue = cacheQueue;
     }
-
-
 }

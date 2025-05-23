@@ -31,7 +31,7 @@ public class WsgManagerServer {
         this.pusherMap = new HashMap<>();
         this.pusherClientMap = new HashMap<>();
         this.serverInteractClient = new ServerInteractClient(serverUri);
-        this.bizHandleExecutorNum = Math.max(Runtime.getRuntime().availableProcessors()*4, 64);
+        this.bizHandleExecutorNum = Math.max(Runtime.getRuntime().availableProcessors()*4, 128);
     }
 
     /**
