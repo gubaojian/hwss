@@ -653,9 +653,16 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                     << perSocketData->inMessageCountPerSeconds << std::endl;
                 }
                 perSocketData->inMessageCount++;
+                //超过限制3-4倍，强制关闭连接
                 return;
             }
         }
+    } else { //其它角色只统计
+        if (perSocketData->inMessageCountClockTime != serviceFinder->clockTime) {
+            perSocketData->inMessageCountPerSeconds = 0;
+            perSocketData->inMessageCountClockTime = serviceFinder->clockTime;
+        }
+        perSocketData->inMessageCountPerSeconds += 1;
     }
     
     //看一下是否内置命令
