@@ -637,13 +637,15 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
     }
     WsgSocketData* perSocketData = ws->getUserData();
     
-    //先判断是否超过限制速度
+    //统计发送速度
+    if (perSocketData->inMessageCountClockTime != serviceFinder->clockTime) {
+        perSocketData->inMessageCountPerSeconds = 0;
+        perSocketData->inMessageCountClockTime = serviceFinder->clockTime;
+    }
+    perSocketData->inMessageCountPerSeconds += 1;
+    
+    //先判断client是否超过限制速度
     if (perSocketData->role == wsg::Role_Client) {
-        if (perSocketData->inMessageCountClockTime != serviceFinder->clockTime) {
-            perSocketData->inMessageCountPerSeconds = 0;
-            perSocketData->inMessageCountClockTime = serviceFinder->clockTime;
-        }
-        perSocketData->inMessageCountPerSeconds += 1;
         auto it = configFinder->appIdClientsMap.find(perSocketData->appId);
         if (it != configFinder->appIdClientsMap.end()) {
             if (it->second.getLimitRatePerSecond() > 0
@@ -654,15 +656,12 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 }
                 perSocketData->inMessageCount++;
                 //超过限制3-4倍，强制关闭连接
+                if (it->second.getLimitRatePerSecond()*4 < perSocketData->inMessageCountPerSeconds) {
+                    ws->end(1000, "client send message over limit rate");
+                }
                 return;
             }
         }
-    } else { //其它角色只统计
-        if (perSocketData->inMessageCountClockTime != serviceFinder->clockTime) {
-            perSocketData->inMessageCountPerSeconds = 0;
-            perSocketData->inMessageCountClockTime = serviceFinder->clockTime;
-        }
-        perSocketData->inMessageCountPerSeconds += 1;
     }
     
     //看一下是否内置命令
