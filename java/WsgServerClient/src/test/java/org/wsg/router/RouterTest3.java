@@ -4,7 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.wsg.admin.manager.MessageListener;
 import org.wsg.admin.manager.ProtocolKeys;
-import org.wsg.admin.manager.WsgManagerServer;
+import org.wsg.admin.manager.WsgServerClient;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
@@ -29,8 +29,8 @@ public class RouterTest3 {
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         URI serverUri = new URI("ws://127.0.0.1:9002/wsg?role=server&serverAppId=081713074824&serverAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
         String wsgId = "ws_685208380980";
-        WsgManagerServer wsgManagerServer = new WsgManagerServer(wsgId, serverUri);
-        wsgManagerServer.setMessageListener(new MessageListener() {
+        WsgServerClient wsgServerClient = new WsgServerClient(wsgId, serverUri);
+        wsgServerClient.setMessageListener(new MessageListener() {
             @Override
             public void onTextMessage(String message, Map<String, Object> source) {
 
@@ -41,7 +41,8 @@ public class RouterTest3 {
 
             }
         });
-        wsgManagerServer.connect();
+        wsgServerClient.setWsgSupportRouter(true);
+        wsgServerClient.connect();
         URI clientUri = new URI("wss://127.0.0.1:8001/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
         WebSocketClient client = new WebSocketClient(clientUri) {
             @Override
@@ -72,12 +73,12 @@ public class RouterTest3 {
 
             @Override
             public void onClose(int i, String s, boolean b) {
-
+                System.out.println(s);
             }
 
             @Override
             public void onError(Exception e) {
-
+                e.printStackTrace();
             }
         };
         client.connectBlocking();
@@ -88,11 +89,11 @@ public class RouterTest3 {
         String hwssId = (String) connectInfo.get(ProtocolKeys.WSGID);
         String connId = (String) connectInfo.get(ProtocolKeys.CONNID);
         System.out.println("hwssId " + hwssId + " connId " + connId);
-        wsgManagerServer.sendTextMessage(hwssId, connId, "#start_");
+        wsgServerClient.sendTextMessage(hwssId, connId, "#start_");
         for(int i=0; i < 10000*200; i++) {
-            wsgManagerServer.sendTextMessage(hwssId, connId, message);
+            wsgServerClient.sendTextMessage(hwssId, connId, message);
         }
-        wsgManagerServer.sendTextMessage(hwssId, connId, "#end_");
+        wsgServerClient.sendTextMessage(hwssId, connId, "#end_");
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 }

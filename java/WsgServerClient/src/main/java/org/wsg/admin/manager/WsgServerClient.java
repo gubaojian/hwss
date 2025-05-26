@@ -10,9 +10,9 @@ import java.util.Set;
 /**
  * server 角色 接收发送消息wsg消息。
  * pusher角色 只发送消息给wsg，不接受wsg消息。
- * router角色，连接到路由消息服务器，有路由消息服务器路由
+ * bus 角色，连接到路由消息总线
  * */
-public class WsgManagerServer {
+public class WsgServerClient {
     private String  wsgId;
     private URI serverUri;
     private MessageListener messageListener;
@@ -22,13 +22,14 @@ public class WsgManagerServer {
     private int bizHandleExecutorNum;
 
     /**
-     * router流量暂时不经过wsg绕，集群规模大时无效流量多,这样效率更高效。
-     * 直接走router连接，wsg专注一点。这样更网络路由高效。
+     * 直接连hub，流量暂时不经过wsg绕，集群规模大时无效流量多,这样效率更高效。
+     * 直接hub直连连接，wsg专注一点。这样更网络路由高效。
+     * enableWsgRouteToHub。
      * */
     @Deprecated
     private boolean wsgSupportRouter = false;
 
-    public WsgManagerServer(String wsgId, URI serverUri){
+    public WsgServerClient(String wsgId, URI serverUri){
         String query = serverUri.getQuery();
         if (!query.contains("role=server")) {
             throw new IllegalArgumentException("server uri must contains role=server parameter");
@@ -107,6 +108,7 @@ public class WsgManagerServer {
             return;
         }
         if (wsgSupportRouter) {
+            //FIXME LOAD LOAD BANCE
             serverInteractClient.sendBinaryMessage(wsgId, connId, message);
             return;
         }

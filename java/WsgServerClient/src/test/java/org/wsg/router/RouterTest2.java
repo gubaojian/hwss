@@ -4,7 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.wsg.admin.manager.MessageListener;
 import org.wsg.admin.manager.ProtocolKeys;
-import org.wsg.admin.manager.WsgManagerServer;
+import org.wsg.admin.manager.WsgServerClient;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
@@ -15,10 +15,10 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * router流量暂时不经过wsg绕，集群规模大时无效流量多,这样效率更高效。
+ * router流量暂时不经过wsg绕,这样效率更高效。
  * 直接走router连接，wsg专注一点。这样更网络路由高效。
  * */
-public class RouterTestMultiAdmin {
+public class RouterTest2 {
 
     static  boolean showLog = false;
     static volatile long clientHandlerMessageStart = System.currentTimeMillis();
@@ -27,10 +27,10 @@ public class RouterTestMultiAdmin {
     static Map<String,Object> connectInfo = new HashMap<>();
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
-        URI serverUri = new URI("ws://127.0.0.1:9002/wsg?role=server&serverAppId=081713074824&serverAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
-        String wsgId = "ws_685208380980";
-        WsgManagerServer wsgManagerServer = new WsgManagerServer(wsgId, serverUri);
-        wsgManagerServer.setMessageListener(new MessageListener() {
+        URI serverUri = new URI("wss://127.0.0.1:8001/wsg?role=server&serverAppId=081713074824&serverAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
+        String wsgId = "wss_685208380980";
+        WsgServerClient wsgServerClient = new WsgServerClient(wsgId, serverUri);
+        wsgServerClient.setMessageListener(new MessageListener() {
             @Override
             public void onTextMessage(String message, Map<String, Object> source) {
 
@@ -41,11 +41,9 @@ public class RouterTestMultiAdmin {
 
             }
         });
-        wsgManagerServer.connect();
-        String wsgId3 = "ws_685208380980";
-        WsgManagerServer wsgManagerServer2 = new WsgManagerServer(wsgId3, serverUri);
-        wsgManagerServer2.connect();
-        URI clientUri = new URI("ws://127.0.0.1:9001/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
+        wsgServerClient.setWsgSupportRouter(true);
+        wsgServerClient.connect();
+        URI clientUri = new URI("wss://127.0.0.1:8002/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
         WebSocketClient client = new WebSocketClient(clientUri) {
             @Override
             public void onOpen(ServerHandshake serverHandshake) {
@@ -75,28 +73,27 @@ public class RouterTestMultiAdmin {
 
             @Override
             public void onClose(int i, String s, boolean b) {
-
+                System.out.println("client be closed " + i  + " " + s + b);
             }
 
             @Override
             public void onError(Exception e) {
-
+                System.out.println("client be onError " +  e);
             }
         };
         client.connectBlocking();
         client.send("connInfo");
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
-        String message = RandomStringUtils.randomAlphanumeric(1024);
         String wsgId2 = (String) connectInfo.get(ProtocolKeys.WSGID);
         String connId = (String) connectInfo.get(ProtocolKeys.CONNID);
+        String message = RandomStringUtils.randomAlphanumeric(1024);
         System.out.println("wsgId " + wsgId2 + " connId " + connId);
-        wsgManagerServer.sendTextMessage(wsgId2, connId, "#start_");
+        wsgServerClient.sendTextMessage(wsgId2, connId, "#start_");
         for(int i=0; i < 10000*200; i++) {
-            wsgManagerServer.sendTextMessage(wsgId2, connId, message);
-            wsgManagerServer2.sendTextMessage(wsgId2, connId, message);
+            wsgServerClient.sendTextMessage(wsgId2, connId, message);
         }
-        wsgManagerServer.sendTextMessage(wsgId2, connId, "#end_");
+        wsgServerClient.sendTextMessage(wsgId2, connId, "#end_");
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 }

@@ -9,7 +9,7 @@ import java.net.URISyntaxException;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public class ClientToServer128BitTest3 {
+public class ClientToServer1KBTest {
 
     static  boolean showLog = false;
     static volatile long serverHandlerMessageStart = System.currentTimeMillis();
@@ -18,8 +18,8 @@ public class ClientToServer128BitTest3 {
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         URI serverUri = new URI("ws://127.0.0.1:9001/wsg?role=server&serverAppId=081713074824&serverAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
         String wsgId = "ws_685208380980";
-        WsgManagerServer wsgManagerServer = new WsgManagerServer(wsgId, serverUri);
-        wsgManagerServer.setMessageListener(new MessageListener() {
+        WsgServerClient wsgServerClient = new WsgServerClient(wsgId, serverUri);
+        wsgServerClient.setMessageListener(new MessageListener() {
             @Override
             public void onTextMessage(String message, Map<String, Object> source) {
                 if (message.startsWith("#start_")) {
@@ -35,7 +35,7 @@ public class ClientToServer128BitTest3 {
 
             }
         });
-        wsgManagerServer.connect();
+        wsgServerClient.connect();
         URI clientUri = new URI("ws://127.0.0.1:9001/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
         WebSocketClient client = new WebSocketClient(clientUri) {
             @Override
@@ -68,7 +68,7 @@ public class ClientToServer128BitTest3 {
         };
         client.connectBlocking();
         long start = System.currentTimeMillis();
-        String message = RandomStringUtils.randomAlphanumeric(128);
+        String message = RandomStringUtils.randomAlphanumeric(1024);
          client.send("#start_");
          for(int i=0; i < 10000*200; i++) {
              client.sendFrame(FastUtf8TextFrame.createUtf8TextFrame(message));
