@@ -7,6 +7,9 @@
 extern std::shared_ptr<wsg::bus::config::ConfigFinder> configFinder;
 extern std::shared_ptr<wsg::bus::config::Config> globalConfig;
 
+/**
+ * @brief 向wsgbus推送消息，路由到wsg的节点。
+ */
 namespace wsg {
     namespace bus {
         namespace pusher {
