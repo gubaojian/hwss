@@ -1,20 +1,14 @@
-#include <string>
-#include <iostream>
-#include <uuid/uuid.h>
-#include <chrono>
-#include <map>
-#include <set>
-#include <cstdlib>
-#include <unistd.h>
-#include "WsgSlotCommon.h"
-#include "WsSlotManager.hpp"
-#include "WssSlotManager.hpp"
+#include "wsgbus.h"
+
+
+
+
 
 struct ServerFinder {
     //ws协议wsg gateway服务器id映射
-    std::unordered_map<std::string,WsgSlot> wsServerMap;
+    std::unordered_map<std::string,WsgSlot> wsSlotsMap;
     //wss协议wsg gateway服务器id映射
-    std::unordered_map<std::string,WsgSlot> wssServerMap;
+    std::unordered_map<std::string,WsgSlot> wssSlotsMap;
 };
 
 using namespace wsg::bus;
@@ -37,7 +31,16 @@ void routeMessageToWssGatewayManager(const std::string &msg,
         wssGatewayManager->postMessage(msg, fromWsgId);
     }
 }
-int main() {
+int main(int argc, const char * argv[]) {
+    gflags::SetVersionString("0.0.1");
+    gflags::SetUsageMessage("wsg usage: ");
+    gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), false);
+    std::srand((int)time(NULL));
+    
+    if(useDebugConfig) {
+        FLAGS_config_file = "/Users/efurture/hwssgit/wsgbus/wsgbus_config.json";
+    }
+
     serviceFinder = std::make_shared<ServerFinder>();
     wsGatewayManager = std::make_shared<WsSlotManager>();
     wssGatewayManager = std::make_shared<WssSlotManager>();
@@ -48,7 +51,7 @@ int main() {
         wsServer2.url = "ws://127.0.0.1:9001/wsg?role=router&routerAppId=162374203942&routerAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg";
         wsServer2.wsgId = "ws_685208380980";
         std::string wsWsgId2 = "ws_685208380980";
-        serviceFinder->wsServerMap[wsWsgId2] = wsServer2;
+        serviceFinder->wsSlotsMap[wsWsgId2] = wsServer2;
     }
  
     {
@@ -57,7 +60,7 @@ int main() {
         wsServer2.url = "ws://127.0.0.1:9002/wsg?role=router&routerAppId=162374203942&routerAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg";
         wsServer2.wsgId = "ws_685208380981";
         std::string wsWsgId2 = "ws_685208380981";
-        serviceFinder->wsServerMap[wsWsgId2] = wsServer2;
+        serviceFinder->wsSlotsMap[wsWsgId2] = wsServer2;
     }
     
     {
@@ -66,7 +69,7 @@ int main() {
         wsServer.url = "wss://127.0.0.1:8001/wsg?role=router&routerAppId=162374203942&routerAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg";
         wsServer.wsgId = "wss_685208380980";
         std::string wsWsgId = "wss_685208380980";
-        serviceFinder->wssServerMap[wsWsgId] = wsServer;
+        serviceFinder->wssSlotsMap[wsWsgId] = wsServer;
     }
     
     {
@@ -74,18 +77,18 @@ int main() {
         wsServer.url = "wss://127.0.0.1:8002/wsg?role=router&routerAppId=162374203942&routerAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg";
         wsServer.wsgId = "wss_685208380981";
         std::string wsWsgId = "wss_685208380981";
-        serviceFinder->wssServerMap[wsWsgId] = wsServer;
+        serviceFinder->wssSlotsMap[wsWsgId] = wsServer;
     }
     
-    wsGatewayManager->setSlotsMap(serviceFinder->wsServerMap);
-    wssGatewayManager->setSlotsMap(serviceFinder->wssServerMap);
+    wsGatewayManager->setSlotsMap(serviceFinder->wsSlotsMap);
+    wssGatewayManager->setSlotsMap(serviceFinder->wssSlotsMap);
     
     
-    if(serviceFinder->wsServerMap.empty() && serviceFinder->wssServerMap.empty()) {
+    if(serviceFinder->wsSlotsMap.empty() && serviceFinder->wssSlotsMap.empty()) {
         std::cout << "non config hwss servers for router " << std::endl;
         return 0;
     }
-    if (!serviceFinder->wsServerMap.empty() && !serviceFinder->wssServerMap.empty()) {
+    if (!serviceFinder->wsSlotsMap.empty() && !serviceFinder->wssSlotsMap.empty()) {
         std::thread wssThread([] {
             wssGatewayManager->run();
         });
@@ -94,15 +97,17 @@ int main() {
         return 0;
     }
     
-    if (!serviceFinder->wsServerMap.empty()) {
+    if (!serviceFinder->wsSlotsMap.empty()) {
         wsGatewayManager->run();
         return 0;
     }
     
-    if (!serviceFinder->wssServerMap.empty()) {
+    if (!serviceFinder->wssSlotsMap.empty()) {
         wssGatewayManager->run();
         return 0;
     }
     
+    gflags::ShutDownCommandLineFlags();
+
     return 0;
 }

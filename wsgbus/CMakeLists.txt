@@ -25,6 +25,9 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/src/)
 include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/src)  
 include_directories(${CMAKE_SOURCE_DIR}/third_party/json-3.11.3/single_include/nlohmann)  
 
+include_directories(${CMAKE_BINARY_DIR}/third_party/gflags/include)  
+
+
 
 set(BOOST_INSTALL_DIR ${CMAKE_SOURCE_DIR}/third_party/build/boost)
 set(OPENSSL_INSTALL_DIR ${CMAKE_SOURCE_DIR}/third_party/build/openssl)
@@ -64,11 +67,11 @@ endif()
 
 
 set(WSGBUS_COMMON_SOURCES
-      src/WsGatewayManager.hpp
-      src/WsGatewayManager.cpp
-      src/WssGatewayManager.hpp
-      src/WssGatewayManager.cpp
-      src/WsgBusCommon.h
+      src/manager/WsSlotManager.hpp
+      src/manager/WsSlotManager.cpp
+      src/manager/WssSlotManager.hpp
+      src/manager/WssSlotManager.cpp
+      src/manager/WsgSlotCommon.h
       src/config/wsg_bus_config.h
       src/config/wsg_bus_config_finder.h
       src/config/wsg_bus_config_parser.h
@@ -83,6 +86,7 @@ set(SIMDJSON_SOURCES
 add_executable(wsgbus 
     ${WSGBUS_COMMON_SOURCES}
     ${SIMDJSON_SOURCES}
+    src/wsgbus.h
     src/wsgbus.cpp
 )
 
@@ -90,4 +94,5 @@ target_link_libraries(
   wsgbus
   ${crypto_STATIC_LIB}
   ${ssl_STATIC_LIB}
+  gflags::gflags
 )
