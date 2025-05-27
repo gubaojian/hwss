@@ -1,16 +1,16 @@
 //
-//  WsGatewayManager.cpp
+//  WsSlotManager.cpp
 //  websocketpp
 //
 //  Created by efurture on 2025/5/24.
 //
 
-#include "WsGatewayManager.hpp"
+#include "WsSlotManager.hpp"
 
 
 namespace wsg {
     namespace bus {
-        void WsGatewayManager::run() {
+        void WsSlotManager::run() {
             clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
             std::shared_ptr<plain_client> client = std::make_shared<plain_client>();
             plainClient = client;
@@ -24,40 +24,40 @@ namespace wsg {
                 // Initialize ASIO
                 client->init_asio();
                
-                for(auto wsIt = wsServerMap.begin(); wsIt != wsServerMap.end(); wsIt++) {
+                for(auto wsIt = wsSlotsMap.begin(); wsIt != wsSlotsMap.end(); wsIt++) {
                     wsConnMap[wsIt->first] = std::make_shared<ws_connection_info>();
-                    connectGateway(wsIt->first);
+                    connectGatewaySlot(wsIt->first);
                 }
                 
-                pingGatewayTimer();
+                pingGatewaySlotTimer();
                 
                 clockTimeUpdateTimer();
                 
                 client->run();
             } catch (websocketpp::exception const & e) {
-                std::cout << "WsGatewayManager connect websocket exception " << e.what()
+                std::cout << "WsSlotManager connect websocket exception " << e.what()
                 << e.code() << std::endl;
             }
             plainClient = nullptr;
             
         }
         
-        void  WsGatewayManager::connectGateway(const std::string connWsgId) {
+        void  WsSlotManager::connectGatewaySlot(const std::string connWsgId) {
             if (connWsgId.empty()) {
-                std::cout << "WsGatewayManager illegal wsgId, is empty " << connWsgId << std::endl;
+                std::cout << "WsSlotManager illegal wsgId, is empty " << connWsgId << std::endl;
                 return;
             }
-            auto findIt = wsServerMap.find(connWsgId);
-            if (findIt == wsServerMap.end()) {
+            auto findIt = wsSlotsMap.find(connWsgId);
+            if (findIt == wsSlotsMap.end()) {
                 return;
             }
-            const WsgGateway& server = findIt->second;
+            const WsgSlot& server = findIt->second;
             std::shared_ptr<plain_client> client = plainClient;
             websocketpp::lib::error_code ec;
             plain_client::connection_ptr conn =  client->get_connection(server.url, ec);
             if (ec) {
-                std::cout << "WsGatewayManager could not get_connection because: " << ec.message() << std::endl;
-                tryConnectGatewayLater(connWsgId);
+                std::cout << "WsSlotManager could not get_connection because: " << ec.message() << std::endl;
+                tryConnectGatewaySlotLater(connWsgId);
                 return;
             }
             conn->set_open_handshake_timeout(60*1000);
@@ -77,16 +77,16 @@ namespace wsg {
                 
             });
             conn->set_ping_handler([connWsgId](websocketpp::connection_hdl hdl, const std::string msg){
-                std::cout << "WsGatewayManager ping handler ws " << connWsgId << std::endl;
+                std::cout << "WsSlotManager ping handler ws " << connWsgId << std::endl;
                 return true; //send pong response
             });
             
             conn->set_pong_timeout_handler([connWsgId](websocketpp::connection_hdl hdl, const std::string msg){
-                std::cout << "WsGatewayManager ws ping timeout " << connWsgId << std::endl;
+                std::cout << "WsSlotManager ws ping timeout " << connWsgId << std::endl;
             });
             
             conn->set_open_handler([this, conn, connWsgId](websocketpp::connection_hdl hdl){
-                std::cout << "WsGatewayManager connect success " << connWsgId << std::endl;
+                std::cout << "WsSlotManager connect success " << connWsgId << std::endl;
                 wsConnMap[connWsgId]->conn = conn;
                 flushMessageQueue(connWsgId);
             });
@@ -102,34 +102,34 @@ namespace wsg {
             
             conn->set_fail_handler([this, connWsgId](websocketpp::connection_hdl hdl) {
                 //connect will be free in inner
-                std::cout << "WsGatewayManager failed ws connect try reconnect " << connWsgId << std::endl;
+                std::cout << "WsSlotManager failed ws connect try reconnect " << connWsgId << std::endl;
                 auto it = wsConnMap.find(connWsgId);
                 if (it != wsConnMap.end()) {
                     if (it->second->conn) {
                         it->second->conn = nullptr;
                     }
                 }
-                tryConnectGatewayLater(connWsgId);
+                tryConnectGatewaySlotLater(connWsgId);
                
             });
             conn->set_close_handler([this, connWsgId](websocketpp::connection_hdl hdl){
                 //connect will be free in inner
-                std::cout << "WsGatewayManager closed ws connect, try reconnect " << connWsgId << std::endl;
+                std::cout << "WsSlotManager closed ws connect, try reconnect " << connWsgId << std::endl;
                 auto it = wsConnMap.find(connWsgId);
                 if (it != wsConnMap.end()) {
                     if (it->second->conn) {
                         it->second->conn = nullptr;
                     }
                 }
-                tryConnectGatewayLater(connWsgId);
+                tryConnectGatewaySlotLater(connWsgId);
                 
             });
             
             client->connect(conn);
         }
     
-    void WsGatewayManager::postMessage(const std::string &msg, const std::string &fromWsgId) {
-        if (wsServerMap.empty()) {
+    void WsSlotManager::postMessage(const std::string &msg, const std::string &fromWsgId) {
+        if (wsSlotsMap.empty()) {
             return;
         }
         std::shared_ptr<std::string> cpMsg = std::make_shared<std::string>(msg);
@@ -139,7 +139,7 @@ namespace wsg {
         });
     }
        
-        void WsGatewayManager::handleMessage(const std::string &msg, const std::string &fromWsgId, const bool needRoute) {
+        void WsSlotManager::handleMessage(const std::string &msg, const std::string &fromWsgId, const bool needRoute) {
             if(msg.empty()
                || msg.at(0) != '{') { //only handle valid json
                 return ;
@@ -175,7 +175,7 @@ namespace wsg {
         }
      
     
-        void WsGatewayManager::flushMessageQueue(const std::string &toWsgId) {
+        void WsSlotManager::flushMessageQueue(const std::string &toWsgId) {
             auto connIt = wsConnMap.find(toWsgId);
             if (connIt == wsConnMap.end()) {
                 return;
@@ -229,7 +229,7 @@ namespace wsg {
                 sendMessage->set_compressed(false); //disable compress
                 websocketpp::lib::error_code send_error = connIt->second->conn->send(sendMessage);
                 if (send_error) {
-                    std::cout << "WsGatewayManager wsgId " << toWsgId << " send error "<< send_error
+                    std::cout << "WsSlotManager wsgId " << toWsgId << " send error "<< send_error
                      << " state "<< connIt->second->conn->get_state() << std::endl;
                     break;
                 } else {
@@ -249,37 +249,37 @@ namespace wsg {
             }
         }
     
-        void WsGatewayManager::pingGatewayTimer() {
+        void WsSlotManager::pingGatewaySlotTimer() {
             std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(plainClient->get_io_service());
             //router核心应用，ping保持连接,防止连接假死。可以多ping，保持连接。最好不超过30秒
             timer->expires_after(std::chrono::seconds(15 + std::rand()%15));
             timer->async_wait([this, timer] (const boost::system::error_code& error_code){
                 if (error_code) {
-                    std::cout << "WsGatewayManager ping_connect_tls error code " << error_code.message() << std::endl;
+                    std::cout << "WsSlotManager ping_connect_tls error code " << error_code.message() << std::endl;
                     return ;
                 }
-                for(auto wsIt = wsServerMap.begin();
-                    wsIt != wsServerMap.end(); wsIt++) {
+                for(auto wsIt = wsSlotsMap.begin();
+                    wsIt != wsSlotsMap.end(); wsIt++) {
                    const auto& wsgId = wsIt->first;
                     auto connIt = wsConnMap.find(wsgId);
                     if (connIt != wsConnMap.end()) {
                         if (connIt->second->conn
                             && connIt->second->conn->get_state() == websocketpp::session::state::value::open) {
                             connIt->second->conn->ping("");
-                            std::cout << "WsGatewayManager ping_connect_plain keep alive "<< wsgId << std::endl;
+                            std::cout << "WsSlotManager ping_connect_plain keep alive "<< wsgId << std::endl;
                         }
                     }
                 }
-                pingGatewayTimer();
+                pingGatewaySlotTimer();
             });
         }
     
-        void WsGatewayManager::clockTimeUpdateTimer() {
+        void WsSlotManager::clockTimeUpdateTimer() {
             std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(plainClient->get_io_service());
             timer->expires_after(std::chrono::milliseconds(1000));
             timer->async_wait([this, timer] (const boost::system::error_code& error_code){
                 if (error_code) {
-                    std::cout << "WsGatewayManager clock time update timer error code " << error_code.message() << std::endl;
+                    std::cout << "WsSlotManager clock time update timer error code " << error_code.message() << std::endl;
                     return;
                 }
                 clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
@@ -287,15 +287,15 @@ namespace wsg {
             });
         }
     
-        void WsGatewayManager::tryConnectGatewayLater(const std::string wsgId) {
+        void WsSlotManager::tryConnectGatewaySlotLater(const std::string wsgId) {
             std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(plainClient->get_io_service());
             timer->expires_after(std::chrono::milliseconds(1000 + std::rand()%2000));
             timer->async_wait([this, timer, wsgId] (const boost::system::error_code& error_code){
                 if (error_code) {
-                    std::cout << wsgId << " WsGatewayManager reconnect error code " << error_code.message() << std::endl;
+                    std::cout << wsgId << " WsSlotManager reconnect error code " << error_code.message() << std::endl;
                     return ;
                 }
-                connectGateway(wsgId);
+                connectGatewaySlot(wsgId);
             });
         }
         

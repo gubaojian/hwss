@@ -8,33 +8,33 @@
 #ifndef WssGatewayManager_hpp
 #define WssGatewayManager_hpp
 #include <stdio.h>
-#include "WsgBusCommon.h"
+#include "WsgSlotCommon.h"
 
 /**
- * 处理wss协议的gateway连接
+ * 处理wss协议的gateway连接Slot
  */
 namespace wsg {
     namespace bus {
-        class WssGatewayManager {
+        class WssSlotManager {
           public:
             void run();
             void postMessage(const std::string &msg,
                              const std::string& fromWsgId);
         public:
-            void setServerMap(std::unordered_map<std::string,WsgGateway> map) {
-                wssServerMap = map;
+            void setSlotsMap(std::unordered_map<std::string,WsgSlot> map) {
+                wssSlotsMap = map;
             }
           private:
             void handleMessage(const std::string& message,
                                const std::string& fromWsgId,
                                const bool needTryRoute);
-            void connectGateway(const std::string connWsgId);
-            void pingGatewayTimer();
+            void connectGatewaySlot(const std::string connWsgId);
+            void pingGatewaySlotTimer();
             void clockTimeUpdateTimer();
-            void tryConnectGatewayLater(const std::string wsgId);
+            void tryConnectGatewaySlotLater(const std::string wsgId);
             void flushMessageQueue(const std::string& wsgId);
           private:
-            std::unordered_map<std::string,WsgGateway> wssServerMap;
+            std::unordered_map<std::string,WsgSlot> wssSlotsMap;
             std::shared_ptr<tls_client> tlsClient;
             std::unordered_map<std::string, std::shared_ptr<wss_connection_info>> wssConnMap;
             simdjson::ondemand::parser jsonParser;

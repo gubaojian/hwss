@@ -1,10 +1,29 @@
 {
-   "routerId" : "routerId_685208380980",
+   "busId" : "busId_685208380980",
    "protocol" : "ws",
-   "hwss" : [
+   "port" : 6001,
+   "keyFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com-key.pem",
+   "certFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem",
+   "passphrase" : "",
+   "queryConnPwd" : "admin1234",
+   "pushers" : [
+      {
+         "pusherAppId" : "181713074824",
+         "pusherAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg"
+      },
+      {
+         "pusherAppId" : "281713074824",
+         "pusherAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw"
+      }
+   ],
+   "connectWsgSlots" : [
        {
-         "hwssId" : "434608808308",
-         "url" : ""
+         "wsgId" : "434608808308",
+         "connectUrl" : "xxxxxx"
+       },
+       {
+         "wsgId" : "434608808308",
+         "connectUrl" : "xxxxxx"
        }
    ]
  }

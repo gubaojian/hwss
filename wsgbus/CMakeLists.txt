@@ -3,6 +3,21 @@ project(wsgbus)
 
 set(CMAKE_CXX_STANDARD 23)
 
+
+
+
+## enable avx2 for uuid_v4
+if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native")
+elseif (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /MT")
+  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /MTd")
+endif ()
+
+
+add_subdirectory(third_party)
+
+
 include_directories(${CMAKE_SOURCE_DIR}/third_party)
 include_directories(${CMAKE_SOURCE_DIR}/third_party/include)
 include_directories(${CMAKE_SOURCE_DIR}/third_party/zlib-1.2.12)
@@ -54,6 +69,10 @@ set(WSGBUS_COMMON_SOURCES
       src/WssGatewayManager.hpp
       src/WssGatewayManager.cpp
       src/WsgBusCommon.h
+      src/config/wsg_bus_config.h
+      src/config/wsg_bus_config_finder.h
+      src/config/wsg_bus_config_parser.h
+      src/config/wsg_bus_config_parser.cc
 )
 
 set(SIMDJSON_SOURCES

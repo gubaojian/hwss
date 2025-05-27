@@ -4,8 +4,8 @@
 //
 //  Created by efurture on 2025/5/24.
 //
-#ifndef WSG_ROUTER_COMMON_H
-#define WSG_ROUTER_COMMON_H
+#ifndef WSG_SLOT_COMMON_H
+#define WSG_SLOT_COMMON_H
 
 #include <string>
 #include <iostream>
@@ -41,7 +41,7 @@ typedef websocketpp::client<websocketpp::config::asio_client> plain_client;
 typedef websocketpp::client<websocketpp::config::asio_tls_client> tls_client;
 typedef websocketpp::config::asio_client::message_type::ptr message_ptr;
 
-struct WsgGateway {
+struct WsgSlot {
     std::string wsgId;
     std::string url;
 };
