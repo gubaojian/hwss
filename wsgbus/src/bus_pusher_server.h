@@ -568,9 +568,9 @@ void runWssApp() {
         }
     }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
-            std::cout << "Server Start Success On port " << globalConfig->getPort() << std::endl;
+            std::cout << "WsgBus Bus Pusher Server Start Success On port " << globalConfig->getPort() << std::endl;
         } else {
-            std::cout << "Server Start Failed On port " << globalConfig->getPort() << std::endl;
+            std::cout << "WsgBus Pusher Server Start Failed On port " << globalConfig->getPort() << std::endl;
         }
     }).run();
 }
@@ -625,9 +625,9 @@ void runWsApp() {
         }
     }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
-            std::cout << "Server Start Success On port " << globalConfig->getPort() << std::endl;
+            std::cout << "WsgBus Bus Pusher Server Start Success On port " << globalConfig->getPort() << std::endl;
         } else {
-            std::cout << "Server Start Failed On port " << globalConfig->getPort() << std::endl;
+            std::cout << "WsgBus Bus Pusher Server Start Failed On port " << globalConfig->getPort() << std::endl;
         }
     }).run();
 }
