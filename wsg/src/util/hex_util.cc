@@ -44,27 +44,5 @@ namespace wsg {
            return result;
         }
     
-        /**
-        std::map<std::string, std::string> Util::parseQuery(std::string& query) {
-            std::map<std::string,std::string> params;
-            size_t  pos = 0;
-            do {
-                size_t end = query.find('&', pos);
-                std::string kv;
-                if (end >= 0) {
-                    kv = query.substr(pos, end - pos);
-                    pos = end + 1;
-                } else {
-                    kv = query.substr(pos, query.length() - pos);
-                    pos = end;
-                }
-                size_t kpos = kv.find('=');
-                if (kpos > 0) {
-                    params[kv.substr(0, kpos)] = kv.substr(kpos+1, kv.length() - kpos - 1);
-                }
-            } while (pos > 0);
-            return params;
-        } */
-    
     }
 }
