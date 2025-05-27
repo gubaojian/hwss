@@ -261,7 +261,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
                 }
             }
             admins.emplace_back(admin);
-            configFinder->appIdServersMap[adminAppId] = admin;
+            configFinder->appIdAdminsMap[adminAppId] = admin;
         }
     }
 

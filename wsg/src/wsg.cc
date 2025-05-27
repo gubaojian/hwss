@@ -248,8 +248,8 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             failedUpgrade(res, "400 Bad Request missing adminAppId or adminAppToken for server role");
             return;
         }
-        auto it = configFinder->appIdServersMap.find(adminAppId);
-        if (it == configFinder->appIdServersMap.end()) {
+        auto it = configFinder->appIdAdminsMap.find(adminAppId);
+        if (it == configFinder->appIdAdminsMap.end()) {
             failedUpgrade(res, "400 Bad Request not exist adminAppId for admin role");
             return;
         }
