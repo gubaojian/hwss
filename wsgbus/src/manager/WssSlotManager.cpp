@@ -10,6 +10,9 @@
 namespace wsg {
     namespace bus {
         void WssSlotManager::run() {
+            if (wssSlotsMap.empty()) {
+                return;
+            }
             clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
             std::shared_ptr<tls_client> client = std::make_shared<tls_client>();
             websocketpp::lib::shared_ptr<boost::asio::ssl::context> ctx;

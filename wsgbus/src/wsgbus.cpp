@@ -1,21 +1,11 @@
 #include "wsgbus.h"
+#include "bus_pusher_server.h"
 
 
-
-
-
-struct ServerFinder {
-    //ws协议wsg gateway服务器id映射
-    std::unordered_map<std::string,WsgSlot> wsSlotsMap;
-    //wss协议wsg gateway服务器id映射
-    std::unordered_map<std::string,WsgSlot> wssSlotsMap;
-};
-
-using namespace wsg::bus;
-
-std::shared_ptr<ServerFinder> serviceFinder;
-std::shared_ptr<WsSlotManager> wsGatewayManager;
-std::shared_ptr<WssSlotManager> wssGatewayManager;
+std::shared_ptr<wsg::bus::config::Config> globalConfig;
+std::shared_ptr<wsg::bus::config::ConfigFinder> configFinder;
+std::shared_ptr<wsg::bus::WsSlotManager> wsGatewayManager;
+std::shared_ptr<wsg::bus::WssSlotManager> wssGatewayManager;
 
 
 void routeMessageToWsGatewayManager(const std::string &msg,
@@ -41,71 +31,86 @@ int main(int argc, const char * argv[]) {
         FLAGS_config_file = "/Users/efurture/hwssgit/wsgbus/wsgbus_config.json";
     }
 
-    serviceFinder = std::make_shared<ServerFinder>();
-    wsGatewayManager = std::make_shared<WsSlotManager>();
-    wssGatewayManager = std::make_shared<WssSlotManager>();
-    
-    {
-        
-        WsgSlot wsServer2;
-        wsServer2.url = "ws://127.0.0.1:9001/wsg?role=router&routerAppId=162374203942&routerAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg";
-        wsServer2.wsgId = "ws_685208380980";
-        std::string wsWsgId2 = "ws_685208380980";
-        serviceFinder->wsSlotsMap[wsWsgId2] = wsServer2;
-    }
- 
-    {
-        
-        WsgSlot wsServer2;
-        wsServer2.url = "ws://127.0.0.1:9002/wsg?role=router&routerAppId=162374203942&routerAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg";
-        wsServer2.wsgId = "ws_685208380981";
-        std::string wsWsgId2 = "ws_685208380981";
-        serviceFinder->wsSlotsMap[wsWsgId2] = wsServer2;
-    }
-    
-    {
-        
-        WsgSlot wsServer;
-        wsServer.url = "wss://127.0.0.1:8001/wsg?role=router&routerAppId=162374203942&routerAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg";
-        wsServer.wsgId = "wss_685208380980";
-        std::string wsWsgId = "wss_685208380980";
-        serviceFinder->wssSlotsMap[wsWsgId] = wsServer;
-    }
-    
-    {
-        WsgSlot wsServer;
-        wsServer.url = "wss://127.0.0.1:8002/wsg?role=router&routerAppId=162374203942&routerAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg";
-        wsServer.wsgId = "wss_685208380981";
-        std::string wsWsgId = "wss_685208380981";
-        serviceFinder->wssSlotsMap[wsWsgId] = wsServer;
-    }
-    
-    wsGatewayManager->setSlotsMap(serviceFinder->wsSlotsMap);
-    wssGatewayManager->setSlotsMap(serviceFinder->wssSlotsMap);
-    
-    
-    if(serviceFinder->wsSlotsMap.empty() && serviceFinder->wssSlotsMap.empty()) {
-        std::cout << "non config hwss servers for router " << std::endl;
+    std::cout << "default config file: " << FLAGS_config_file << std::endl;
+    auto configFileName = FLAGS_config_file;
+    auto configFileJson = wsg::bus::util::FileUtil::readFile(configFileName);
+    if (configFileJson->empty()) {
+        std::cout << "file: " + configFileName << " not exist " << std::endl;
         return 0;
     }
-    if (!serviceFinder->wsSlotsMap.empty() && !serviceFinder->wssSlotsMap.empty()) {
-        std::thread wssThread([] {
-            wssGatewayManager->run();
-        });
+
+    configFinder = std::make_shared<wsg::bus::config::ConfigFinder>();
+    globalConfig = std::make_shared<wsg::bus::config::Config>();
+
+    wsGatewayManager = std::make_shared<wsg::bus::WsSlotManager>();
+    wssGatewayManager = std::make_shared<wsg::bus::WssSlotManager>();
+
+
+    try {
+        nlohmann::json configJson = nlohmann::json::parse(*configFileJson, nullptr, true);
+        if (!wsgBusParseConfig(configJson, globalConfig, configFinder)) {
+            std::cout << "parse " + configFileName + " failed" << std::endl;
+            return 0;
+        }
+        auto config = globalConfig.get();
+        std::cout << globalConfig->getBusId() << " use protocol " << globalConfig->getProtocol() << " at port " << globalConfig->getPort() << std::endl;
+        
+        std::cout << "you can query pusher connect info by url" << std::endl;
+        if (globalConfig->getProtocol() == "wss") {
+            std::cout << "https://127.0.0.1:" << globalConfig->getPort()
+            <<"/queryConn.htm" << std::endl;
+        } else {
+            std::cout << "http://127.0.0.1:" << globalConfig->getPort()
+            <<"/queryConn.htm" << std::endl;
+        }
+        
+    } catch(nlohmann::json::type_error e) {
+        std::cout << e.what() << std::endl;
+        return 0;
+    } catch(nlohmann::json::parse_error e) {
+        std::cout << e.what() << std::endl;
+        return 0;
+    }
+
+    
+  
+    //ws协议wsg gateway服务器id映射
+    std::unordered_map<std::string,WsgSlot> wsSlotsMap;
+    //wss协议wsg gateway服务器id映射
+    std::unordered_map<std::string,WsgSlot> wssSlotsMap;
+
+    auto& wsgIdSlotsMap = configFinder->wsgIdSlotsMap;
+    auto wsgIdSlotIt = wsgIdSlotsMap.begin();
+    for(auto wsgIdSlotIt = wsgIdSlotsMap.begin(); wsgIdSlotIt != wsgIdSlotsMap.end(); wsgIdSlotIt++) {
+         WsgSlot slot;
+         slot.url = wsgIdSlotIt->second.getConnectUrl();
+         slot.wsgId = wsgIdSlotIt->second.getWsgId();
+        if (wsgIdSlotIt->second.getConnectUrl().starts_with("wss")) {
+            wssSlotsMap[wsgIdSlotIt->first] = slot;
+        } else {
+            wsSlotsMap[wsgIdSlotIt->first] = slot;
+        }
+    }    
+    wsGatewayManager->setSlotsMap(wsSlotsMap);
+    wssGatewayManager->setSlotsMap(wssSlotsMap);
+
+    std::thread wsThread([] {
         wsGatewayManager->run();
-        wssThread.join();
-        return 0;
-    }
-    
-    if (!serviceFinder->wsSlotsMap.empty()) {
-        wsGatewayManager->run();
-        return 0;
-    }
-    
-    if (!serviceFinder->wssSlotsMap.empty()) {
+    });
+
+    std::thread wssThread([] {
         wssGatewayManager->run();
-        return 0;
+    });
+
+    //start push bus handle server
+    if (globalConfig->getProtocol() == "wss") {
+        wsg::bus::pusher::server::runWssApp();
+    } else {
+        wsg::bus::pusher::server::runWsApp();
     }
+    
+    wsThread.join();
+    wssThread.join();
     
     gflags::ShutDownCommandLineFlags();
 

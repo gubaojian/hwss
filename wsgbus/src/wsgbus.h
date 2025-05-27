@@ -7,14 +7,29 @@
 #include <chrono>
 #include <map>
 #include <set>
+#include <queue>
+#include <deque>
+#include <memory>
+#include <random>
+#include <cmath>
+#include <ctime>
+#include <iomanip>
+#include <sstream>
 #include <cstdlib>
+#include <thread>
 #include <unistd.h>
 #include "gflags/gflags.h"
+#include "json.hpp"
+#include "App.h"
 #include "manager/WsgSlotCommon.h"
 #include "manager/WsSlotManager.hpp"
 #include "manager/WssSlotManager.hpp"
-
-
+#include "config/wsg_bus_config.h"
+#include "config/wsg_bus_config_finder.h"
+#include "config/wsg_bus_config_parser.h"
+#include "util/file_util.h"
+#include "util/uuid_util.h"
+#include "util/query_parse.h"
 
 DEFINE_string(config_file, "wsgbus_config.json",
                  "specify config filename for wsgbus, usage: wsgbus -config_file=wsgbus_config.json ");
@@ -26,6 +41,17 @@ DEFINE_string(config_file, "wsgbus_config.json",
 /**
  * 采用传入config配置文件。
  */
-#define useDebugConfig false
+#define useDebugConfig true
+
+
+const uint8_t Role_Pusher = 3;
+
+
+inline std::string role_to_string(uint8_t role) {
+    if (role == Role_Pusher) {
+        return "pusher";
+    }
+    return "unknown";
+}
 
 #endif /* wsg_bus.h */

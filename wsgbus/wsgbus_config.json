@@ -18,12 +18,20 @@
    ],
    "connectWsgSlots" : [
        {
-         "wsgId" : "434608808308",
-         "connectUrl" : "xxxxxx"
+         "wsgId" : "ws_685208380980",
+         "connectUrl" : "ws://127.0.0.1:9001/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
        },
        {
-         "wsgId" : "434608808308",
-         "connectUrl" : "xxxxxx"
+         "wsgId" : "ws_685208380981",
+         "connectUrl" : "ws://127.0.0.1:9002/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
+       },
+       {
+         "wsgId" : "wss_685208380980",
+         "connectUrl" : "wss://127.0.0.1:8001/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
+       },
+        {
+         "wsgId" : "wss_685208380981",
+         "connectUrl" : "wss://127.0.0.1:8002/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
        }
    ]
  }

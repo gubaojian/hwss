@@ -11,6 +11,9 @@
 namespace wsg {
     namespace bus {
         void WsSlotManager::run() {
+            if (wsSlotsMap.empty()) {
+                return;
+            }
             clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
             std::shared_ptr<plain_client> client = std::make_shared<plain_client>();
             plainClient = client;
