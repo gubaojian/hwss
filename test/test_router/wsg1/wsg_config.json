@@ -17,18 +17,18 @@
          "appToken" : "yWz2NzVdMQdavlAcYle5849Pl4DNcrc4"
        }
    ],
-   "servers" : [
-      {
-         "serverAppId" : "081713074824",
-         "serverAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
-         "handleClientAppIds" : ["434608808308", "434608808301"]
-      },
-      {
-         "serverAppId" : "0817130744",
-         "serverAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
-         "handleClientAppIds" : ["434608808308", "434608808301"]
-      }
-   ],
+   "admins" : [
+        {
+           "adminAppId" : "081713074824",
+           "adminAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
+           "handleClientAppIds" : ["434608808308", "434608808301"]
+        },
+        {
+           "adminAppId" : "0817130744",
+           "adminAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
+           "handleClientAppIds" : ["434608808308", "434608808301"]
+        }
+    ],
    "pushers" : [
       {
          "pusherAppId" : "181713074824",
@@ -39,10 +39,10 @@
          "pusherAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw"
       }
    ],
-   "routers" : [
-      {
-         "routerAppId" : "162374203942",
-         "routerAppToken" : "ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
-      }
+   "busSlots" : [
+        {
+           "slotAppId" : "162374203942",
+           "slotAppToken" : "ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
+        }
    ]
  }

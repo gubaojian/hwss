@@ -214,35 +214,35 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
     
     //parse servers
     {
-        auto serversJson = configJson["servers"];
-        if (serversJson.is_null()) {
-            std::cout << "please config servers array element" << std::endl;
+        auto adminsJson = configJson["admins"];
+        if (adminsJson.is_null()) {
+            std::cout << "please config admins array element" << std::endl;
             return false;
         }
-        if (!serversJson.is_array()) {
+        if (!adminsJson.is_array()) {
             std::cout << "servers should be array element" << std::endl;
             return false;
         }
-        auto& servers = config->getMutableServers();
-        servers.clear();
-        for(int i=0; i<serversJson.size(); i++) {
-            auto& serverJson = serversJson[i];
-            auto serverAppId = wsg_parse_json_get_string_or_number(serverJson, "serverAppId");
-            auto serverAppToken = wsg_parse_json_get_string_or_number(serverJson, "serverAppToken");
-            if (serverAppId.empty() || serverAppToken.empty()) {
+        auto& admins = config->getMutableAdmins();
+        admins.clear();
+        for(int i=0; i<adminsJson.size(); i++) {
+            auto& adminJson = adminsJson[i];
+            auto adminAppId = wsg_parse_json_get_string_or_number(adminJson, "adminAppId");
+            auto adminAppToken = wsg_parse_json_get_string_or_number(adminJson, "adminAppToken");
+            if (adminAppId.empty() || adminAppToken.empty()) {
                 return false;
             }
             
             
+        
+            wsg::config::Admin admin;
+            admin.setAdminAppId(adminAppId);
+            admin.setAdminAppToken(adminAppToken);
             
-            wsg::config::Server server;
-            server.setServerAppId(serverAppId);
-            server.setServerAppToken(serverAppToken);
             
             
-            
-            auto& servingClientAppIds = server.getMutableHandleClientAppIds();
-            auto& servingClientAppIdsJson = serverJson["handleClientAppIds"];
+            auto& servingClientAppIds = admin.getMutableHandleClientAppIds();
+            auto& servingClientAppIdsJson = adminJson["handleClientAppIds"];
             if (!servingClientAppIdsJson.is_null()) {
                 if (!servingClientAppIdsJson.is_array()) {
                     std::cout <<"handleClientAppIds should be array type" << std::endl;
@@ -260,8 +260,8 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
                     }
                 }
             }
-            servers.emplace_back(server);
-            configFinder->appIdServersMap[serverAppId] = server;
+            admins.emplace_back(admin);
+            configFinder->appIdServersMap[adminAppId] = admin;
         }
     }
 
@@ -296,32 +296,32 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
     
     //parse routers
     {
-        auto routersJson = configJson["routers"];
-        if (routersJson.is_null()) {
+        auto busSlotsJson = configJson["busSlots"];
+        if (busSlotsJson.is_null()) {
             std::cout << "waring router not config for wsg, message will not be router to other wsg via router" << std::endl;
             return true;
         }
-        if (!routersJson.is_array()) {
+        if (!busSlotsJson.is_array()) {
             std::cout << "routers should be array element" << std::endl;
             return false;
         }
-        auto& routers = config->getMutableRouters();
-        routers.clear();
-        for(int i=0; i<routersJson.size(); i++) {
-            auto& routerJson = routersJson[i];
-            auto routerAppId = wsg_parse_json_get_string_or_number(routerJson, "routerAppId");
-            auto routerAppToken = wsg_parse_json_get_string_or_number(routerJson, "routerAppToken");
-            if (routerAppId.empty() || routerAppToken.empty()) {
+        auto& busSlots = config->getMutableBusSlots();
+        busSlots.clear();
+        for(int i=0; i<busSlotsJson.size(); i++) {
+            auto& slotJson = busSlotsJson[i];
+            auto slotAppId = wsg_parse_json_get_string_or_number(slotJson, "slotAppId");
+            auto slotAppToken = wsg_parse_json_get_string_or_number(slotJson, "slotAppToken");
+            if (slotAppId.empty() || slotAppToken.empty()) {
                 return false;
             }
             
         
-            wsg::config::Router router;
-            router.setRouterAppId(routerAppId);
-            router.setRouterAppToken(routerAppToken);
+            wsg::config::BusSlot buslot;
+            buslot.setSlotAppId(slotAppId);
+            buslot.setSlotAppToken(slotAppToken);
             
-            routers.emplace_back(router);
-            configFinder->appIdRoutersMap[routerAppId] = router;
+            busSlots.emplace_back(buslot);
+            configFinder->appIdBusSlotsMap[slotAppId] = buslot;
         }
     }
     

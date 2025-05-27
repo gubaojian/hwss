@@ -32,9 +32,9 @@ inline std::string role_to_string(uint8_t role) {
     if (role == wsg::Role_Client) {
         return "client";
     } else if (role == wsg::Role_Admin) {
-        return "server";
-    } else if (role == wsg::Role_Router) {
-        return "router";
+        return "admin";
+    } else if (role == wsg::Role_BusSlot) {
+        return "busslot";
     } else if (role == wsg::Role_Pusher) {
         return "pusher";
     }
@@ -242,23 +242,23 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             context
         );
     } else if (role == "admin" || role == "server") {
-        auto serverAppId = to_string(req->getQuery("serverAppId"));
-        auto serverAppToken = to_string(req->getQuery("serverAppToken"));
-        if (serverAppId.empty() || serverAppToken.empty()) {
-            failedUpgrade(res, "400 Bad Request missing serverAppId or serverAppToken for server role");
+        auto adminAppId = to_string(req->getQuery("adminAppId"));
+        auto adminAppToken = to_string(req->getQuery("adminAppToken"));
+        if (adminAppId.empty() || adminAppToken.empty()) {
+            failedUpgrade(res, "400 Bad Request missing adminAppId or adminAppToken for server role");
             return;
         }
-        auto it = configFinder->appIdServersMap.find(serverAppId);
+        auto it = configFinder->appIdServersMap.find(adminAppId);
         if (it == configFinder->appIdServersMap.end()) {
-            failedUpgrade(res, "400 Bad Request not exist serverAppId for server role");
+            failedUpgrade(res, "400 Bad Request not exist adminAppId for admin role");
             return;
         }
         bool authSuccess = false;
-        if (it->second.getServerAppId() == serverAppId && it->second.getServerAppToken() == serverAppToken) {
+        if (it->second.getAdminAppId() == adminAppId && it->second.getAdminAppToken() == adminAppToken) {
             authSuccess = true;
         }
         if (!authSuccess) {
-            failedUpgrade(res, "400 Bad Request serverAppId or serverAppToken check failed for server role");
+            failedUpgrade(res, "400 Bad Request adminAppId or adminAppToken check failed for server role");
             return;
         }
         
@@ -267,39 +267,40 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
         res->template upgrade<WsgSocketData>({
             .role = wsg::Role_Admin,
             .proto_version = 0,
-            .appId = serverAppId,
+            .appId = adminAppId,
             .connId = connId,
         },  req->getHeader("sec-websocket-key"),
             req->getHeader("sec-websocket-protocol"),
             req->getHeader("sec-websocket-extensions"),
             context
         );
-    } else if (role == "router") {
-        auto routerAppId = to_string(req->getQuery("routerAppId"));
-        auto routerAppToken = to_string(req->getQuery("routerAppToken"));
-        if (routerAppId.empty() || routerAppToken.empty()) {
-            failedUpgrade(res, "400 Bad Request missing routerAppId or routerAppToken for server role");
+    } else if (role == "slot") {
+        auto slotAppId = to_string(req->getQuery("slotAppId"));
+        auto slotAppToken = to_string(req->getQuery("slotAppToken"));
+        if (slotAppId.empty() || slotAppToken.empty()) {
+            failedUpgrade(res, "400 Bad Request missing slotAppId or slotAppToken for server role");
             return;
         }
-        auto it = configFinder->appIdRoutersMap.find(routerAppId);
-        if (it == configFinder->appIdRoutersMap.end()) {
-            failedUpgrade(res, "400 Bad Request not exist routerAppId for role router");
+        auto it = configFinder->appIdBusSlotsMap.find(slotAppId);
+        if (it == configFinder->appIdBusSlotsMap.end()) {
+            failedUpgrade(res, "400 Bad Request not exist slotAppId for role slot");
             return;
         }
         bool authSuccess = false;
-        if (it->second.getRouterAppId() == routerAppId && it->second.getRouterAppToken() == routerAppToken) {
+        if (it->second.getSlotAppId() == slotAppId
+            && it->second.getSlotAppToken() == slotAppToken) {
             authSuccess = true;
         }
         if (!authSuccess) {
-            failedUpgrade(res, "400 Bad Request routerAppId or routerAppToken check failed for router role");
+            failedUpgrade(res, "400 Bad Request slotAppId or slotAppToken check failed for slot role");
             return;
         }
         
         auto connId = wsg::util::UUIDUtil::genUUID();
         res->template upgrade<WsgSocketData>({
-            .role = wsg::Role_Router,
+            .role = wsg::Role_BusSlot,
             .proto_version = 0,
-            .appId = routerAppId,
+            .appId = slotAppId,
             .connId = connId,
         },  req->getHeader("sec-websocket-key"),
             req->getHeader("sec-websocket-protocol"),
@@ -310,7 +311,7 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
         auto pusherAppId = to_string(req->getQuery("pusherAppId"));
         auto pusherAppToken = to_string(req->getQuery("pusherAppToken"));
         if (pusherAppId.empty() || pusherAppToken.empty()) {
-            failedUpgrade(res, "400 Bad Request missing routerAppId or routerAppToken for server role");
+            failedUpgrade(res, "400 Bad Request missing pusherAppId or pusherAppToken for server role");
             return;
         }
         auto it = configFinder->appIdPushersMap.find(pusherAppId);
@@ -375,12 +376,12 @@ template <bool SSL, typename UserData> void handleOpen(uWS::WebSocket<SSL, true,
                 handleServerConns->emplace_back(connId);
             }
         }
-    } else if (perSocketData->role == wsg::Role_Router) {
+    } else if (perSocketData->role == wsg::Role_BusSlot) {
         if (wsgDebug) {
-            std::cout << "router connect open " << connId << std::endl; 
+            std::cout << "bus slot connect open " << connId << std::endl;
         }
-        serviceFinder->routerConnIdWsMap[connId] = ws;
-        serviceFinder->routerConnIds->emplace_back(connId);
+        serviceFinder->slotConnIdWsMap[connId] = ws;
+        serviceFinder->slotConnIds->emplace_back(connId);
     } else if (perSocketData->role == wsg::Role_Pusher) {
         if (wsgDebug) {
             std::cout << "pusher connect open " << connId << std::endl; 
@@ -592,33 +593,33 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
 }
 
 
-template <bool SSL, typename UserData> void forwardMessageToRouter(const std::string_view& message,
+template <bool SSL, typename UserData> void forwardMessageToBus(const std::string_view& message,
                                                                    const std::string_view& msgConnId,
                                                                    const uWS::OpCode& opCode) {
-    if (serviceFinder->routerConnIdWsMap.empty()
-        || serviceFinder->routerConnIds->empty()) {
-         std::cout << "router find none router, may be add a buffer will be better。" << std::endl;   
+    if (serviceFinder->slotConnIdWsMap.empty()
+        || serviceFinder->slotConnIds->empty()) {
+         std::cout << "router find none slot, may be add a buffer will be better。" << std::endl;
         return;
     }
     //同一个connId发送到同一个router，避免同一个connId随机发送到多个router，网络时间不一定导致的消息无序性。
     // 保证的消息有序性，保证消息的有序性
     std::hash<std::string_view> hasher;
-    size_t index = (hasher(msgConnId)%serviceFinder->routerConnIds->size());
-    const std::string& routerConnId = serviceFinder->routerConnIds->at(index);
-    auto it = serviceFinder->routerConnIdWsMap.find(routerConnId);
-    if (it == serviceFinder->routerConnIdWsMap.end()) {
+    size_t index = (hasher(msgConnId)%serviceFinder->slotConnIds->size());
+    const std::string& slotConnId = serviceFinder->slotConnIds->at(index);
+    auto it = serviceFinder->slotConnIdWsMap.find(slotConnId);
+    if (it == serviceFinder->slotConnIdWsMap.end()) {
         return;
     }
-    uWS::WebSocket<SSL, true, UserData>* routerWS = ( uWS::WebSocket<SSL, true, UserData> *)it->second;
-    WsgSocketData*  routerPerSocketData = routerWS->getUserData();
-    auto messageQueue = queueMessage(routerPerSocketData, message, uWS::OpCode::BINARY);
+    uWS::WebSocket<SSL, true, UserData>* slotWS = ( uWS::WebSocket<SSL, true, UserData> *)it->second;
+    WsgSocketData*  slotPerSocketData = slotWS->getUserData();
+    auto messageQueue = queueMessage(slotPerSocketData, message, uWS::OpCode::BINARY);
     if(messageQueue->size() == 1) {
         const WsgMessage&  frontMessage = messageQueue->front();
         //二进制和文本都行，用二进制兼容文本，提升效率
-        auto status = routerWS->send(frontMessage.msg, frontMessage.opCode); 
+        auto status = slotWS->send(frontMessage.msg, frontMessage.opCode); 
         if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
             messageQueue->pop();
-            routerPerSocketData->outMessageCount++;
+            slotPerSocketData->outMessageCount++;
         }
     }
 }
@@ -673,7 +674,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
     if (perSocketData->role == wsg::Role_Client) {
         forwardMessageToServer(ws, message, opCode);
     } else if (perSocketData->role == wsg::Role_Admin
-               || perSocketData->role == wsg::Role_Router
+               || perSocketData->role == wsg::Role_BusSlot
                || perSocketData->role == wsg::Role_Pusher) {
         //数据是 JSON，但放到二进制字段中，减少编解码验证效率
         if(opCode == uWS::OpCode::TEXT
@@ -704,7 +705,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 if (globalConfig->getWsgId() != wsgIdStr) {
                     //need router message
                     std::string_view msgConnId(yyjson_get_str(connId), yyjson_get_len(connId));
-                    forwardMessageToRouter<SSL, UserData>(message, msgConnId, opCode);
+                    forwardMessageToBus<SSL, UserData>(message, msgConnId, opCode);
                     yyjson_doc_free(doc);
                     return;
                 }
@@ -856,11 +857,11 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
             }
         }
         configFinder->connIdServersMap.erase(connId);
-    } else if (perSocketData->role == wsg::Role_Router) {
-        serviceFinder->routerConnIdWsMap.erase(connId);
-        auto eraseIt = std::find(serviceFinder->routerConnIds->begin(), serviceFinder->routerConnIds->end(), connId);
-        if (eraseIt != serviceFinder->routerConnIds->end()) {
-            serviceFinder->routerConnIds->erase(eraseIt);
+    } else if (perSocketData->role == wsg::Role_BusSlot) {
+        serviceFinder->slotConnIdWsMap.erase(connId);
+        auto eraseIt = std::find(serviceFinder->slotConnIds->begin(), serviceFinder->slotConnIds->end(), connId);
+        if (eraseIt != serviceFinder->slotConnIds->end()) {
+            serviceFinder->slotConnIds->erase(eraseIt);
         }
     } else if (perSocketData->role == wsg::Role_Pusher) {
         serviceFinder->pusherConnIdWsMap.erase(connId);
@@ -930,14 +931,14 @@ template <bool SSL, typename UserData> void handleRestfulSendMsg(uWS::HttpRespon
                     return;
                 }
                 std::string wsgIdStr = std::string(yyjson_get_str(wsgId), yyjson_get_len(wsgId));
-                if (role != "router") { //混合发送模式，支持路由？router和pusher一样，只接收消息。这个路由功能。可以禁用掉
+                if (role != "slot") { //混合发送模式，支持路由？router和pusher一样，只接收消息。这个路由功能。可以禁用掉
                     if (globalConfig->getWsgId() != wsgIdStr) {
                         //need router message
                         std::string_view msgConnId(yyjson_get_str(connId), yyjson_get_len(connId));
-                        forwardMessageToRouter<SSL, UserData>(json, msgConnId, uWS::OpCode::BINARY);
+                        forwardMessageToBus<SSL, UserData>(json, msgConnId, uWS::OpCode::BINARY);
                         yyjson_doc_free(doc);
                         res->writeHeader("Connection", "keep-alive");
-                        res->end("{\"success\":true,\"code\":0,\"msg\":\"router msg to other routers\"}");
+                        res->end("{\"success\":true,\"code\":0,\"msg\":\"router msg to wsgbus\"}");
                         return;
                     }
                 }
@@ -1027,7 +1028,7 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
         auto clientIt = serviceFinder->clientConnIdWsMap.find(connId);
         auto serverIt = serviceFinder->serverConnIdWsMap.find(connId);
         auto pusherIt = serviceFinder->pusherConnIdWsMap.find(connId);
-        auto routerIt = serviceFinder->routerConnIdWsMap.find(connId);
+        auto slotIt = serviceFinder->slotConnIdWsMap.find(connId);
         
         if (clientIt != serviceFinder->clientConnIdWsMap.end()) {
             wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)clientIt->second;
@@ -1041,8 +1042,8 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
             wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)pusherIt->second;
         }
         
-        if (routerIt != serviceFinder->routerConnIdWsMap.end()) {
-            wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)routerIt->second;
+        if (slotIt != serviceFinder->slotConnIdWsMap.end()) {
+            wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)slotIt->second;
         }
     }
  
@@ -1129,7 +1130,7 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
         os << "clients连接数量: " << serviceFinder->clientConnIdWsMap.size() << " <br/>" << std::endl;
         os << "server连接数量: " << serviceFinder->serverConnIdWsMap.size() << " <br/>" << std::endl;
         os << "pusher连接数量: " << serviceFinder->pusherConnIdWsMap.size() << " <br/>" << std::endl;
-        os << "router连接数量: " << serviceFinder->routerConnIdWsMap.size() << " <br/>" << std::endl;
+        os << "busslot连接数量: " << serviceFinder->slotConnIdWsMap.size() << " <br/>" << std::endl;
     }
     
     os << "</div>" << std::endl;
@@ -1159,24 +1160,24 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
 }
 
 /**
- * @brief  router 会有时会自动断开，增加ping机制进行保活。 建议小于30秒
- * @tparam SSL 
+ * @brief  bus slot 会有时会自动断开，增加ping机制进行保活。 建议小于30秒
+ * @tparam SSL
  * @tparam UserData 
  */
-template <bool SSL, typename UserData> void startPingForRouterTimer() {
+template <bool SSL, typename UserData> void startPingForBusSlotTimer() {
     struct us_loop_t *loop = (struct us_loop_t *) uWS::Loop::get();
     struct us_timer_t *delayTimer = us_create_timer(loop, 0, 0);
     us_timer_set(delayTimer, [](struct us_timer_t *t) {
         if (wsgDebug) {
-            if (!serviceFinder->routerConnIdWsMap.empty()) {
-                std::cout << "ping keep alive for routers " << serviceFinder->routerConnIdWsMap.size() << std::endl;
+            if (!serviceFinder->slotConnIdWsMap.empty()) {
+                std::cout << "ping keep alive for bus slots " << serviceFinder->slotConnIdWsMap.size() << std::endl;
             }
         }
-        for (auto it = serviceFinder->routerConnIdWsMap.begin(); it != serviceFinder->routerConnIdWsMap.end(); it++) {
-            uWS::WebSocket<SSL, true, UserData> *routerWs = (uWS::WebSocket<SSL, true, UserData> *)it->second;
-            routerWs->send("",  uWS::OpCode::PING);
+        for (auto it = serviceFinder->slotConnIdWsMap.begin(); it != serviceFinder->slotConnIdWsMap.end(); it++) {
+            uWS::WebSocket<SSL, true, UserData>* slotWs = (uWS::WebSocket<SSL, true, UserData> *)it->second;
+            slotWs->send("",  uWS::OpCode::PING);
         }
-        startPingForRouterTimer<SSL, WsgSocketData>();
+        startPingForBusSlotTimer<SSL, WsgSocketData>();
         us_timer_close(t);
     },
     (15 + std::rand()%15)*1000, 0);  //保活30s一次。          
@@ -1223,7 +1224,7 @@ template <bool SSL, typename UserData> void startCleanBadClientConnTimer() {
 
 // wss协议，ssl连接
 void runWssApp() {
-    startPingForRouterTimer<true, WsgSocketData>();
+    startPingForBusSlotTimer<true, WsgSocketData>();
     startUpdateClockTimeTimer<true, WsgSocketData>();
     startCleanBadClientConnTimer<true,WsgSocketData>();
     auto app = uWS::SSLApp({
@@ -1268,16 +1269,16 @@ void runWssApp() {
         }
     }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
-            std::cout << "Server Start Success On port " << globalConfig->getPort() << std::endl;
+            std::cout << "wsg Server Start Success On port " << globalConfig->getPort() << std::endl;
         } else {
-            std::cout << "Server Start Failed On port " << globalConfig->getPort() << std::endl;
+            std::cout << "wsg Server Start Failed On port " << globalConfig->getPort() << std::endl;
         }
     }).run();
 }
 
 //ws协议，非ssl连接
 void runWsApp() {
-    startPingForRouterTimer<false, WsgSocketData>();
+    startPingForBusSlotTimer<false, WsgSocketData>();
     startUpdateClockTimeTimer<false, WsgSocketData>();
     startCleanBadClientConnTimer<false,WsgSocketData>();
     auto app = uWS::App({
@@ -1324,9 +1325,9 @@ void runWsApp() {
         }
     }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
-            std::cout << "Server Start Success On port " << globalConfig->getPort() << std::endl;
+            std::cout << "wsg Server Start Success On port " << globalConfig->getPort() << std::endl;
         } else {
-            std::cout << "Server Start Failed On port " << globalConfig->getPort() << std::endl;
+            std::cout << "wsg Server Start Failed On port " << globalConfig->getPort() << std::endl;
         }
     }).run();
 }
@@ -1351,7 +1352,7 @@ int main(int argc, const char * argv[]) {
     }
     configFinder = std::make_shared<wsg::config::ConfigFinder>();
     serviceFinder =std::make_shared<wsg::ServiceFinder>();
-    serviceFinder->routerConnIds = std::make_shared<std::vector<std::string>>();
+    serviceFinder->slotConnIds = std::make_shared<std::vector<std::string>>();
     globalConfig = std::make_shared<wsg::config::Config>();
     
     try {

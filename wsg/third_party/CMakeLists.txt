@@ -1,9 +1,9 @@
+set(JSON_MultipleHeaders OFF)
+set(JSON_BuildTests OFF CACHE INTERNAL "")
+
 # add third party library
 add_subdirectory(googletest-1.15.2)
 add_subdirectory(yyjson-master)
-
-set(JSON_MultipleHeaders OFF)
-set(JSON_BuildTests OFF CACHE INTERNAL "")
 
 add_subdirectory(json-3.11.3)
 

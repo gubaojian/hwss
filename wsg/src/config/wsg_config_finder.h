@@ -23,17 +23,17 @@ namespace wsg {
             //appid map with client
             std::unordered_map<std::string, wsg::config::Client> appIdClientsMap;
             
-            //server serverAppId and server
-            std::unordered_map<std::string, wsg::config::Server> appIdServersMap;
+            //admin AppId and admin
+            std::unordered_map<std::string, wsg::config::Admin> appIdServersMap;
         
             //server routerAppId and router
-            std::unordered_map<std::string, wsg::config::Router> appIdRoutersMap;
+            std::unordered_map<std::string, wsg::config::BusSlot> appIdBusSlotsMap;
 
             //pusher pusherAppId and pusher
             std::unordered_map<std::string, wsg::config::Pusher> appIdPushersMap;
             
-            //server connId and server info, fixed move to server finder/
-            std::unordered_map<std::string, wsg::config::Server> connIdServersMap;
+            //server connId and admin info, fixed move to server finder/
+            std::unordered_map<std::string, wsg::config::Admin> connIdServersMap;
         };
     }
 }

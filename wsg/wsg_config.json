@@ -25,15 +25,15 @@
           "limitRatePerSecond" : 2
        }
    ],
-   "servers" : [
+   "admins" : [
       {
-         "serverAppId" : "081713074824",
-         "serverAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
+         "adminAppId" : "081713074824",
+         "adminAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
          "handleClientAppIds" : ["434608808308", "434608808301"]
       },
       {
-         "serverAppId" : "0817130744",
-         "serverAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
+         "adminAppId" : "0817130744",
+         "adminAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
          "handleClientAppIds" : ["434608808308", "434608808301"]
       }
    ],
@@ -47,10 +47,10 @@
          "pusherAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw"
       }
    ],
-   "routers" : [
+   "busSlots" : [
       {
-         "routerAppId" : "162374203942",
-         "routerAppToken" : "ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
+         "slotAppId" : "162374203942",
+         "slotAppToken" : "ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
       }
    ]
  }

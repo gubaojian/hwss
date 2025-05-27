@@ -75,43 +75,43 @@ class Pusher {
     void setPusherAppToken(const std::string & value) { this->pusherAppToken = value; }
 };
 
-class Router {
-    public:
-    Router() = default;
-    virtual ~Router() = default;
+class BusSlot {
+        public:
+        BusSlot() = default;
+        virtual ~BusSlot() = default;
 
-    private:
-    std::string routerAppId;
-    std::string routerAppToken;
+        private:
+        std::string slotAppId;
+        std::string slotAppToken;
 
-    public:
-    const std::string & getRouterAppId() const { return routerAppId; }
-    std::string & getMutableRouterAppId() { return routerAppId; }
-    void setRouterAppId(const std::string & value) { this->routerAppId = value; }
+        public:
+        const std::string & getSlotAppId() const { return slotAppId; }
+        std::string & getMutableSlotAppId() { return slotAppId; }
+        void setSlotAppId(const std::string & value) { this->slotAppId = value; }
 
-    const std::string & getRouterAppToken() const { return routerAppToken; }
-    std::string & getMutableRouterAppToken() { return routerAppToken; }
-    void setRouterAppToken(const std::string & value) { this->routerAppToken = value; }
+        const std::string & getSlotAppToken() const { return slotAppToken; }
+        std::string & getMutableSlotAppToken() { return slotAppToken; }
+        void setSlotAppToken(const std::string & value) { this->slotAppToken = value; }
 };
 
-class Server {
+class Admin {
     public:
-    Server() = default;
-    virtual ~Server() = default;
+    Admin() = default;
+    virtual ~Admin() = default;
 
     private:
-    std::string serverAppId;
-    std::string serverAppToken;
+    std::string adminAppId;
+    std::string adminAppToken;
     std::vector<std::string> handleClientAppIds;
 
     public:
-    const std::string & getServerAppId() const { return serverAppId; }
-    std::string & getMutableServerAppId() { return serverAppId; }
-    void setServerAppId(const std::string & value) { this->serverAppId = value; }
+    const std::string & getAdminAppId() const { return adminAppId; }
+    std::string & getMutableAdminAppId() { return adminAppId; }
+    void setAdminAppId(const std::string & value) { this->adminAppId = value; }
 
-    const std::string & getServerAppToken() const { return serverAppToken; }
-    std::string & getMutableServerAppToken() { return serverAppToken; }
-    void setServerAppToken(const std::string & value) { this->serverAppToken = value; }
+    const std::string & getAdminAppToken() const { return adminAppToken; }
+    std::string & getMutableAdminAppToken() { return adminAppToken; }
+    void setAdminAppToken(const std::string & value) { this->adminAppToken = value; }
 
     const std::vector<std::string> & getHandleClientAppIds() const { return handleClientAppIds; }
     std::vector<std::string> & getMutableHandleClientAppIds() { return handleClientAppIds; }
@@ -133,8 +133,8 @@ class Config {
     int64_t maxConnNum;
     std::string queryConnPwd;
     std::vector<Client> clients;
-    std::vector<Server> servers;
-    std::vector<Router> routers;
+    std::vector<Admin> admins;
+    std::vector<BusSlot> busSlots;
     std::vector<Pusher> pushers;
 
     public:
@@ -174,13 +174,14 @@ class Config {
     std::vector<Client> & getMutableClients() { return clients; }
     void setClients(const std::vector<Client> & value) { this->clients = value; }
 
-    const std::vector<Server> & getServers() const { return servers; }
-    std::vector<Server> & getMutableServers() { return servers; }
-    void setServers(const std::vector<Server> & value) { this->servers = value; }
+    const std::vector<Admin> & getAdmins() const { return admins; }
+    std::vector<Admin> & getMutableAdmins() { return admins; }
+    void setAdmins(const std::vector<Admin> & value) { this->admins = value; }
 
-    const std::vector<Router> & getRouters() const { return routers; }
-    std::vector<Router> & getMutableRouters() { return routers; }
-    void setRouters(const std::vector<Router> & value) { this->routers = value; }
+
+    const std::vector<BusSlot> & getBusSlots() const { return busSlots; }
+    std::vector<BusSlot> & getMutableBusSlots() { return busSlots; }
+    void setBusSlots(const std::vector<BusSlot> & value) { this->busSlots = value; }
 
     const std::vector<Pusher> & getPushers() const { return pushers; }
     std::vector<Pusher> & getMutablePushers() { return pushers; }

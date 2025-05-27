@@ -21,6 +21,7 @@
 #include <ctime>
 #include <iomanip>
 #include <sstream>
+#include <thread>
 #include "App.h"
 #include "yyjson.h"
 #include "json.hpp"
@@ -48,7 +49,7 @@ DEFINE_string(config_file, "wsg_config.json",
 /**
  * 采用传入config配置文件。
  */
-#define useDebugConfig false
+#define useDebugConfig true
 
 
 
@@ -57,7 +58,7 @@ namespace wsg {
     
         const uint8_t Role_Client = 0;
         const uint8_t Role_Admin = 1;
-        const uint8_t Role_Router = 2;
+        const uint8_t Role_BusSlot = 2;
         const uint8_t Role_Pusher = 3;
         
 
@@ -100,12 +101,12 @@ namespace wsg {
             std::unordered_map<std::string, void*> serverConnIdWsMap;
             
             //only router connId ws map
-            std::unordered_map<std::string, void*> routerConnIdWsMap;
+            std::unordered_map<std::string, void*> slotConnIdWsMap;
 
               //only pusher connId ws map
             std::unordered_map<std::string, void*> pusherConnIdWsMap;
             
-            std::shared_ptr<std::vector<std::string>> routerConnIds;
+            std::shared_ptr<std::vector<std::string>> slotConnIds;
             
             
             //client addId to servicing servers connIds
