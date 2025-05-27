@@ -1,0 +1,74 @@
+cmake_minimum_required(VERSION 3.30.0)
+project(wsgbus)
+
+set(CMAKE_CXX_STANDARD 23)
+
+include_directories(${CMAKE_SOURCE_DIR}/third_party)
+include_directories(${CMAKE_SOURCE_DIR}/third_party/include)
+include_directories(${CMAKE_SOURCE_DIR}/third_party/zlib-1.2.12)
+include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/src/)  
+include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/src)  
+include_directories(${CMAKE_SOURCE_DIR}/third_party/json-3.11.3/single_include/nlohmann)  
+
+
+set(BOOST_INSTALL_DIR ${CMAKE_SOURCE_DIR}/third_party/build/boost)
+set(OPENSSL_INSTALL_DIR ${CMAKE_SOURCE_DIR}/third_party/build/openssl)
+
+
+include_directories(${BOOST_INSTALL_DIR}/include)
+
+include_directories(${OPENSSL_INSTALL_DIR}/include)
+
+include_directories(/usr/local/include)  
+
+message("BOOST DIR ${BOOST_INSTALL_DIR}")
+message("OPENSSL_DIR ${OPENSSL_INSTALL_DIR}")
+
+## 静态库
+set(CMAKE_FIND_LIBRARY_SUFFIXES .a ${CMAKE_FIND_LIBRARY_SUFFIXES})
+
+find_library(crypto_STATIC_LIB NAMES crypto PATHS ${OPENSSL_INSTALL_DIR}/lib NO_DEFAULT_PATH
+    STATIC)
+
+find_library(ssl_STATIC_LIB NAMES ssl PATHS ${OPENSSL_INSTALL_DIR}/lib NO_DEFAULT_PATH
+    STATIC)
+
+
+if(NOT EXISTS ${crypto_STATIC_LIB})
+   message(FATAL_ERROR "crypto static library not found, please run build_deps.sh")
+else()
+   message("find crypto static ${crypto_STATIC_LIB} ")
+endif()
+
+
+if(NOT EXISTS ${ssl_STATIC_LIB})
+   message(FATAL_ERROR "ssl static library not found, please run build_deps.sh")
+else()
+   message("find ssl static ${ssl_STATIC_LIB}")
+endif()
+
+
+set(WSGBUS_COMMON_SOURCES
+      src/WsGatewayManager.hpp
+      src/WsGatewayManager.cpp
+      src/WssGatewayManager.hpp
+      src/WssGatewayManager.cpp
+      src/WsgBusCommon.h
+)
+
+set(SIMDJSON_SOURCES
+      third_party/simdjson/simdjson.h
+      third_party/simdjson/simdjson.cpp
+)
+
+add_executable(wsgbus 
+    ${WSGBUS_COMMON_SOURCES}
+    ${SIMDJSON_SOURCES}
+    src/wsgbus.cpp
+)
+
+target_link_libraries(
+  wsgbus
+  ${crypto_STATIC_LIB}
+  ${ssl_STATIC_LIB}
+)

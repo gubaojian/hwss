@@ -50,4 +50,14 @@ xbuild/**
 wsg/xbuild/
 wsg/xbuild/**
 
-## wsg/third_party/zlib-1.2.12/ztest*
+
+wsgbus/build/
+wsgbus/build/**
+
+wsgbus/xbuild/
+wsgbus/xbuild/**
+
+wsgbus/third_party/build/boost/**
+wsgbus/third_party/build/openssl/**
+
+wsgbus/third_party/uWebsockets/*
