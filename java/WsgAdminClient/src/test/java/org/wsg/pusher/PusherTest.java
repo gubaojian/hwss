@@ -6,7 +6,7 @@ import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import org.wsg.admin.manager.MessageListener;
 import org.wsg.admin.manager.ProtocolKeys;
-import org.wsg.admin.manager.WsgService;
+import org.wsg.admin.manager.WsgInteractService;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -25,9 +25,9 @@ public class PusherTest {
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         URI serverUri = new URI("wss://127.0.0.1:8001/wsg?role=admin&adminAppId=081713074824&adminAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
         String wsgId = "wss_685208380980";
-        WsgService wsgService = new WsgService();
-        wsgService.addWsgAdmin(wsgId, serverUri);
-        wsgService.setMessageListener(new MessageListener() {
+        WsgInteractService wsgInteractService = new WsgInteractService();
+        wsgInteractService.addWsgAdmin(wsgId, serverUri);
+        wsgInteractService.setMessageListener(new MessageListener() {
             @Override
             public void onTextMessage(String message, Map<String, Object> source) {
 
@@ -39,11 +39,11 @@ public class PusherTest {
             }
         });
         //连接到对应的pusher网关
-        wsgService.addWsgPusher(
+        wsgInteractService.addWsgPusher(
                 "wss_685208380981",
                       URI.create("wss://127.0.0.1:8002/wsg?role=pusher&pusherAppId=181713074824&pusherAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg")
         );
-        wsgService.connect();
+        wsgInteractService.connect();
         URI clientUri = new URI("wss://127.0.0.1:8002/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
         WebSocketClient client = new WebSocketClient(clientUri) {
             @Override
@@ -90,11 +90,11 @@ public class PusherTest {
         String connId = (String) connectInfo.get(ProtocolKeys.CONNID);
         String message = RandomStringUtils.randomAlphanumeric(1024);
         System.out.println("wsgId " + wsgId2 + " connId " + connId);
-        wsgService.sendTextMessage(wsgId2, connId, "#start_");
+        wsgInteractService.sendTextMessage(wsgId2, connId, "#start_");
         for(int i=0; i < 10000*200; i++) {
-            wsgService.sendTextMessage(wsgId2, connId, message);
+            wsgInteractService.sendTextMessage(wsgId2, connId, message);
         }
-        wsgService.sendTextMessage(wsgId2, connId, "#end_");
+        wsgInteractService.sendTextMessage(wsgId2, connId, "#end_");
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 

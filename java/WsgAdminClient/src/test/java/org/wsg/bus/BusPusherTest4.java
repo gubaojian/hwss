@@ -4,7 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.wsg.admin.manager.MessageListener;
 import org.wsg.admin.manager.ProtocolKeys;
-import org.wsg.admin.manager.WsgService;
+import org.wsg.admin.manager.WsgInteractService;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
@@ -32,10 +32,10 @@ public class BusPusherTest4 {
         String busId = "wsgBusId_685208380980";
         URI busPusherUri = new URI("ws://127.0.0.1:6001/wsgbus?role=pusher&pusherAppId=181713074824&pusherAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg");
 
-        WsgService wsgService = new WsgService();
-        wsgService.addWsgAdmin(wsgId, serverUri);
-        wsgService.addWsgBusPusher(busId, busPusherUri);
-        wsgService.setMessageListener(new MessageListener() {
+        WsgInteractService wsgInteractService = new WsgInteractService();
+        wsgInteractService.addWsgAdmin(wsgId, serverUri);
+        wsgInteractService.addWsgBusPusher(busId, busPusherUri);
+        wsgInteractService.setMessageListener(new MessageListener() {
             @Override
             public void onTextMessage(String message, Map<String, Object> source) {
 
@@ -46,7 +46,7 @@ public class BusPusherTest4 {
 
             }
         });
-        wsgService.connect();
+        wsgInteractService.connect();
         URI clientUri = new URI("ws://127.0.0.1:9002/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
         WebSocketClient client = new WebSocketClient(clientUri) {
             @Override
@@ -93,11 +93,11 @@ public class BusPusherTest4 {
         String wsgId2 = (String) connectInfo.get(ProtocolKeys.WSGID);
         String connId = (String) connectInfo.get(ProtocolKeys.CONNID);
         System.out.println("wsgId2 " + wsgId2 + " connId " + connId);
-        wsgService.sendTextMessage(wsgId2, connId, "#start_");
+        wsgInteractService.sendTextMessage(wsgId2, connId, "#start_");
         for(int i=0; i < 10000*200; i++) {
-            wsgService.sendTextMessage(wsgId2, connId, message);
+            wsgInteractService.sendTextMessage(wsgId2, connId, message);
         }
-        wsgService.sendTextMessage(wsgId2, connId, "#end_");
+        wsgInteractService.sendTextMessage(wsgId2, connId, "#end_");
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 }

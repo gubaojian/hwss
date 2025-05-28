@@ -6,7 +6,7 @@ import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import org.wsg.admin.manager.MessageListener;
 import org.wsg.admin.manager.ProtocolKeys;
-import org.wsg.admin.manager.WsgService;
+import org.wsg.admin.manager.WsgInteractService;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -30,9 +30,9 @@ public class AdminToClient1KbTest {
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         URI serverUri = new URI("ws://127.0.0.1:9001/wsg?role=admin&adminAppId=081713074824&adminAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
         String wsgId = "ws_685208380980";
-        WsgService wsgService = new WsgService();
-        wsgService.addWsgAdmin(wsgId, serverUri);
-        wsgService.setMessageListener(new MessageListener() {
+        WsgInteractService wsgInteractService = new WsgInteractService();
+        wsgInteractService.addWsgAdmin(wsgId, serverUri);
+        wsgInteractService.setMessageListener(new MessageListener() {
             @Override
             public void onTextMessage(String message, Map<String, Object> source) {
 
@@ -43,7 +43,7 @@ public class AdminToClient1KbTest {
 
             }
         });
-        wsgService.connect();
+        wsgInteractService.connect();
         URI clientUri = new URI("ws://127.0.0.1:9001/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
         WebSocketClient client = new WebSocketClient(clientUri) {
             @Override
@@ -90,11 +90,11 @@ public class AdminToClient1KbTest {
         String connectWsgId = (String) connectInfo.get(ProtocolKeys.WSGID);
         String connectConnId = (String) connectInfo.get(ProtocolKeys.CONNID);
         System.out.println("wsgId " + wsgId + " connId " + connectConnId);
-        wsgService.sendTextMessage(connectWsgId, connectConnId, "#start_");
+        wsgInteractService.sendTextMessage(connectWsgId, connectConnId, "#start_");
         for(int i=0; i < 10000*200; i++) {
-            wsgService.sendTextMessage(connectWsgId, connectConnId, message);
+            wsgInteractService.sendTextMessage(connectWsgId, connectConnId, message);
         }
-        wsgService.sendTextMessage(connectWsgId, connectConnId, "#end_");
+        wsgInteractService.sendTextMessage(connectWsgId, connectConnId, "#end_");
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 }
