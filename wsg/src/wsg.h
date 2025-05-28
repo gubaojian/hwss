@@ -19,6 +19,8 @@
 #include <random>
 #include <cmath>
 #include <ctime>
+#include <climits>
+#include <cstdlib>
 #include <iomanip>
 #include <sstream>
 #include <thread>
@@ -49,7 +51,7 @@ DEFINE_string(config_file, "wsg_config.json",
 /**
  * 采用传入config配置文件。
  */
-#define useDebugConfig true
+#define useDebugConfig false
 
 
 

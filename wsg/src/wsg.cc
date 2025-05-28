@@ -411,7 +411,7 @@ inline void* findServerWs(WsgSocketData* clientPerSocketData) {
         return nullptr;
     }
     //随机或者负载最小的
-    auto index = std::rand()%handleServerConnIds->size();
+    auto index = std::abs((int)(std::rand()%handleServerConnIds->size()));
     if (index < 0) {
         index = 0 - index;
     }
@@ -604,7 +604,7 @@ template <bool SSL, typename UserData> void forwardMessageToBus(const std::strin
     //同一个connId发送到同一个router，避免同一个connId随机发送到多个router，网络时间不一定导致的消息无序性。
     // 保证的消息有序性，保证消息的有序性
     std::hash<std::string_view> hasher;
-    size_t index = (hasher(msgConnId)%serviceFinder->slotConnIds->size());
+    size_t index = std::abs((int)(hasher(msgConnId)%serviceFinder->slotConnIds->size()));
     const std::string& slotConnId = serviceFinder->slotConnIds->at(index);
     auto it = serviceFinder->slotConnIdWsMap.find(slotConnId);
     if (it == serviceFinder->slotConnIdWsMap.end()) {
@@ -630,7 +630,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
         ws->send("", uWS::OpCode::PONG);
         return;
     }   
-     if (opCode == uWS::OpCode::PONG) {
+    if (opCode == uWS::OpCode::PONG) {
         return;
     }                                                      
     if (message.size() == 0) {
@@ -1342,6 +1342,7 @@ int main(int argc, const char * argv[]) {
     if(useDebugConfig) {
         FLAGS_config_file = "/Users/efurture/hwssgit/wsg/wsg_config.json";
     }
+
     
     std::cout << "default config file: " << FLAGS_config_file << std::endl;
     auto configFileName = FLAGS_config_file;
