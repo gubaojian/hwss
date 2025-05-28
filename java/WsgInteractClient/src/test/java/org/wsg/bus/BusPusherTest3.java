@@ -15,8 +15,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * router流量暂时不经过wsg绕,这样效率更高效。
- * 直接走router连接，wsg专注一点。这样更网络路由高效。
+ * bus流量暂时不经过wsg绕,这样效率更高效。
+ * 直接走wsgbus连接，由总线进行分发，wsg专注一点。这样更网络路由高效。
  * */
 public class BusPusherTest3 {
 
