@@ -37,7 +37,11 @@
 // core_client.hpp中修改：
 // enable_multithreading should be set to false, 两处
 
-#define wsgBusSlotDebug  false
+#ifdef NDEBUG
+   #define wsgBusSlotDebug  false
+#else
+   #define wsgBusSlotDebug  true
+#endif
 
 
 typedef websocketpp::client<websocketpp::config::asio_client> plain_client;

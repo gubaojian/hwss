@@ -35,13 +35,17 @@ DEFINE_string(config_file, "wsgbus_config.json",
                  "specify config filename for wsgbus, usage: wsgbus -config_file=wsgbus_config.json ");
 
 
-#define wsgBusDebug  true
 
+#ifdef NDEBUG
+   #define wsgBusDebug false
+#else
+   #define wsgBusDebug true
+#endif
 
 /**
  * 采用传入config配置文件。
  */
-#define useDebugConfig true
+#define useDebugConfig false
 
 
 const uint8_t Role_Pusher = 3;

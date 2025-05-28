@@ -42,10 +42,12 @@
 DEFINE_string(config_file, "wsg_config.json",
                  "specify config filename for wsg, usage: wsg -config_file=wsg_config.json ");
 
-//DEFINE_bool  (help,        false, "show help on all flags [tip: all flags can have two dashes]");
 
-
-#define wsgDebug  true
+#ifdef NDEBUG
+   #define wsgDebug false
+#else
+   #define wsgDebug true
+#endif
 
 
 /**
@@ -90,8 +92,6 @@ namespace wsg {
             std::shared_ptr<std::queue<WsgMessage>> messageQueue = nullptr;
         };
 
-       
-
 
         struct ServiceFinder {
             //only client connId ws map,
@@ -125,11 +125,7 @@ namespace wsg {
             //clock time
             int64_t clockTime;
         
-
-            
-        };
-
-   
+        };   
 }
 
 

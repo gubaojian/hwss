@@ -1,6 +1,9 @@
 ## cmake version
 cmake_minimum_required(VERSION 3.30.0)
 
+## project name
+project(wsg)
+
 ## should set this by command  cmake -DCMAKE_BUILD_TYPE=Debug or cmake -DCMAKE_BUILD_TYPE=Release
 ##set(CMAKE_BUILD_TYPE Debug)
 ##set(CMAKE_BUILD_TYPE Release)
@@ -12,8 +15,13 @@ set(CMAKE_C_FLAGS "${CMAKE_CXX_FLAGS} -DLIBUS_USE_OPENSSL -DUWS_HTTPRESPONSE_NO_
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DLIBUS_USE_OPENSSL -DUWS_HTTPRESPONSE_NO_WRITEMARK ")
 
 
-## project name
-project(wsg)
+
+if(CMAKE_BUILD_TYPE MATCHES "Debug")
+  message(STATUS "************ CMake Debug Build ************")
+else()
+  message(STATUS "************ CMake Release Build ************")
+  add_definitions(-DNDEBUG)
+endif()
 
 
 ## enable avx2 for uuid_v4

@@ -8,6 +8,13 @@ set(CMAKE_C_FLAGS "${CMAKE_CXX_FLAGS} -DLIBUS_USE_OPENSSL -DUWS_HTTPRESPONSE_NO_
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DLIBUS_USE_OPENSSL -DUWS_HTTPRESPONSE_NO_WRITEMARK ")
 
 
+if(CMAKE_BUILD_TYPE MATCHES "Debug")
+  message(STATUS "************ CMake Debug Build ************")
+else()
+  message(STATUS "************ CMake Release Build ************")
+  add_definitions(-DNDEBUG)
+endif()
+
 ## enable avx2 for uuid_v4
 if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native")
