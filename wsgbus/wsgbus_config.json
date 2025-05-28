@@ -1,5 +1,5 @@
 {
-   "busId" : "busId_685208380980",
+   "busId" : "wsgBusId_685208380980",
    "protocol" : "ws",
    "port" : 6001,
    "keyFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com-key.pem",

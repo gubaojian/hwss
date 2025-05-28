@@ -30,6 +30,7 @@ namespace wsg {
                 void handleMessage(const std::string& message,
                                    const std::string& fromWsgId,
                                    const bool needRoute);
+                 void queueMessage(const std::shared_ptr<ws_connection_info>& conn, const std::string& msg);
                  void flushMessageQueue(const std::string& wsgId);
                  void pingGatewaySlotTimer();
                  void clockTimeUpdateTimer();

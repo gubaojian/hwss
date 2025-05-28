@@ -109,7 +109,7 @@ namespace wsg {
             });
             
             conn->set_open_handler([this, conn, connWsgId](websocketpp::connection_hdl hdl){
-                std::cout << "WssSlotManager connect success " << connWsgId << "pid "  << std::this_thread::get_id()  << std::endl;
+                std::cout << "WssSlotManager connect success " << connWsgId << std::endl;
                  wssConnMap[connWsgId]->conn = conn;
                  flushMessageQueue(connWsgId);
             });
@@ -294,7 +294,7 @@ namespace wsg {
                         && wssIt->second->conn->get_state() == websocketpp::session::state::value::open) {
                         websocketpp::lib::error_code ec;
                         wssIt->second->conn->ping("", ec);
-                        std::cout << "WssSlotManager ping_connect_tls keep alive "<< ec << wssIt->first
+                        std::cout << "WssSlotManager ping_connect_tls keep alive " << wssIt->first
                         << " in " << wssIt->second->inMessageCount
                         << " out" << wssIt->second->outMessageCount
                         << " outRate " << wssIt->second->outRate

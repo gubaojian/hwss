@@ -37,6 +37,9 @@
 // core_client.hpp中修改：
 // enable_multithreading should be set to false, 两处
 
+#define wsgBusSlotDebug  false
+
+
 typedef websocketpp::client<websocketpp::config::asio_client> plain_client;
 typedef websocketpp::client<websocketpp::config::asio_tls_client> tls_client;
 typedef websocketpp::config::asio_client::message_type::ptr message_ptr;
@@ -48,7 +51,7 @@ struct WsgSlot {
 
 struct ws_connection_info{
     plain_client::connection_ptr conn = nullptr;
-    std::shared_ptr<std::queue<std::string>> messageQueue = std::make_shared<std::queue<std::string>>();
+    std::shared_ptr<std::queue<std::string>> messageQueue =  std::make_shared<std::queue<std::string>>();
     int64_t inMessageCount = 0;
     int64_t outMessageCount = 0;
     int32_t outRate = 0;

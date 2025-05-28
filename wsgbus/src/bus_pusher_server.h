@@ -80,7 +80,7 @@ template <bool SSL> static void handleUpgrade(uWS::HttpResponse<SSL> *res,
         auto pusherAppId = to_string(req->getQuery("pusherAppId"));
         auto pusherAppToken = to_string(req->getQuery("pusherAppToken"));
         if (pusherAppId.empty() || pusherAppToken.empty()) {
-            failedUpgrade(res, "400 Bad Request missing routerAppId or routerAppToken for server role");
+            failedUpgrade(res, "400 Bad Request missing pusherAppId or pusherAppToken for server role");
             return;
         }
         auto it = configFinder->appIdPushersMap.find(pusherAppId);
@@ -487,12 +487,12 @@ template <bool SSL, typename UserData> static void startPingForPusherTimer() {
     us_timer_set(delayTimer, [](struct us_timer_t *t) {
         if (wsgBusDebug) {
             if (!serviceFinder->pusherConnIdWsMap.empty()) {
-                std::cout << "ping keep alive for routers " << serviceFinder->pusherConnIdWsMap.size() << std::endl;
+                std::cout << "ping keep alive for bus pushers " << serviceFinder->pusherConnIdWsMap.size() << std::endl;
             }
         }
         for (auto it = serviceFinder->pusherConnIdWsMap.begin(); it != serviceFinder->pusherConnIdWsMap.end(); it++) {
-            uWS::WebSocket<SSL, true, UserData> *routerWs = (uWS::WebSocket<SSL, true, UserData> *)it->second;
-            routerWs->send("",  uWS::OpCode::PING);
+            uWS::WebSocket<SSL, true, UserData> *pusherWs = (uWS::WebSocket<SSL, true, UserData> *)it->second;
+            pusherWs->send("",  uWS::OpCode::PING);
         }
         startPingForPusherTimer<SSL, WsgSocketData>();
         us_timer_close(t);
@@ -568,9 +568,10 @@ void runWssApp() {
         }
     }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
-            std::cout << "WsgBus Bus Pusher Server Start Success On port " << globalConfig->getPort() << std::endl;
+            std::cout << "WsgBus Server Start Success, connect by url: wss:://127.0.0.1:"
+            << globalConfig->getPort() << "/wsgbus" << std::endl;
         } else {
-            std::cout << "WsgBus Pusher Server Start Failed On port " << globalConfig->getPort() << std::endl;
+            std::cout << "WsgBus Server Start Failed On port " << globalConfig->getPort() << std::endl;
         }
     }).run();
 }
@@ -625,9 +626,10 @@ void runWsApp() {
         }
     }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
-            std::cout << "WsgBus Bus Pusher Server Start Success On port " << globalConfig->getPort() << std::endl;
+            std::cout << "WsgBus Server Start Success, connect by url: ws:://127.0.0.1:"
+            << globalConfig->getPort() << "/wsgbus" << std::endl;
         } else {
-            std::cout << "WsgBus Bus Pusher Server Start Failed On port " << globalConfig->getPort() << std::endl;
+            std::cout << "WsgBus Server Start Failed On port " << globalConfig->getPort() << std::endl;
         }
     }).run();
 }

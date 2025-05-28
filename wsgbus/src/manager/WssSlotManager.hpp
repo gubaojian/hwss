@@ -32,6 +32,7 @@ namespace wsg {
             void pingGatewaySlotTimer();
             void clockTimeUpdateTimer();
             void tryConnectGatewaySlotLater(const std::string wsgId);
+            
             void flushMessageQueue(const std::string& wsgId);
           private:
             std::unordered_map<std::string,WsgSlot> wssSlotsMap;

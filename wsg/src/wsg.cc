@@ -1194,7 +1194,7 @@ template <bool SSL, typename UserData> void startUpdateClockTimeTimer() {
     us_timer_set(delayTimer, [](struct us_timer_t *t) {
         serviceFinder->clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
         if (wsgDebug) {
-            std::cout << "update service finder system clock time " << serviceFinder->clockTime  << std::endl;
+            std::cout << "update system clock time " << serviceFinder->clockTime  << std::endl;
         }
         startUpdateClockTimeTimer<SSL, UserData>();
         us_timer_close(t);
@@ -1269,7 +1269,8 @@ void runWssApp() {
         }
     }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
-            std::cout << "wsg Server Start Success On port " << globalConfig->getPort() << std::endl;
+              std::cout << "wsg Server Start Success, connect by url: wss:://127.0.0.1:"
+            << globalConfig->getPort() << "/wsg" << std::endl;
         } else {
             std::cout << "wsg Server Start Failed On port " << globalConfig->getPort() << std::endl;
         }
@@ -1325,7 +1326,8 @@ void runWsApp() {
         }
     }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
-            std::cout << "wsg Server Start Success On port " << globalConfig->getPort() << std::endl;
+            std::cout << "wsg Server Start Success, connect by url: ws:://127.0.0.1:"
+            << globalConfig->getPort() << "/wsg" << std::endl;
         } else {
             std::cout << "wsg Server Start Failed On port " << globalConfig->getPort() << std::endl;
         }
