@@ -95,7 +95,9 @@ namespace wsg {
                 
             });
             conn->set_ping_handler([connWsgId](websocketpp::connection_hdl hdl, const std::string msg){
-                std::cout << "WssSlotManager ping handler " << connWsgId << std::endl;
+                if (wsgBusSlotDebug) {
+                  std::cout << "WssSlotManager ping handler " << connWsgId << std::endl;
+                }
                 return true; //send pong response
             });
             
@@ -105,7 +107,9 @@ namespace wsg {
 
             
             conn->set_pong_handler([connWsgId](websocketpp::connection_hdl hdl, std::string msg){
-                std::cout << "WssSlotManager pong handler " << connWsgId << std::endl;
+                if (wsgBusSlotDebug) {
+                   std::cout << "WssSlotManager pong handler " << connWsgId << std::endl;
+                }
             });
             
             conn->set_open_handler([this, conn, connWsgId](websocketpp::connection_hdl hdl){

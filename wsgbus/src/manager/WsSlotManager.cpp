@@ -80,12 +80,20 @@ namespace wsg {
                 
             });
             conn->set_ping_handler([connWsgId](websocketpp::connection_hdl hdl, const std::string msg){
-                std::cout << "WsSlotManager ping handler ws " << connWsgId << std::endl;
+                if (wsgBusSlotDebug) {
+                    std::cout << "WsSlotManager ping handler ws " << connWsgId << std::endl;
+                }
                 return true; //send pong response
             });
             
             conn->set_pong_timeout_handler([connWsgId](websocketpp::connection_hdl hdl, const std::string msg){
                 std::cout << "WsSlotManager ws ping timeout " << connWsgId << std::endl;
+            });
+
+            conn->set_pong_handler([connWsgId](websocketpp::connection_hdl hdl, std::string msg){
+                if (wsgBusSlotDebug) {
+                   std::cout << "WsSlotManager pong handler " << connWsgId << std::endl;
+                }
             });
             
             conn->set_open_handler([this, conn, connWsgId](websocketpp::connection_hdl hdl){
@@ -185,8 +193,8 @@ namespace wsg {
             if (!conn->messageQueue) {
                 conn->messageQueue = std::make_shared<std::queue<std::string>>();
             }
-            conn->inMessageCount++;
             conn->messageQueue->push(msg);
+            conn->inMessageCount++;
         }
         
     
