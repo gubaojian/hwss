@@ -33,6 +33,7 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/zlib-1.2.12)
 include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/src/)  
 include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/src)  
 include_directories(${CMAKE_SOURCE_DIR}/third_party/json-3.11.3/single_include/nlohmann)  
+include_directories(${CMAKE_SOURCE_DIR}/third_party/yyjson-master/src) 
 
 include_directories(${CMAKE_BINARY_DIR}/third_party/gflags/include)  
 
@@ -123,5 +124,6 @@ target_link_libraries(
   ${ssl_STATIC_LIB}
   ${ZLIB_LIB}
   ${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/uSockets.a
+  yyjson
   gflags::gflags
 )

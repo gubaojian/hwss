@@ -142,6 +142,48 @@ std::shared_ptr<std::queue<WsgMessage>> static queueMessage(WsgSocketData* perSo
     return messageQueue;
 }
 
+template <bool SSL, typename UserData> bool handleHelpCmd(uWS::WebSocket<SSL, true, UserData> *ws,
+                                                          const std::string_view& message, const uWS::OpCode& opCode) {
+    
+    if(opCode == uWS::OpCode::TEXT) {
+        if (message == "connInfo") { //help for debug
+            WsgSocketData* perSocketData = ws->getUserData();
+            perSocketData->inMessageCount++;
+            const std::string& connId = perSocketData->connId;
+            yyjson_mut_doc *clientDoc = yyjson_mut_doc_new(NULL);
+            yyjson_mut_val *clientDocRoot = yyjson_mut_obj(clientDoc);
+            yyjson_mut_doc_set_root(clientDoc, clientDocRoot);
+            
+    
+            yyjson_mut_obj_add_str(clientDoc, clientDocRoot, "action", "connInfo");
+            yyjson_mut_obj_add_strn(clientDoc, clientDocRoot, "busId", globalConfig->getBusId().data(),
+                                   globalConfig->getBusId().size());
+            yyjson_mut_obj_add_strn(clientDoc, clientDocRoot, "connId", connId.data(),
+                                   connId.size());
+            
+            size_t len;
+            const char *packJson = yyjson_mut_write(clientDoc, 0, &len);
+            if (packJson) {
+                std::string_view packMessage(packJson, len);
+                auto status = ws->send(packMessage, uWS::OpCode::TEXT);
+                WsgSocketData* clientPerSocketData = ws->getUserData();
+                clientPerSocketData->outMessageCount++;
+                free((void *)packJson);
+            }
+            
+            yyjson_mut_doc_free(clientDoc);
+            return true;
+        } else if (message == "PING") { //help for debug
+            WsgSocketData* perSocketData = ws->getUserData();
+            perSocketData->inMessageCount++;
+            ws->send("PONG", uWS::OpCode::TEXT);
+            perSocketData->outMessageCount++;
+            return true;
+        }
+    }
+    return false;
+}
+
 template <bool SSL, typename UserData> static void handleMessage(uWS::WebSocket<SSL, true, UserData> *ws,
                                                           const std::string_view& message, const uWS::OpCode& opCode) {
      if (opCode == uWS::OpCode::PING) {
@@ -163,6 +205,12 @@ template <bool SSL, typename UserData> static void handleMessage(uWS::WebSocket<
     }
     perSocketData->inMessageCountPerSeconds += 1;
     perSocketData->inMessageCount++;
+
+
+    //看一下是否内置命令
+    if (handleHelpCmd(ws, message, opCode)) {
+        return;
+    }
 
     if (perSocketData->role == Role_Pusher) {
         //数据是 JSON，但放到二进制字段中，减少编解码验证效率

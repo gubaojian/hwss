@@ -20,6 +20,7 @@
 #include <unistd.h>
 #include "gflags/gflags.h"
 #include "json.hpp"
+#include "yyjson.h"
 #include "App.h"
 #include "manager/WsgSlotCommon.h"
 #include "manager/WsSlotManager.hpp"
