@@ -294,11 +294,12 @@ namespace wsg {
                         && wssIt->second->conn->get_state() == websocketpp::session::state::value::open) {
                         websocketpp::lib::error_code ec;
                         wssIt->second->conn->ping("", ec);
-                        std::cout << "WssSlotManager ping_connect_tls keep alive " << wssIt->first
-                        << " in " << wssIt->second->inMessageCount
-                        << " out" << wssIt->second->outMessageCount
-                        << " outRate " << wssIt->second->outRate
-                        << " queue " << wssIt->second->messageQueue->size()  << std::endl;
+                        if (wsgBusSlotDebug) {
+                            std::cout << "WssSlotManager ping_connect_tls keep alive " << wssIt->first
+                            << " in " << wssIt->second->inMessageCount
+                            << " out" << wssIt->second->outMessageCount
+                            << " outRate " << wssIt->second->outRate << std::endl;
+                        }
                     }
                 }
                 pingGatewaySlotTimer();

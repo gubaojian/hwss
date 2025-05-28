@@ -151,12 +151,16 @@ namespace wsg {
             simdjson::padded_string paddedJson = simdjson::padded_string(msg);
             auto error = jsonParser.iterate(paddedJson).get(doc);
             if (error) {
-                std::cout << fromWsgId << " send wrong format message" << std::endl;
+                if (wsgBusSlotDebug) {
+                   std::cout << fromWsgId << " send wrong format message" << std::endl;
+                }
                 return;
             }
             auto wsgId = doc["wsgId"].get_string();
             if (wsgId.error()) {
-                std::cout << fromWsgId << " send wrong format message, missing wsgId" << std::endl;
+                if (wsgBusSlotDebug) {
+                    std::cout << fromWsgId << " send wrong format message, missing wsgId" << std::endl;
+                }
                 return;
             }
             
@@ -284,15 +288,19 @@ namespace wsg {
                     std::cout << "WsSlotManager ping_connect_tls error code " << error_code.message() << std::endl;
                     return ;
                 }
-                for(auto wsIt = wsSlotsMap.begin();
-                    wsIt != wsSlotsMap.end(); wsIt++) {
+                for(auto wsIt = wsSlotsMap.begin(); wsIt != wsSlotsMap.end(); wsIt++) {
                    const auto& wsgId = wsIt->first;
                     auto connIt = wsConnMap.find(wsgId);
                     if (connIt != wsConnMap.end()) {
                         if (connIt->second->conn
                             && connIt->second->conn->get_state() == websocketpp::session::state::value::open) {
                             connIt->second->conn->ping("");
-                            std::cout << "WsSlotManager ping_connect_plain keep alive "<< wsgId << std::endl;
+                            if (wsgBusSlotDebug) {
+                                std::cout << "WsSlotManager ping_plain_connect keep alive " << connIt->first
+                                << " in " << connIt->second->inMessageCount
+                                << " out" << connIt->second->outMessageCount
+                                << " outRate " << connIt->second->outRate << std::endl;
+                            }
                         }
                     }
                 }
