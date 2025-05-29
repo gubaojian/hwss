@@ -21,6 +21,12 @@ if(CMAKE_BUILD_TYPE MATCHES "Debug")
 else()
   message(STATUS "************ CMake Release Build ************")
   add_definitions(-DNDEBUG)
+
+  ## set(CMAKE_C_FLAGS "${CMAKE_CXX_FLAGS} -fvisibility=hidden ")
+  ## set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fvisibility=hidden ")
+  ## set(CMAKE_MODULE_LINKER_FLAGS "-s")
+  ## set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -s")
+  ## set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -s")
 endif()
 
 

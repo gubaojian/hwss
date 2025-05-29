@@ -322,8 +322,8 @@ template <bool SSL, typename UserData> static void handleClose(uWS::WebSocket<SS
 
 
 template <bool SSL, typename UserData> static void handleRestfulSendMsg(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
-        const std::string_view contentType  = req->getHeader("content-type");
-        if (contentType.empty() || !contentType.contains("application/json")) {
+        const std::string contentType(req->getHeader("content-type"));
+        if (contentType.empty() || contentType.find("application/json") < 0) {
             res->writeHeader("Connection", "keep-alive");
             res->end("{\"success\":false,\"code\":-1,\"msg\":\"please pass content-type with applicaiton/json\"}");
             return;
