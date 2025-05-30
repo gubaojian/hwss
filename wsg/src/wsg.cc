@@ -1243,7 +1243,7 @@ void runWssApp() {
         handleRestfulSendMsg<true, WsgSocketData>(res, req);
     }).ws<WsgSocketData>("/wsg", {
         .compression = uWS::DISABLED,
-        .idleTimeout = 120,
+        .idleTimeout = 60,
         .maxBackpressure = 1024 * 1024,
         .closeOnBackpressureLimit = false,
         .resetIdleTimeoutOnSend = true,
@@ -1301,7 +1301,7 @@ void runWsApp() {
         /* Settings */
         .compression = uWS::DISABLED,
         .maxBackpressure = 1024 * 1024,
-        .idleTimeout = 120,
+        .idleTimeout = 60,
         .closeOnBackpressureLimit = false,
         .resetIdleTimeoutOnSend = true,
         .sendPingsAutomatically = true,
