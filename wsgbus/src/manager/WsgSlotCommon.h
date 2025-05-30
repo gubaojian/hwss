@@ -34,7 +34,7 @@
 #pragma clang diagnostic pop
 #endif
 
-// core_client.hpp中修改：
+// config/core_client.hpp中修改：
 // enable_multithreading should be set to false, 两处
 
 #ifdef NDEBUG

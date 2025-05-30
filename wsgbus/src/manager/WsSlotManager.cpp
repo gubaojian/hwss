@@ -229,9 +229,9 @@ namespace wsg {
                 connIt->second->outRate = 0;
             }
             
-            //ws单连速度快，接限制速度为256MB/S，超过速度限制，延迟100ms后再发送
-            //可以根据需要进行调整，其实可以更大些。
-            if(connIt->second->outRate >= 256*1024) {
+            //ws单连速度快，接限制速度为128MB/S，超过速度限制，延迟100ms后再发送
+            //写的过快，网络层处理不了，也会堆积到网络层影响uWS连接。
+            if(connIt->second->outRate >= 128*1024) {
                 if (flushQueueTimer) {
                     return;
                 }

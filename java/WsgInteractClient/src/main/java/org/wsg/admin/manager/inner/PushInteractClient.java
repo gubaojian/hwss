@@ -9,6 +9,7 @@ import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import org.java_websocket.util.Charsetfunctions;
 
+import java.net.SocketException;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.util.*;
@@ -41,6 +42,11 @@ public class PushInteractClient extends WebSocketClient {
     @Override
     public void onOpen(ServerHandshake serverHandshake) {
         synchronized (cacheQueue) {
+            try {
+                getSocket().setSoTimeout(120*1000);
+            } catch (SocketException e) {
+                throw new RuntimeException(e);
+            }
             for(String packMessage : cacheQueue) {
                 sendJSONMessageAsBinary(packMessage);
             }

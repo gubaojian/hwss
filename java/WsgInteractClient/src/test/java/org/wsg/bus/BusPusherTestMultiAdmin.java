@@ -27,8 +27,6 @@ public class BusPusherTestMultiAdmin {
     static Map<String,Object> connectInfo = new HashMap<>();
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
-        URI serverUri = new URI("ws://127.0.0.1:9002/wsg?role=admin&adminAppId=081713074824&adminAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
-        String wsgId = "ws_685208380980";
         String busId = "wsgBusId_685208380980";
         URI busPusherUri = new URI("ws://127.0.0.1:6001/wsgbus?role=pusher&pusherAppId=181713074824&pusherAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg");
 

@@ -9,6 +9,7 @@ import org.java_websocket.util.Charsetfunctions;
 import org.wsg.admin.manager.ProtocolKeys;
 import org.wsg.admin.manager.ProtocolValues;
 
+import java.net.SocketException;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.util.*;
@@ -39,6 +40,11 @@ public class BusPushInteractClient extends WebSocketClient {
     @Override
     public void onOpen(ServerHandshake serverHandshake) {
         synchronized (cacheQueue) {
+            try {
+                getSocket().setSoTimeout(120*1000);
+            } catch (SocketException e) {
+                throw new RuntimeException(e);
+            }
             for(String packMessage : cacheQueue) {
                 sendJSONMessageAsBinary(packMessage);
             }
@@ -58,7 +64,7 @@ public class BusPushInteractClient extends WebSocketClient {
 
     @Override
     public void onClose(int i, String s, boolean b) {
-        System.out.println("BusPushInteractClient connection close "  + s);
+        System.out.println("BusPushInteractClient connection close " + i + "reason " + s);
         if (!isShutdown) {
             connectLatter();
         }
