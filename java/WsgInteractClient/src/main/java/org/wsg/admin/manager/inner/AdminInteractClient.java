@@ -298,7 +298,7 @@ public class AdminInteractClient extends WebSocketClient {
         } else {
             synchronized (cacheQueue) {
                 cacheQueue.push(packMessage);
-                while (cacheQueue.size() > 1024*512) {
+                while (cacheQueue.size() > 1024*1024) {
                     cacheQueue.pop();
                 }
             }

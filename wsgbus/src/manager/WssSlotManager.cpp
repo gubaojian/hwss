@@ -115,6 +115,7 @@ namespace wsg {
             conn->set_open_handler([this, conn, connWsgId](websocketpp::connection_hdl hdl){
                 std::cout << "WssSlotManager connect success " << connWsgId << std::endl;
                  wssConnMap[connWsgId]->conn = conn;
+                 wssConnMap[connWsgId]->retryConnectTimes++;
                  flushMessageQueue(connWsgId);
             });
             
@@ -211,10 +212,25 @@ namespace wsg {
             return;
         }
         
-        //队列堆积过大，清理消息
-        while (connIt->second->messageQueue->size() >= 256*1024) {
+        //4gb缓存，防止消息丢失。
+        while (connIt->second->messageQueue->size() >= 4*1024*1024) {
             connIt->second->messageQueue->pop();
         }
+        
+        //如果节点一直连接不上，只缓存小部分消息。
+        if (connIt->second->retryConnectTimes >= 16) {
+            while (connIt->second->messageQueue->size() >= 256*1024) {
+                connIt->second->messageQueue->pop();
+            }
+        }
+        
+        //如果节点一直连接不上，只缓存小部分消息。
+        if (connIt->second->retryConnectTimes >= 32) {
+            while (connIt->second->messageQueue->size() >= 128*1024) {
+                connIt->second->messageQueue->pop();
+            }
+        }
+
         
         //连接已断开，暂时不处理，等待连接后再发起处理。
         if (!connIt->second->conn) {
@@ -228,6 +244,7 @@ namespace wsg {
         }
         
         if (connIt->second->outRateClockTime != clockTime) {
+            connIt->second->outRateClockTime = clockTime;
             connIt->second->outRate = 0;
         }
         
@@ -244,15 +261,15 @@ namespace wsg {
                     std::cout << "WssSlotManager flushMessageQueue timer error code " << error_code.message() << std::endl;
                     return;
                 }
-                flushMessageQueue(toWsgId);
                 flushQueueTimer = nullptr;
+                flushMessageQueue(toWsgId);
             });
             flushQueueTimer = timer;
             return;
         }
         
         //一次batch提交个数
-        for(int i=0; i < 128; i++) {
+        for(int i=0; i < 512; i++) {
             if (connIt->second->messageQueue->empty()){
                 break;
             }
@@ -325,6 +342,7 @@ namespace wsg {
     
     
         void WssSlotManager::tryConnectGatewaySlotLater(const std::string wsgId) {
+            wssConnMap[wsgId]->retryConnectTimes++;
             std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(tlsClient->get_io_service());
             //router数量不多，考虑网络抖动导致连接断开，尽快连接恢复即可。
             timer->expires_after(std::chrono::milliseconds(1000 + std::rand()%2000));

@@ -99,6 +99,7 @@ namespace wsg {
             conn->set_open_handler([this, conn, connWsgId](websocketpp::connection_hdl hdl){
                 std::cout << "WsSlotManager connect success " << connWsgId << std::endl;
                 wsConnMap[connWsgId]->conn = conn;
+                wsConnMap[connWsgId]->retryConnectTimes = 0;
                 flushMessageQueue(connWsgId);
             });
             
@@ -212,11 +213,25 @@ namespace wsg {
             //queue超过1MB时，发送完消息后，清空queue释放内存
             
             
-            //ws速度快，缓存比wss协议更大些。50万条，超过则丢弃。
-            while (connIt->second->messageQueue->size() >= 512*1024) {
+            //4gb缓存，防止消息丢失。
+            while (connIt->second->messageQueue->size() >= 4*1024*1024) {
                 connIt->second->messageQueue->pop();
             }
+
+            //如果节点一直连接不上，只缓存小部分消息。
+            if (connIt->second->retryConnectTimes >= 16) { 
+                while (connIt->second->messageQueue->size() >= 256*1024) {
+                    connIt->second->messageQueue->pop();
+                }
+            }
             
+            //如果节点一直连接不上，只缓存小部分消息。
+            if (connIt->second->retryConnectTimes >= 32) {
+                while (connIt->second->messageQueue->size() >= 128*1024) {
+                    connIt->second->messageQueue->pop();
+                }
+            }
+
             if (!connIt->second->conn) {
                 return;
             }
@@ -226,10 +241,11 @@ namespace wsg {
             }
             
             if (connIt->second->outRateClockTime != clockTime) {
+                connIt->second->outRateClockTime = clockTime;
                 connIt->second->outRate = 0;
             }
             
-            //ws单连速度快，接限制速度为128MB/S，超过速度限制，延迟100ms后再发送
+            //ws单连速度快，速度能达到200MB/S，超过速度限制，延迟100ms后再发送
             //写的过快，网络层处理不了，也会堆积到网络层影响uWS连接。
             if(connIt->second->outRate >= 128*1024) {
                 if (flushQueueTimer) {
@@ -243,19 +259,21 @@ namespace wsg {
                         std::cout << "WsSlotManager flushMessageQueue timer error code " << error_code.message() << std::endl;
                         return;
                     }
-                    if (wsgBusSlotDebug) {
-                        std::cout << "WsSlotManager flushMessageQueue "<< toWsgId << std::endl;
-                    }
-                
-                    flushMessageQueue(toWsgId);
+                     auto connIt2 = wsConnMap.find(toWsgId);
+           
+                    //if (wsgBusSlotDebug) {
+                        std::cout << "WsSlotManager flushMessageQueue "<< toWsgId << " RATE "<< connIt2->second->outRate << std::endl;
+                    //}
+        
                     flushQueueTimer = nullptr;
+                    flushMessageQueue(toWsgId);
                 });
                 flushQueueTimer = timer;
                 return;
             }
             
             //一次batch提交个数
-            for (int i=0; i<128; i++) {
+            for (int i=0; i<512; i++) {
                 if (connIt->second->messageQueue->empty()) {
                     break;
                 }
@@ -330,6 +348,7 @@ namespace wsg {
         }
     
         void WsSlotManager::tryConnectGatewaySlotLater(const std::string wsgId) {
+            wsConnMap[wsgId]->retryConnectTimes++;
             std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(plainClient->get_io_service());
             timer->expires_after(std::chrono::milliseconds(1000 + std::rand()%2000));
             timer->async_wait([this, timer, wsgId] (const boost::system::error_code& error_code){

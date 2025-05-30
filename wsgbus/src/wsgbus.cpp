@@ -108,6 +108,8 @@ int main(int argc, const char * argv[]) {
     } else {
         wsg::bus::pusher::server::runWsApp();
     }
+
+    std::cout << "WsgBus Server Exit" << std::endl;
     
     wsThread.join();
     wssThread.join();

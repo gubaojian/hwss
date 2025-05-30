@@ -45,11 +45,13 @@ public class BusPusherTestMultiAdmin {
             }
         });
         wsgInteractService.connect();
+        Thread.sleep(2000);
         String wsgId3 = "ws_685208380980";
         WsgInteractService wsgInteractService2 = new WsgInteractService();
         //wsgService2.addWsgAdmin(wsgId3, serverUri);
         wsgInteractService2.addWsgBusPusher(busId, busPusherUri);
         wsgInteractService2.connect();
+        Thread.sleep(2000);
         URI clientUri = new URI("ws://127.0.0.1:9001/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
         WebSocketClient client = new WebSocketClient(clientUri) {
             @Override

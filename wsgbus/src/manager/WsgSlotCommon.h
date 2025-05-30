@@ -60,6 +60,7 @@ struct ws_connection_info{
     int64_t outMessageCount = 0;
     int32_t outRate = 0;
     int64_t outRateClockTime = 0;
+    int32_t retryConnectTimes = 0;
 };
 
 struct wss_connection_info{
@@ -69,6 +70,7 @@ struct wss_connection_info{
     int64_t outMessageCount = 0;
     int32_t outRate = 0;
     int64_t outRateClockTime = 0;
+    int32_t retryConnectTimes = 0;
 };
 
 /**
