@@ -208,7 +208,7 @@ bool wsgBusParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::bu
                 std::cout << "connectUrl should be wss:// or ws:// url" << std::endl;
                 return false;
             }
-            if (!connectUrl.contains("role=slot")) {
+            if (connectUrl.find("role=slot") < 0) {
                 std::cout << "connectUrl should contains role=slot" << std::endl;
                 return false;
             }
