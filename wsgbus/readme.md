@@ -31,3 +31,13 @@ git clone git@github.com:gubaojian/uWebSockets.git
 ## 
 
 ## 然后运行 build.sh 编译
+
+
+
+## 问题排查：
+
+ps aux | grep wsgbus
+
+lsof -p 28361 | wc -l
+
+mac client连接超过256后，不能再创建连接. 要关闭连接

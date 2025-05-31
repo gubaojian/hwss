@@ -1896,8 +1896,10 @@ void connection<config>::handle_write_frame(lib::error_code const & ec)
 
     m_send_buffer.clear();
     m_send_buffer.shrink_to_fit();
+
     m_current_msgs.clear();
     m_current_msgs.shrink_to_fit();
+
     // TODO: recycle instead of deleting
 
     if (ec) {
@@ -1927,7 +1929,6 @@ void connection<config>::handle_write_frame(lib::error_code const & ec)
             type::get_shared()
         ));
     }
-    
 }
 
 template <typename config>

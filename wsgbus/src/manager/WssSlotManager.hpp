@@ -28,10 +28,10 @@ namespace wsg {
             void handleMessage(const std::string& message,
                                const std::string& fromWsgId,
                                const bool needTryRoute);
-            void connectGatewaySlot(const std::string connWsgId);
+            void connectGatewaySlot(const std::string& connWsgId);
             void pingGatewaySlotTimer();
             void clockTimeUpdateTimer();
-            void tryConnectGatewaySlotLater(const std::string wsgId);
+            void tryConnectGatewaySlotLater(const std::string& wsgId);
             
             void flushMessageQueue(const std::string& wsgId);
           private:

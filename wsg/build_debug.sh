@@ -1,4 +1,4 @@
 rm -rf build
 mkdir -p build 
-cmake -DCMAKE_BUILD_TYPE=Debug -B build 
+cmake -B build -DCMAKE_BUILD_TYPE=Debug 
 make -C build 

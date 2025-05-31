@@ -59,7 +59,7 @@ namespace wsg {
         
        
     
-        void WssSlotManager::connectGatewaySlot(const std::string connWsgId) {
+        void WssSlotManager::connectGatewaySlot(const std::string& connWsgId) {
             auto findIt = wssSlotsMap.find(connWsgId);
             if (findIt == wssSlotsMap.end()) {
                 return;
@@ -70,9 +70,10 @@ namespace wsg {
             tls_client::connection_ptr conn =  client->get_connection(server.url, ec);
             if (ec) {
                 std::cout << "could not get_connection because: " << ec.message() << std::endl;
-                this->tryConnectGatewaySlotLater(connWsgId);
+                tryConnectGatewaySlotLater(connWsgId);
                 return;
             }
+            tls_client::connection_weak_ptr weakConn = conn;
             conn->set_open_handshake_timeout(60*1000);
             conn->set_close_handshake_timeout(120*1000);
             conn->set_pong_timeout(60*1000);
@@ -112,14 +113,16 @@ namespace wsg {
                 }
             });
             
-            conn->set_open_handler([this, conn, connWsgId](websocketpp::connection_hdl hdl){
+            conn->set_open_handler([this, weakConn, connWsgId](websocketpp::connection_hdl hdl){
                 std::cout << "WssSlotManager connect success " << connWsgId << std::endl;
-                 wssConnMap[connWsgId]->conn = conn;
+                if (auto conn = weakConn.lock()) {
+                    wssConnMap[connWsgId]->conn = conn;
+                }
                  wssConnMap[connWsgId]->retryConnectTimes++;
                  flushMessageQueue(connWsgId);
             });
             
-            conn->set_message_handler([this,  connWsgId](websocketpp::connection_hdl hdl, message_ptr msg) {
+            conn->set_message_handler([this, connWsgId](websocketpp::connection_hdl hdl, message_ptr msg) {
                 //router current only handle json text
                 if(msg->get_opcode() == websocketpp::frame::opcode::value::TEXT
                    || msg->get_opcode() == websocketpp::frame::opcode::value::BINARY) {
@@ -127,7 +130,7 @@ namespace wsg {
                 }
             });
             
-            conn->set_fail_handler([this, connWsgId](websocketpp::connection_hdl hdl) {
+            conn->set_fail_handler([this, weakConn, connWsgId](websocketpp::connection_hdl hdl) {
                 std::cout << "WssSlotManager failed wss connect try reconnect tls " << connWsgId << std::endl;
                 auto it = wssConnMap.find(connWsgId);
                 if (it != wssConnMap.end()) {
@@ -135,15 +138,29 @@ namespace wsg {
                         it->second->conn = nullptr;
                     }
                 }
+                //shutdown不会关闭socket，手动关闭socket，
+                if (auto conn = weakConn.lock()) {
+                    if (conn->get_socket().next_layer().is_open()) {
+                        boost::system::error_code close_ec;
+                        conn->get_socket().next_layer().close(close_ec);
+                    }
+                }
                 tryConnectGatewaySlotLater(connWsgId);
                
             });
-            conn->set_close_handler([this,connWsgId](websocketpp::connection_hdl hdl){
+            conn->set_close_handler([this,weakConn, connWsgId](websocketpp::connection_hdl hdl){
                 //connect will be free in inner
                 auto it = wssConnMap.find(connWsgId);
                 if (it != wssConnMap.end()) {
                     if (it->second->conn) {
                         it->second->conn = nullptr;
+                    }
+                }
+                //shutdown不会关闭socket，手动关闭socket，
+                if (auto conn = weakConn.lock()) {
+                    if (conn->get_socket().next_layer().is_open()) {
+                        boost::system::error_code close_ec;
+                        conn->get_socket().next_layer().close(close_ec);
                     }
                 }
                 tryConnectGatewaySlotLater(connWsgId);
@@ -341,7 +358,7 @@ namespace wsg {
         }
     
     
-        void WssSlotManager::tryConnectGatewaySlotLater(const std::string wsgId) {
+        void WssSlotManager::tryConnectGatewaySlotLater(const std::string& wsgId) {
             wssConnMap[wsgId]->retryConnectTimes++;
             std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(tlsClient->get_io_service());
             //router数量不多，考虑网络抖动导致连接断开，尽快连接恢复即可。
