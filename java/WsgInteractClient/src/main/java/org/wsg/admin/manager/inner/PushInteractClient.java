@@ -57,10 +57,12 @@ public class PushInteractClient extends WebSocketClient {
     @Override
     public void onMessage(String packMessage) {
        //push client仅发送消息，无接收消息。
+        markMessageActionAsPong();
     }
     @Override
     public void onMessage(ByteBuffer bytes) {
         //push client仅发送消息，无接收消息。
+        markMessageActionAsPong();
     }
 
 
