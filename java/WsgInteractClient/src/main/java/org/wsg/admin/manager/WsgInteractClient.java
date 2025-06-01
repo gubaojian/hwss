@@ -14,7 +14,7 @@ import java.util.concurrent.Executors;
  * pusher角色 只发送消息给wsg，不接受wsg消息。
  * bus 角色，连接到路由消息总线, 用来路由消息到各个wsg网关
  * */
-public class WsgInteractService {
+public class WsgInteractClient {
     private MessageListener messageListener;
     private Map<String, URI> adminMap;
     private Map<String, AdminInteractClient> adminClientMap;
@@ -26,14 +26,14 @@ public class WsgInteractService {
     private int bizMessageExecutorNum;
     private List<Executor> bizMessageExecutor;
 
-    public WsgInteractService(){
+    public WsgInteractClient(){
         this.adminMap = new HashMap<>();
         this.adminClientMap = new HashMap<>();
         this.pusherMap = new HashMap<>();
         this.pusherClientMap = new HashMap<>();
         this.busMap = new HashMap<>();
         this.busPusherClients = new ArrayList<>();
-        this.bizMessageExecutorNum = Math.max(Runtime.getRuntime().availableProcessors()*4, 128);
+        this.bizMessageExecutorNum = Math.max(Runtime.getRuntime().availableProcessors()*4, 64);
     }
 
     /**

@@ -5,7 +5,7 @@ import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import org.wsg.admin.manager.MessageListener;
 import org.wsg.admin.manager.ProtocolKeys;
-import org.wsg.admin.manager.WsgInteractService;
+import org.wsg.admin.manager.WsgInteractClient;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -26,9 +26,9 @@ public class AdminWsManagerTest {
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         URI serverUri = new URI("ws://127.0.0.1:9001/wsg?role=admin&adminAppId=081713074824&adminAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
         String wsgId = "ws_685208380980";
-        WsgInteractService wsgInteractService = new WsgInteractService();
-        wsgInteractService.addWsgAdmin(wsgId, serverUri);
-        wsgInteractService.setMessageListener(new MessageListener() {
+        WsgInteractClient wsgInteractClient = new WsgInteractClient();
+        wsgInteractClient.addWsgAdmin(wsgId, serverUri);
+        wsgInteractClient.setMessageListener(new MessageListener() {
             @Override
             public void onTextMessage(String message, Map<String, Object> source) {
                 if (message.startsWith("#start_")) {
@@ -41,7 +41,7 @@ public class AdminWsManagerTest {
                             + " receive message " + serverReceiveMessageCount.get()
                     );
                 }
-                wsgInteractService.sendTextMessage(
+                wsgInteractClient.sendTextMessage(
                         (String) source.get(ProtocolKeys.WSGID),
                         (String) source.get(ProtocolKeys.CONNID),
                         message
@@ -53,7 +53,7 @@ public class AdminWsManagerTest {
 
             }
         });
-        wsgInteractService.connect();
+        wsgInteractClient.connect();
         URI clientUri = new URI("ws://127.0.0.1:9001/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
         WebSocketClient client = new WebSocketClient(clientUri) {
             @Override

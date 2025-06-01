@@ -6,7 +6,7 @@ import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import org.wsg.admin.manager.MessageListener;
 import org.wsg.admin.manager.ProtocolKeys;
-import org.wsg.admin.manager.WsgInteractService;
+import org.wsg.admin.manager.WsgInteractClient;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -33,9 +33,9 @@ public class BusPusherTestMultiClient {
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         String busId = "wsgBusId_685208380980";
         URI busPusherUri = new URI("ws://127.0.0.1:6001/wsgbus?role=pusher&pusherAppId=181713074824&pusherAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg");
-        WsgInteractService wsgInteractService = new WsgInteractService();
-        wsgInteractService.addWsgBusPusher(busId, busPusherUri);
-        wsgInteractService.setMessageListener(new MessageListener() {
+        WsgInteractClient wsgInteractClient = new WsgInteractClient();
+        wsgInteractClient.addWsgBusPusher(busId, busPusherUri);
+        wsgInteractClient.setMessageListener(new MessageListener() {
             @Override
             public void onTextMessage(String message, Map<String, Object> source) {
 
@@ -46,7 +46,7 @@ public class BusPusherTestMultiClient {
 
             }
         });
-        wsgInteractService.connect();
+        wsgInteractClient.connect();
         URI oneClientUri = new URI("ws://127.0.0.1:9001/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
         WebSocketClient oneClient = new WebSocketClient(oneClientUri) {
             @Override
@@ -139,14 +139,14 @@ public class BusPusherTestMultiClient {
         String client2WsgId = (String) twoClientConnectInfo.get(ProtocolKeys.WSGID);
         String client2ConnId = (String) twoClientConnectInfo.get(ProtocolKeys.CONNID);
         System.out.println("wsgId " + client1WsgId+ " connId " + client1ConnId);
-        wsgInteractService.sendTextMessage(client1ConnId, client1ConnId , "#start_");
-        wsgInteractService.sendTextMessage(client2ConnId, client2ConnId , "#start_");
+        wsgInteractClient.sendTextMessage(client1ConnId, client1ConnId , "#start_");
+        wsgInteractClient.sendTextMessage(client2ConnId, client2ConnId , "#start_");
         for(int i=0; i < 10000*200; i++) {
-            wsgInteractService.sendTextMessage(client1WsgId, client1ConnId , message);
-            wsgInteractService.sendTextMessage(client2WsgId, client2ConnId , message);
+            wsgInteractClient.sendTextMessage(client1WsgId, client1ConnId , message);
+            wsgInteractClient.sendTextMessage(client2WsgId, client2ConnId , message);
         }
-        wsgInteractService.sendTextMessage(client1WsgId, client1ConnId , "#end_");
-        wsgInteractService.sendTextMessage(client2WsgId, client2ConnId , "#end_");
+        wsgInteractClient.sendTextMessage(client1WsgId, client1ConnId , "#end_");
+        wsgInteractClient.sendTextMessage(client2WsgId, client2ConnId , "#end_");
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 }
