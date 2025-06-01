@@ -13,6 +13,8 @@ import java.util.concurrent.Executors;
  * admin 角色 接收发送消息wsg消息。
  * pusher角色 只发送消息给wsg，不接受wsg消息。
  * bus 角色，连接到路由消息总线, 用来路由消息到各个wsg网关
+ * 其它提高： https://github.com/TooTallNate/Java-WebSocket/pull/1473
+ *          自定义连接超时逻辑，在消息多压力大时有作用。
  * */
 public class WsgInteractClient {
     private MessageListener messageListener;
