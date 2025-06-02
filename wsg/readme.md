@@ -47,3 +47,5 @@ ps aux | grep wsgbus
 lsof -p 28361 | wc -l
 
 mac client连接超过256后，不能再创建连接. 要关闭连接
+
+## 用boringssl包会减少4mb左右。openssl包比较大，但可维护性也好。暂时忽略。
