@@ -8,14 +8,14 @@ std::shared_ptr<wsg::bus::WsSlotManager> wsGatewayManager;
 std::shared_ptr<wsg::bus::WssSlotManager> wssGatewayManager;
 
 
-void routeMessageToWsGatewayManager(const std::string &msg,
+void routeMessageToWsGatewayManager(const std::shared_ptr<std::string> &msg,
                                     const std::string& fromWsgId) {
     if (wsGatewayManager) {
         wsGatewayManager->postMessage(msg, fromWsgId);
     }
 }
 
-void routeMessageToWssGatewayManager(const std::string &msg,
+void routeMessageToWssGatewayManager(const std::shared_ptr<std::string> &msg,
                                      const std::string& fromWsgId) {
     if (wssGatewayManager) {
         wssGatewayManager->postMessage(msg, fromWsgId);

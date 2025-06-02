@@ -20,17 +20,17 @@ namespace wsg {
         class WsSlotManager {
             public:
               void run();
-              void postMessage(const std::string &msg,
+              void postMessage(const std::shared_ptr<std::string> &msg,
                                const std::string& fromWsgId);
             public:
                 void setSlotsMap(std::unordered_map<std::string,WsgSlot> map) {
                     wsSlotsMap = map;
                 }
             private:
-                void handleMessage(const std::string& message,
+                void handleMessage(const std::shared_ptr<std::string>& message,
                                    const std::string& fromWsgId,
                                    const bool needRoute);
-                 void queueMessage(const std::shared_ptr<ws_connection_info>& conn, const std::string& msg);
+                 void queueMessage(const std::shared_ptr<ws_connection_info>& conn, const std::shared_ptr<std::string>& msg);
                  void flushMessageQueue(const std::string& wsgId);
                  void pingGatewaySlotTimer();
                  void clockTimeUpdateTimer();

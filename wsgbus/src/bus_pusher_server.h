@@ -237,7 +237,7 @@ template <bool SSL, typename UserData> static void handleMessage(uWS::WebSocket<
             if (findIt == configFinder->wsgIdSlotsMap.end()) {
                 return;
             }
-            std::string  routeMessage(message);
+            std::shared_ptr<std::string> routeMessage = std::make_shared<std::string>(message);
             if (findIt->second.getConnectUrl().starts_with("wss")) {
                 routeMessageToWssGatewayManager(routeMessage, fromPusherSource);
             } else {
@@ -380,10 +380,11 @@ template <bool SSL, typename UserData> static void handleRestfulSendMsg(uWS::Htt
                 if (findIt == configFinder->wsgIdSlotsMap.end()) {
                     return;
                 }
+                std::shared_ptr<std::string> routeMessage = body;
                 if (findIt->second.getConnectUrl().starts_with("wss")) {
-                    routeMessageToWssGatewayManager(json, fromPusherSource);
+                    routeMessageToWssGatewayManager(routeMessage, fromPusherSource);
                 } else {
-                    routeMessageToWsGatewayManager(json, fromPusherSource);
+                    routeMessageToWsGatewayManager(routeMessage, fromPusherSource);
                 }
                 res->writeHeader("Connection", "keep-alive");
                 res->end("{\"success\":true,\"code\":0,\"msg\":\"send success\"}");
@@ -605,12 +606,12 @@ void runWssApp() {
         .message = [](auto *ws, std::string_view message, uWS::OpCode opCode) {
             handleMessage<true,WsgSocketData>(ws, message, opCode);
         },
-        .ping = [](auto *ws, std::string_view message){
-            handlePing<true,WsgSocketData>(ws, message);
-         },
         .drain = [](auto *ws) {
             handleDrain<true,WsgSocketData>(ws);
         },
+        .ping = [](auto *ws, std::string_view message){
+            handlePing<true,WsgSocketData>(ws, message);
+         },
         .close = [](auto *ws, int code, std::string_view message) {
             handleClose<true,WsgSocketData>(ws, code, message);
         }
@@ -648,8 +649,8 @@ void runWsApp() {
     }).ws<WsgSocketData>("/wsgbus", {
         /* Settings */
         .compression = uWS::DISABLED,
-        .maxBackpressure = 512 * 1024,
         .idleTimeout = 60,
+        .maxBackpressure = 512 * 1024,
         .closeOnBackpressureLimit = false,
         .resetIdleTimeoutOnSend = true,
         .sendPingsAutomatically = true,
@@ -663,12 +664,12 @@ void runWsApp() {
         .message = [](auto *ws, std::string_view message, uWS::OpCode opCode) {
             handleMessage<false,WsgSocketData>(ws, message, opCode);
         },
-        .ping = [](auto *ws, std::string_view message){
-            handlePing<false, WsgSocketData>(ws, message);
-         },
         .drain = [](auto *ws) {
             handleDrain<false, WsgSocketData>(ws);
         },
+        .ping = [](auto *ws, std::string_view message){
+            handlePing<false, WsgSocketData>(ws, message);
+         },
         .close = [](auto *ws, int code, std::string_view message) {
             handleClose<false, WsgSocketData>(ws, code, message);
         }

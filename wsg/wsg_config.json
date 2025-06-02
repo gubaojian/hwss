@@ -1,42 +1,34 @@
 {
-   "wsgId" : "wss_685208380981", 
-   "protocol" : "wss",
-   "port" : 8002,
-   "keyFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com-key.pem",
-   "certFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem",
+   "wsgId" : "ws_685208380980",
+   "protocol" : "ws",
+   "port" : 9001,
+   "keyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
+   "certFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
    "passphrase" : "",
    "maxConnNum": 800000,
    "queryConnPwd" : "admin1234",
    "clients" : [
        {
          "appId" : "434608808308",
-         "appToken" : "mtnXNik41BYaUSNgLDxWmxoDCmUyl9El",
-         "jwtSecret" : "i8zIHoTLy2t4uMIztIUi3vA129xYVKAE"
+         "appToken" : "mtnXNik41BYaUSNgLDxWmxoDCmUyl9El"
        },
-       {
+        {
          "appId" : "223680657222",
-         "appToken" : "yWz2NzVdMQdavlAcYle5849Pl4DNcrc4",
-          "jwtSecret" : "i8zIHoTLy2t4uMIztIUi3vA129xYVKAE"
-       },
-       {
-         "appId" : "223680657223",
-         "appToken" : "yWz2NzVdMQdavlAcYle5849Pl4DNcrc4",
-          "jwtSecret" : "i8zIHoTLy2t4uMIztIUi3vA129xYVKAE",
-          "limitRatePerSecond" : 2
+         "appToken" : "yWz2NzVdMQdavlAcYle5849Pl4DNcrc4"
        }
    ],
    "admins" : [
-      {
-         "adminAppId" : "081713074824",
-         "adminAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
-         "handleClientAppIds" : ["434608808308", "434608808301"]
-      },
-      {
-         "adminAppId" : "0817130744",
-         "adminAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
-         "handleClientAppIds" : ["434608808308", "434608808301"]
-      }
-   ],
+        {
+           "adminAppId" : "081713074824",
+           "adminAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
+           "handleClientAppIds" : ["434608808308", "434608808301"]
+        },
+        {
+           "adminAppId" : "0817130744",
+           "adminAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
+           "handleClientAppIds" : ["434608808308", "434608808301"]
+        }
+    ],
    "pushers" : [
       {
          "pusherAppId" : "181713074824",
@@ -48,9 +40,9 @@
       }
    ],
    "busSlots" : [
-      {
-         "slotAppId" : "162374203942",
-         "slotAppToken" : "ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
-      }
+        {
+           "slotAppId" : "162374203942",
+           "slotAppToken" : "ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
+        }
    ]
  }

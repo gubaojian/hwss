@@ -55,7 +55,7 @@ struct WsgSlot {
 
 struct ws_connection_info{
     plain_client::connection_ptr conn = nullptr;
-    std::shared_ptr<std::queue<std::string>> messageQueue =  std::make_shared<std::queue<std::string>>();
+    std::shared_ptr<std::queue<std::shared_ptr<std::string>>> messageQueue = nullptr;
     int64_t inMessageCount = 0;
     int64_t outMessageCount = 0;
     int32_t outRate = 0;
@@ -65,7 +65,7 @@ struct ws_connection_info{
 
 struct wss_connection_info{
     tls_client::connection_ptr conn = nullptr;
-    std::shared_ptr<std::queue<std::string>> messageQueue = std::make_shared<std::queue<std::string>>();
+    std::shared_ptr<std::queue<std::shared_ptr<std::string>>> messageQueue = nullptr;
     int64_t inMessageCount = 0;
     int64_t outMessageCount = 0;
     int32_t outRate = 0;
@@ -77,10 +77,10 @@ struct wss_connection_info{
  * only this two method can be called on other thread。
  * fromWsgId can be empty for message from router server。
  **/
-void routeMessageToWsGatewayManager(const std::string &msg,
+void routeMessageToWsGatewayManager(const std::shared_ptr<std::string> &msg,
                                const std::string& fromWsgId);
 
-void routeMessageToWssGatewayManager(const std::string &msg,
+void routeMessageToWssGatewayManager(const std::shared_ptr<std::string> &msg,
                                const std::string& fromWsgId);
 
 

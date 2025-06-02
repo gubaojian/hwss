@@ -58,20 +58,20 @@ template <bool SSL> void cleanBadClientConn() {
     while (!serviceFinder->checkBadClientConnsQueue.empty()) {
         auto& connId = serviceFinder->checkBadClientConnsQueue.front();
         uWS::WebSocket<SSL, true, wsg::WsgSocketData> *clientWs = ( uWS::WebSocket<SSL, true, wsg::WsgSocketData> *)findClientWs(connId);
-        
+
         //连接已断开
         if (clientWs == nullptr) {
             serviceFinder->checkBadClientConnsQueue.pop();
             continue;;
         }
-        
+
         //已经发过消息认证过,无需再检查处理
         WsgSocketData* perSocketData = clientWs->getUserData();
         if (!perSocketData->serverConnId.empty()) {
             serviceFinder->checkBadClientConnsQueue.pop();
             continue;
         }
-        
+
         //连接数量少时,清理超过6分钟无任何消息的连接
         if (serviceFinder->clientConnIdWsMap.size() < globalConfig->getMaxConnNum()) {
             if (perSocketData->connectTime <= 0) {
@@ -85,29 +85,29 @@ template <bool SSL> void cleanBadClientConn() {
             }
             break;
         }
-        
+
         //连接数量多时，清理最先创建的无效的连接
         clientWs->end(1000, "close by bad conn check");
         serviceFinder->checkBadClientConnsQueue.pop();
     }
-    
+
     //队列数量多时，针对异常中间连接频繁创建断开，强制清理最先创建的无效的连接
     while (serviceFinder->checkBadClientConnsQueue.size() > globalConfig->getMaxConnNum()) {
         auto& connId = serviceFinder->checkBadClientConnsQueue.front();
         uWS::WebSocket<SSL, true, wsg::WsgSocketData> *clientWs = ( uWS::WebSocket<SSL, true, wsg::WsgSocketData> *)findClientWs(connId);
-        
+
         //连接已断开
         if (clientWs == nullptr) {
             serviceFinder->checkBadClientConnsQueue.pop();
             continue;;
         }
-        
+
         WsgSocketData* perSocketData = clientWs->getUserData();
         if (!perSocketData->serverConnId.empty()) {
             serviceFinder->checkBadClientConnsQueue.pop();
             continue;
         }
-        
+
         clientWs->end(1000, "close by bad conn check");
         serviceFinder->checkBadClientConnsQueue.pop();
     }
@@ -176,18 +176,18 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             if (clientWs != nullptr) {
                 clientWs->end(1000, "close same connId when upgrade");
             }
-            
+
             //超过连接数量时，先清理无效连接
             if (globalConfig->getMaxConnNum() < serviceFinder->clientConnIdWsMap.size()) {
                 cleanBadClientConn<SSL>();
             }
-            
+
             //限制client端最大连接数量
             if (globalConfig->getMaxConnNum() < serviceFinder->clientConnIdWsMap.size()) {
                 failedUpgrade(res, "conn over max conn num limit");
                 return;
             }
-            
+
             res->template upgrade<WsgSocketData>({
                 .role = wsg::Role_Client,
                 .proto_version = 0,
@@ -217,18 +217,18 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             failedUpgrade(res, "400 Bad Request appId or appToken check failed for client role");
             return;
         }
-        
+
         //超过连接数量时，先清理无效连接
         if (globalConfig->getMaxConnNum() < serviceFinder->clientConnIdWsMap.size()) {
             cleanBadClientConn<SSL>();
         }
-        
+
         //限制client端最大连接数量
         if (globalConfig->getMaxConnNum() < serviceFinder->clientConnIdWsMap.size()) {
             failedUpgrade(res, "conn over max conn num limit");
             return;
         }
-        
+
         auto connId = wsg::util::UUIDUtil::genUUID();
         serviceFinder->checkBadClientConnsQueue.push(connId);
         res->template upgrade<WsgSocketData>({
@@ -261,7 +261,7 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             failedUpgrade(res, "400 Bad Request adminAppId or adminAppToken check failed for server role");
             return;
         }
-        
+
         auto connId = wsg::util::UUIDUtil::genUUID();
         configFinder->connIdServersMap[connId] = it->second;
         res->template upgrade<WsgSocketData>({
@@ -295,7 +295,7 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             failedUpgrade(res, "400 Bad Request slotAppId or slotAppToken check failed for slot role");
             return;
         }
-        
+
         auto connId = wsg::util::UUIDUtil::genUUID();
         res->template upgrade<WsgSocketData>({
             .role = wsg::Role_BusSlot,
@@ -327,7 +327,7 @@ template <bool SSL> void handleUpgrade(uWS::HttpResponse<SSL> *res,
             failedUpgrade(res, "400 Bad Request pusherAppId or pusherAppToken check failed for role pusher");
             return;
         }
-        
+
         auto connId = wsg::util::UUIDUtil::genUUID();
         res->template upgrade<WsgSocketData>({
             .role = wsg::Role_Pusher,
@@ -351,12 +351,12 @@ template <bool SSL, typename UserData> void handleOpen(uWS::WebSocket<SSL, true,
     const std::string& connId = perSocketData->connId;
     if (perSocketData->role == wsg::Role_Client) {
         if (wsgDebug) {
-            std::cout << "client connect open " << connId << std::endl; 
+            std::cout << "client connect open " << connId << std::endl;
         }
         serviceFinder->clientConnIdWsMap[connId] = ws;
     } else if (perSocketData->role == wsg::Role_Admin) { //online server
         if (wsgDebug) {
-            std::cout << "admin server connect open " << connId << std::endl; 
+            std::cout << "admin server connect open " << connId << std::endl;
         }
         serviceFinder->serverConnIdWsMap[connId] = ws;
         auto it = configFinder->connIdServersMap.find(connId);
@@ -384,7 +384,7 @@ template <bool SSL, typename UserData> void handleOpen(uWS::WebSocket<SSL, true,
         serviceFinder->slotConnIds->emplace_back(connId);
     } else if (perSocketData->role == wsg::Role_Pusher) {
         if (wsgDebug) {
-            std::cout << "pusher connect open " << connId << std::endl; 
+            std::cout << "pusher connect open " << connId << std::endl;
         }
         serviceFinder->pusherConnIdWsMap[connId] = ws;
     }
@@ -400,7 +400,7 @@ inline void* findServerWs(WsgSocketData* clientPerSocketData) {
             return serverWsIt->second;
         }
     }
-    
+
     const std::string& appId = clientPerSocketData->appId;
     auto findServerIt = serviceFinder->appIdHandleServersMap.find(appId);
     if (findServerIt == serviceFinder->appIdHandleServersMap.end()) {
@@ -447,7 +447,7 @@ inline void* findServerWs(WsgSocketData* clientPerSocketData) {
     return serverWsIt->second;
 }
 
-std::shared_ptr<std::queue<WsgMessage>> queueMessage(WsgSocketData* perSocketData, 
+std::shared_ptr<std::queue<WsgMessage>> queueMessage(WsgSocketData* perSocketData,
     const std::string_view& message,
     const uWS::OpCode& opCode) {
     std::shared_ptr<std::queue<WsgMessage>> messageQueue = perSocketData->messageQueue;
@@ -462,7 +462,7 @@ std::shared_ptr<std::queue<WsgMessage>> queueMessage(WsgSocketData* perSocketDat
 
 template <bool SSL, typename UserData> bool handleHelpCmd(uWS::WebSocket<SSL, true, UserData> *ws,
                                                           const std::string_view& message, const uWS::OpCode& opCode) {
-    
+
     if(opCode == uWS::OpCode::TEXT) {
         if (message == "connInfo") { //help for debug
             WsgSocketData* perSocketData = ws->getUserData();
@@ -471,14 +471,14 @@ template <bool SSL, typename UserData> bool handleHelpCmd(uWS::WebSocket<SSL, tr
             yyjson_mut_doc *clientDoc = yyjson_mut_doc_new(NULL);
             yyjson_mut_val *clientDocRoot = yyjson_mut_obj(clientDoc);
             yyjson_mut_doc_set_root(clientDoc, clientDocRoot);
-            
-    
+
+
             yyjson_mut_obj_add_str(clientDoc, clientDocRoot, "action", "connInfo");
             yyjson_mut_obj_add_strn(clientDoc, clientDocRoot, "wsgId", globalConfig->getWsgId().data(),
                                    globalConfig->getWsgId().size());
             yyjson_mut_obj_add_strn(clientDoc, clientDocRoot, "connId", connId.data(),
                                    connId.size());
-            
+
             size_t len;
             const char *packJson = yyjson_mut_write(clientDoc, 0, &len);
             if (packJson) {
@@ -488,7 +488,7 @@ template <bool SSL, typename UserData> bool handleHelpCmd(uWS::WebSocket<SSL, tr
                 clientPerSocketData->outMessageCount++;
                 free((void *)packJson);
             }
-            
+
             yyjson_mut_doc_free(clientDoc);
             return true;
         } else if (message == "PING") { //help for debug
@@ -510,16 +510,16 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
         if (serverWs == nullptr) {//return will better.
             if(wsgDebug) {
                 std::cout << "find none server for message, message lost " << std::endl;
-            }      
+            }
             return;
         }
-        
+
         if(opCode == uWS::OpCode::TEXT) {
             yyjson_mut_doc *serverDoc = yyjson_mut_doc_new(NULL);
             yyjson_mut_val *serverDocRoot = yyjson_mut_obj(serverDoc);
             yyjson_mut_doc_set_root(serverDoc, serverDocRoot);
-            
-    
+
+
             yyjson_mut_obj_add_str(serverDoc, serverDocRoot, "action", "textMsg");
             yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "wsgId", globalConfig->getWsgId().data(),
                                    globalConfig->getWsgId().size());
@@ -527,7 +527,7 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
                                    connId.size());
             yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "msg", message.data(),
                                    message.size());
-            
+
             size_t len;
             const char *packJson = yyjson_mut_write(serverDoc, 0, &len);
             if (packJson) {
@@ -547,7 +547,7 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
                 }
                 free((void *)packJson);
             }
-            
+
             yyjson_mut_doc_free(serverDoc);
         } else if(opCode == uWS::OpCode::BINARY) {
             std::string buffer(message.size()*2, '\n');
@@ -555,12 +555,12 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
             unsigned char *out = (unsigned char *)buffer.c_str();
             size_t base64Len = tb64enc(in, message.size(), out);
             buffer.resize(base64Len);
-            
+
             yyjson_mut_doc *serverDoc = yyjson_mut_doc_new(NULL);
             yyjson_mut_val *serverDocRoot = yyjson_mut_obj(serverDoc);
             yyjson_mut_doc_set_root(serverDoc, serverDocRoot);
-            
-    
+
+
             yyjson_mut_obj_add_str(serverDoc, serverDocRoot, "action", "binaryMsg");
             yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "wsgId", globalConfig->getWsgId().data(),
                                    globalConfig->getWsgId().size());
@@ -568,7 +568,7 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
                                    connId.size());
             yyjson_mut_obj_add_strn(serverDoc, serverDocRoot, "msg", buffer.data(),
                                     buffer.size());
-            
+
             size_t len;
             const char *packJson = yyjson_mut_write(serverDoc, 0, &len);
             if (packJson) {
@@ -579,7 +579,7 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
                 auto messageQueue = queueMessage(serverPerSocketData, packMessage, uWS::OpCode::BINARY);
                 if(messageQueue->size() == 1) { //no send pressure
                     const WsgMessage&  frontMessage = messageQueue->front();
-                    auto status = serverWs->send(frontMessage.msg, frontMessage.opCode); 
+                    auto status = serverWs->send(frontMessage.msg, frontMessage.opCode);
                     if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
                         messageQueue->pop();
                         serverPerSocketData->outMessageCount++;
@@ -587,7 +587,7 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
                 }
                 free((void *)packJson);
             }
-            
+
             yyjson_mut_doc_free(serverDoc);
         }
 }
@@ -616,7 +616,7 @@ template <bool SSL, typename UserData> void forwardMessageToBus(const std::strin
     if(messageQueue->size() == 1) {
         const WsgMessage&  frontMessage = messageQueue->front();
         //二进制和文本都行，用二进制兼容文本，提升效率
-        auto status = slotWS->send(frontMessage.msg, frontMessage.opCode); 
+        auto status = slotWS->send(frontMessage.msg, frontMessage.opCode);
         if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
             messageQueue->pop();
             slotPerSocketData->outMessageCount++;
@@ -629,22 +629,22 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
      if (opCode == uWS::OpCode::PING) {
         ws->send("", uWS::OpCode::PONG);
         return;
-    }   
+    }
     if (opCode == uWS::OpCode::PONG) {
         return;
-    }                                                      
+    }
     if (message.size() == 0) {
         return; //ignore empty message
     }
     WsgSocketData* perSocketData = ws->getUserData();
-    
+
     //统计发送速度
     if (perSocketData->inMessageCountClockTime != serviceFinder->clockTime) {
         perSocketData->inMessageCountPerSeconds = 0;
         perSocketData->inMessageCountClockTime = serviceFinder->clockTime;
     }
     perSocketData->inMessageCountPerSeconds += 1;
-    
+
     //先判断client是否超过限制速度
     if (perSocketData->role == wsg::Role_Client) {
         auto it = configFinder->appIdClientsMap.find(perSocketData->appId);
@@ -664,12 +664,12 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
             }
         }
     }
-    
+
     //看一下是否内置命令
     if (handleHelpCmd(ws, message, opCode)) {
         return;
     }
-    
+
     perSocketData->inMessageCount++;
     if (perSocketData->role == wsg::Role_Client) {
         forwardMessageToServer(ws, message, opCode);
@@ -686,7 +686,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 }
                 return;
             }
-        
+
             yyjson_val *root = yyjson_doc_get_root(doc);
             yyjson_val *wsgId = yyjson_obj_get(root, "wsgId");
             yyjson_val *connId = yyjson_obj_get(root, "connId");
@@ -699,7 +699,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 yyjson_doc_free(doc);
                 return;
             }
-            
+
             std::string wsgIdStr = std::string(yyjson_get_str(wsgId), yyjson_get_len(wsgId));
             if (perSocketData->role == wsg::Role_Admin) { //混合发送模式，支持路由？router和pusher一样，只接收消息。这个路由功能。可以禁用掉
                 if (globalConfig->getWsgId() != wsgIdStr) {
@@ -713,13 +713,13 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
             std::string connIdStr(yyjson_get_str(connId), yyjson_get_len(connId));
             uWS::WebSocket<SSL, true, UserData> *clientWs = ( uWS::WebSocket<SSL, true, UserData> *)findClientWs(connIdStr);
             WsgSocketData* clientPerSocketData = clientWs->getUserData();
-           
+
             if (clientWs == nullptr) {
                 yyjson_doc_free(doc);
                 return;
             }
             std::string actionStr(yyjson_get_str(action), yyjson_get_len(action));
-           
+
             if (actionStr == "textMsg") {
                 const std::string_view unpackMessage(yyjson_get_str(msg), yyjson_get_len(msg));
                 auto messageQueue = queueMessage(clientPerSocketData, unpackMessage, uWS::OpCode::TEXT);
@@ -829,7 +829,7 @@ template <bool SSL, typename UserData> void handleClose(uWS::WebSocket<SSL, true
             << std::endl;
     }
     perSocketData->messageQueue = nullptr;
-    
+
     if (perSocketData->role == wsg::Role_Client) {
         serviceFinder->clientConnIdWsMap.erase(connId);
         const std::string& serverConnId = perSocketData->serverConnId;
@@ -915,7 +915,7 @@ template <bool SSL, typename UserData> void handleRestfulSendMsg(uWS::HttpRespon
                     res->end("{\"success\":false,\"code\":-11,\"msg\":\"restful api post data not in json format\"}");
                     return;
                 }
-            
+
                 yyjson_val *root = yyjson_doc_get_root(doc);
                 yyjson_val *wsgId = yyjson_obj_get(root, "wsgId");
                 yyjson_val *connId = yyjson_obj_get(root, "connId");
@@ -946,7 +946,7 @@ template <bool SSL, typename UserData> void handleRestfulSendMsg(uWS::HttpRespon
                 std::string connIdStr(yyjson_get_str(connId), yyjson_get_len(connId));
                 uWS::WebSocket<SSL, true, UserData> *clientWs = ( uWS::WebSocket<SSL, true, UserData> *)findClientWs(connIdStr);
                 WsgSocketData* clientPerSocketData = clientWs->getUserData();
-           
+
                 if (clientWs == nullptr) {
                     yyjson_doc_free(doc);
                     res->writeHeader("Connection", "keep-alive");
@@ -955,7 +955,7 @@ template <bool SSL, typename UserData> void handleRestfulSendMsg(uWS::HttpRespon
                 }
 
                 std::string actionStr(yyjson_get_str(action), yyjson_get_len(action));
-        
+
                 if (actionStr == "textMsg") {
                     const std::string_view unpackMessage(yyjson_get_str(msg), yyjson_get_len(msg));
                     auto messageQueue = queueMessage(clientPerSocketData, unpackMessage, uWS::OpCode::TEXT);
@@ -1014,40 +1014,40 @@ template <bool SSL, typename UserData> void handleRestfulSendMsg(uWS::HttpRespon
 template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
     std::string connId = to_string(req->getQuery("connId"));
     std::string queryConnPwd = to_string(req->getQuery("queryConnPwd"));
-    
+
     bool authSuccess = false;
-    
+
     if(queryConnPwd == globalConfig->getQueryConnPwd()) {
         authSuccess = true;
     }
-   
+
     //支持查询client等角色端连接信息
     uWS::WebSocket<SSL, true, wsg::WsgSocketData> *wsConn = nullptr;
-    
+
     if (authSuccess) {
         auto clientIt = serviceFinder->clientConnIdWsMap.find(connId);
         auto serverIt = serviceFinder->serverConnIdWsMap.find(connId);
         auto pusherIt = serviceFinder->pusherConnIdWsMap.find(connId);
         auto slotIt = serviceFinder->slotConnIdWsMap.find(connId);
-        
+
         if (clientIt != serviceFinder->clientConnIdWsMap.end()) {
             wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)clientIt->second;
         }
-        
+
         if (serverIt != serviceFinder->serverConnIdWsMap.end()) {
             wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)serverIt->second;
         }
-        
+
         if (pusherIt != serviceFinder->pusherConnIdWsMap.end()) {
             wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)pusherIt->second;
         }
-        
+
         if (slotIt != serviceFinder->slotConnIdWsMap.end()) {
             wsConn = (uWS::WebSocket<SSL, true, wsg::WsgSocketData>*)slotIt->second;
         }
     }
- 
-    
+
+
     std::stringstream os;
     os << "<!DOCTYPE html>" << std::endl;
     os << "<html lang=\"zh-CN\">" << std::endl;
@@ -1060,12 +1060,12 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
     os << "body{font-family:Arial,sans-serif;padding:20px;text-align:center}.search-container{max-width:600px;margin:50px auto}h1{color:#333;margin-bottom:20px}.search-box{display:flex;width:100%}input[type=text]{flex:1;padding:10px;border:1px solid #ddd;border-radius:4px 0 0 4px;font-size:16px}button{padding:10px 20px;background-color:#4caf50;color:#fff;border:none;border-radius:0 4px 4px 0;cursor:pointer;font-size:16px}button:hover{background-color:#45a049}.results{margin-top:30px;text-align:left}.result-item{padding:10px;border-bottom:1px solid #eee}.result-item:last-child{border-bottom:none}.no-results{color:#666;font-style:italic}" << std::endl;
     os << "</style>" << std::endl;
     os << "<body>" << std::endl;
-    
-    
+
+
     os << " <div class=\"search-container\">" << std::endl;
-    
+
     os << "<h1>连接查询</h1>" << std::endl;
-    
+
     os << "<div class=\"search-box\">" << std::endl;
     os << "<input type=\"text\" id=\"search-input\"" << std::endl;
     os << "value=\""<<  connId << "\"" << std::endl;
@@ -1078,10 +1078,10 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
     os << "placeholder=\"输入查询密码\">" << std::endl;
     os << "<button id=\"search-button\">查询</button>" << std::endl;
     os << "</div>" << std::endl;
-    
+
     os << "<div class=\"results\" id=\"search-results\">" << std::endl;
-    
-    
+
+
     os << "<div class=\"no-result\">" << std::endl;
     if(wsConn != nullptr) {
         wsg::WsgSocketData* wsgData = (wsg::WsgSocketData*)wsConn->getUserData();
@@ -1112,7 +1112,7 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
             os << "消息队列: " << wsgData->messageQueue->size() << "<br/>"<< std::endl;
         }
     }
-    
+
     if (authSuccess) {
         if (wsConn == nullptr) {
             os << "未找到连接信息<br/>" << std::endl;
@@ -1124,7 +1124,7 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
             os << "查询密码错误<br/>" << std::endl;
         }
     }
-    
+
     if (authSuccess) {
         os << " <br/>" << std::endl;
         os << "clients连接数量: " << serviceFinder->clientConnIdWsMap.size() << " <br/>" << std::endl;
@@ -1132,14 +1132,14 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
         os << "pusher连接数量: " << serviceFinder->pusherConnIdWsMap.size() << " <br/>" << std::endl;
         os << "busslot连接数量: " << serviceFinder->slotConnIdWsMap.size() << " <br/>" << std::endl;
     }
-    
+
     os << "</div>" << std::endl;
-    
+
     os << "</div>" << std::endl;
-    
+
     os << "</div>" << std::endl;
-    
-    
+
+
     os << " <script>" << std::endl;
     os << " document.getElementById('search-button').addEventListener('click', function() {" << std::endl;
     os << " var searchTerm = document.getElementById('search-input').value.trim();" << std::endl;
@@ -1149,10 +1149,10 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
     os << " window.location.href = url;" << std::endl;
     os << "});" << std::endl;
     os << "</script>" << std::endl;
-    
+
     os << "</body>" << std::endl;
     os << "</html>" << std::endl;
-    
+
 
     res->writeHeader("Connection", "keep-alive");
     res->end(os.str());
@@ -1162,7 +1162,7 @@ template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SS
 /**
  * @brief  bus slot 会有时会自动断开，增加ping机制进行保活。 建议小于30秒
  * @tparam SSL
- * @tparam UserData 
+ * @tparam UserData
  */
 template <bool SSL, typename UserData> void startPingForBusSlotTimer() {
     struct us_loop_t *loop = (struct us_loop_t *) uWS::Loop::get();
@@ -1180,7 +1180,7 @@ template <bool SSL, typename UserData> void startPingForBusSlotTimer() {
         startPingForBusSlotTimer<SSL, WsgSocketData>();
         us_timer_close(t);
     },
-    (15 + std::rand()%15)*1000, 0);  //保活30s一次。          
+    (15 + std::rand()%15)*1000, 0);  //保活30s一次。
 }
 
 /**
@@ -1258,12 +1258,13 @@ void runWssApp() {
         .message = [](auto *ws, std::string_view message, uWS::OpCode opCode) {
             handleMessage<true,WsgSocketData>(ws, message, opCode);
         },
-        .ping = [](auto *ws, std::string_view message){
-            handlePing<true,WsgSocketData>(ws, message);
-         },
         .drain = [](auto *ws) {
             handleDrain<true,WsgSocketData>(ws);
         },
+        .ping = [](auto *ws, std::string_view message){
+            handlePing<true,WsgSocketData>(ws, message);
+         },
+        
         .close = [](auto *ws, int code, std::string_view message) {
             handleClose<true,WsgSocketData>(ws, code, message);
         }
@@ -1300,8 +1301,8 @@ void runWsApp() {
     }).ws<WsgSocketData>("/wsg", {
         /* Settings */
         .compression = uWS::DISABLED,
-        .maxBackpressure = 1024 * 1024,
         .idleTimeout = 60,
+        .maxBackpressure = 1024 * 1024,
         .closeOnBackpressureLimit = false,
         .resetIdleTimeoutOnSend = true,
         .sendPingsAutomatically = true,
@@ -1315,12 +1316,12 @@ void runWsApp() {
         .message = [](auto *ws, std::string_view message, uWS::OpCode opCode) {
             handleMessage<false,WsgSocketData>(ws, message, opCode);
         },
-        .ping = [](auto *ws, std::string_view message){
-            handlePing<false, WsgSocketData>(ws, message);
-         },
         .drain = [](auto *ws) {
             handleDrain<false, WsgSocketData>(ws);
         },
+        .ping = [](auto *ws, std::string_view message){
+            handlePing<false, WsgSocketData>(ws, message);
+         },
         .close = [](auto *ws, int code, std::string_view message) {
             handleClose<false, WsgSocketData>(ws, code, message);
         }
@@ -1340,12 +1341,12 @@ int main(int argc, const char * argv[]) {
     gflags::SetUsageMessage("wsg usage: ");
     gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), false);
     std::srand((int)time(NULL));
-    
+
     if(useDebugConfig) {
         FLAGS_config_file = "/Users/efurture/hwssgit/wsg/wsg_config.json";
     }
 
-    
+
     std::cout << "default config file: " << FLAGS_config_file << std::endl;
     auto configFileName = FLAGS_config_file;
     auto configFileJson = wsg::util::FileUtil::readFile(configFileName);
@@ -1357,7 +1358,7 @@ int main(int argc, const char * argv[]) {
     serviceFinder =std::make_shared<wsg::ServiceFinder>();
     serviceFinder->slotConnIds = std::make_shared<std::vector<std::string>>();
     globalConfig = std::make_shared<wsg::config::Config>();
-    
+
     try {
         nlohmann::json configJson = nlohmann::json::parse(*configFileJson, nullptr, true);
         if (!wsgParseConfig(configJson, globalConfig, configFinder)) {
@@ -1366,7 +1367,7 @@ int main(int argc, const char * argv[]) {
         }
         auto config = globalConfig.get();
         std::cout << globalConfig->getWsgId() << " use protocol " << globalConfig->getProtocol() << " at port " << globalConfig->getPort() << std::endl;
-        
+
         std::cout << "you can query connect info by url" << std::endl;
         if (globalConfig->getProtocol() == "wss") {
             std::cout << "https://127.0.0.1:" << globalConfig->getPort()
@@ -1375,7 +1376,7 @@ int main(int argc, const char * argv[]) {
             std::cout << "http://127.0.0.1:" << globalConfig->getPort()
             <<"/queryConn.htm" << std::endl;
         }
-        
+
     } catch(nlohmann::json::type_error e) {
         std::cout << e.what() << std::endl;
         return 0;
@@ -1389,7 +1390,7 @@ int main(int argc, const char * argv[]) {
     } else {
         runWsApp();
     }
-   
+
     gflags::ShutDownCommandLineFlags();
     return 0;
 }

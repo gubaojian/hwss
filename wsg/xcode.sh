@@ -1,3 +1,5 @@
+## source config.sh
+. ./config.sh
 rm -rf xbuild
 mkdir -p xbuild
 ## debug build

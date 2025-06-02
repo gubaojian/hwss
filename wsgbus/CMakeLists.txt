@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.30.0)
+cmake_minimum_required(VERSION 3.16)
 project(wsgbus)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -6,7 +6,6 @@ set(CMAKE_CXX_STANDARD 20)
 
 set(CMAKE_C_FLAGS "${CMAKE_CXX_FLAGS} -DLIBUS_USE_OPENSSL -DUWS_HTTPRESPONSE_NO_WRITEMARK ")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DLIBUS_USE_OPENSSL -DUWS_HTTPRESPONSE_NO_WRITEMARK ")
-
 
 
 if(CMAKE_BUILD_TYPE MATCHES "Debug")
@@ -32,7 +31,7 @@ add_subdirectory(third_party)
 
 include_directories(${CMAKE_SOURCE_DIR}/third_party)
 include_directories(${CMAKE_SOURCE_DIR}/third_party/include)
-include_directories(${CMAKE_SOURCE_DIR}/third_party/zlib-1.2.12)
+include_directories(${CMAKE_SOURCE_DIR}/third_party/zlib-1.3.1)
 include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/src/)  
 include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/src)  
 include_directories(${CMAKE_SOURCE_DIR}/third_party/json-3.11.3/single_include/nlohmann)  
@@ -44,50 +43,74 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/stduuid/include)
 include_directories(${CMAKE_SOURCE_DIR}/third_party/uuid_v4)  
 
 
-set(BOOST_INSTALL_DIR ${CMAKE_SOURCE_DIR}/third_party/build/boost)
-set(OPENSSL_INSTALL_DIR ${CMAKE_SOURCE_DIR}/third_party/build/openssl)
 
 
-include_directories(${BOOST_INSTALL_DIR}/include)
+set(OPENSSL_DIR $ENV{OPENSSL_DIR})
+set(BOOST_DIR $ENV{BOOST_DIR})
+if(OPENSSL_DIR)
+   message("config OPENSSL_DIR from env ${OPENSSL_DIR}")
+   message("config BOOST_DIR from env ${BOOST_DIR}")
+else()
+   if(APPLE)
+    set(OPENSSL_DIR "/Users/efurture/wsgdeps/openssl")
+    set(BOOST_DIR /Users/efurture/wsgdeps/boost)
+   elseif(UNIX AND NOT APPLE)
+      set(OPENSSL_DIR "/home/efurture/wsgdeps/openssl")
+      set(BOOST_DIR /home/efurture/wsgdeps/boost)
+   else()
+     message("当前系统是 Windows，暂时不支持")
+   endif()
+endif()
 
-include_directories(${OPENSSL_INSTALL_DIR}/include)
+
+
+include_directories(${BOOST_DIR}/include)
+
+include_directories(${OPENSSL_DIR}/include)
 
 include_directories(/usr/local/include)  
 
-message("BOOST DIR ${BOOST_INSTALL_DIR}")
-message("OPENSSL_DIR ${OPENSSL_INSTALL_DIR}")
+message("BOOST DIR ${BOOST_DIR}")
+message("OPENSSL_DIR ${OPENSSL_DIR}")
 
 ## 静态库
 set(CMAKE_FIND_LIBRARY_SUFFIXES .a ${CMAKE_FIND_LIBRARY_SUFFIXES})
 
-find_library(crypto_STATIC_LIB NAMES crypto PATHS ${OPENSSL_INSTALL_DIR}/lib NO_DEFAULT_PATH
+find_library(crypto_STATIC_LIB NAMES crypto PATHS ${OPENSSL_DIR}/lib NO_DEFAULT_PATH
     STATIC)
 
-find_library(ssl_STATIC_LIB NAMES ssl PATHS ${OPENSSL_INSTALL_DIR}/lib NO_DEFAULT_PATH
+find_library(ssl_STATIC_LIB NAMES ssl PATHS ${OPENSSL_DIR}/lib NO_DEFAULT_PATH
     STATIC)
-
-find_library(ZLIB_LIB z ${CMAKE_SOURCE_DIR}/third_party/zlib-1.2.12/ NO_DEFAULT_PATH STATIC)
-
-
 
 if(NOT EXISTS ${crypto_STATIC_LIB})
-   message(FATAL_ERROR "crypto static library not found, please run build_deps.sh")
+   find_library(crypto_STATIC_LIB NAMES crypto PATHS ${OPENSSL_DIR}/lib64 NO_DEFAULT_PATH
+    STATIC)
+   find_library(ssl_STATIC_LIB NAMES ssl PATHS ${OPENSSL_DIR}/lib64 NO_DEFAULT_PATH
+    STATIC)
+endif()
+
+find_library(ZLIB_LIB z ${CMAKE_SOURCE_DIR}/third_party/zlib-1.3.1/ NO_DEFAULT_PATH STATIC)
+
+if(NOT EXISTS ${ssl_STATIC_LIB})
+   message(FATAL_ERROR "ssl static library not found, please install openssl to config.sh dir")
+else()
+   message("find ssl static ${ssl_STATIC_LIB}")
+endif()
+    
+if(NOT EXISTS ${crypto_STATIC_LIB})
+   message(FATAL_ERROR "crypto static library not found, please install openssl to config.sh dir")
 else()
    message("find crypto static ${crypto_STATIC_LIB} ")
 endif()
 
 
-if(NOT EXISTS ${ssl_STATIC_LIB})
-   message(FATAL_ERROR "ssl static library not found, please run build_deps.sh")
-else()
-   message("find ssl static ${ssl_STATIC_LIB}")
-endif()
-
 if(NOT EXISTS ${ZLIB_LIB})
-   message(FATAL_ERROR "zlib static library not found, please run build_deps.sh")
+   message(FATAL_ERROR "zlib static library not found, please run deps_build.sh")
 else()
    message("find zlib static ${ZLIB_LIB}")
 endif()
+
+message ("${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/uSockets.a")
 
 
 set(WSGBUS_COMMON_SOURCES
@@ -123,10 +146,10 @@ add_executable(wsgbus
 
 target_link_libraries(
   wsgbus
-  ${crypto_STATIC_LIB}
-  ${ssl_STATIC_LIB}
-  ${ZLIB_LIB}
   ${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/uSockets.a
+  ${ssl_STATIC_LIB}
+  ${crypto_STATIC_LIB}
+  ${ZLIB_LIB}
   yyjson
   gflags::gflags
 )

@@ -1,5 +1,5 @@
 ## cmake version
-cmake_minimum_required(VERSION 3.30.0)
+cmake_minimum_required(VERSION 3.16)
 
 ## project name
 project(wsg)
@@ -13,6 +13,22 @@ set(CMAKE_CXX_STANDARD 20)
 
 set(CMAKE_C_FLAGS "${CMAKE_CXX_FLAGS} -DLIBUS_USE_OPENSSL -DUWS_HTTPRESPONSE_NO_WRITEMARK ")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DLIBUS_USE_OPENSSL -DUWS_HTTPRESPONSE_NO_WRITEMARK ")
+
+
+set(OPENSSL_DIR $ENV{OPENSSL_DIR})
+if(OPENSSL_DIR)
+   message("config OPENSSL_DIR from env ${OPENSSL_DIR}")
+else()
+   if(APPLE)
+    set(OPENSSL_DIR "/Users/efurture/wsgdeps/openssl")
+   elseif(UNIX AND NOT APPLE)
+      set(OPENSSL_DIR "/home/efurture/wsgdeps/openssl")
+   else()
+     message("当前系统是 Windows，暂时不支持")
+   endif()
+endif()
+
+ message("OPENSSL_DIR  ${OPENSSL_DIR} ")
 
 
 
@@ -50,7 +66,7 @@ include_directories(${gtest_build_include_dirs})
 
 include_directories(${CMAKE_SOURCE_DIR}/third_party/googletest-1.15.2/googletest/include)
 
-include_directories(${CMAKE_SOURCE_DIR}/third_party/zlib-1.2.12)
+include_directories(${CMAKE_SOURCE_DIR}/third_party/zlib-1.3.1)
 
 include_directories(${CMAKE_SOURCE_DIR}/third_party/uWebSockets/src/)  
 
@@ -107,48 +123,50 @@ find_library(UUID_STATIC_LIB uuid ${CMAKE_SOURCE_DIR}/third_party/libuuid-1.0.3/
 ## 添加NO_DEFAULT_PATH 仅从路径里面找，防止找到系统的共享库
 ## https://cmake.org/cmake/help/v3.3/command/find_library.html
 ## 修改后删除build的目录下的CMakeCache.txt生效
-find_library(ZLIB_LIB z ${CMAKE_SOURCE_DIR}/third_party/zlib-1.2.12/ NO_DEFAULT_PATH)
-
-find_library(BORINGSSL_crypto_STATIC_LIB crypto ${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/boringssl/build/crypto NO_DEFAULT_PATH)
-
-find_library(BORINGSSL_ssl_STATIC_LIB ssl ${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/boringssl/build/ssl NO_DEFAULT_PATH)
+find_library(ZLIB_LIB z ${CMAKE_SOURCE_DIR}/third_party/zlib-1.3.1/ NO_DEFAULT_PATH)
 
 
-#find_library(BORINGSSL_crypto_STATIC_LIB crypto /usr/local/Cellar/openssl@3/3.3.1/lib NO_DEFAULT_PATH)
+find_library(crypto_STATIC_LIB NAMES crypto PATHS ${OPENSSL_DIR}/lib NO_DEFAULT_PATH
+    STATIC)
 
-#find_library(BORINGSSL_ssl_STATIC_LIB ssl /usr/local/Cellar/openssl@3/3.3.1/lib NO_DEFAULT_PATH)
+find_library(ssl_STATIC_LIB NAMES ssl PATHS ${OPENSSL_DIR}/lib NO_DEFAULT_PATH
+    STATIC)
+
+if(NOT EXISTS ${crypto_STATIC_LIB})
+   find_library(crypto_STATIC_LIB NAMES crypto PATHS ${OPENSSL_DIR}/lib64 NO_DEFAULT_PATH
+    STATIC)
+   find_library(ssl_STATIC_LIB NAMES ssl PATHS ${OPENSSL_DIR}/lib64 NO_DEFAULT_PATH
+    STATIC)
+endif()
 
 
-
-
-
-message("uuiddd ${UUID_STATIC_LIB} found ${ZLIB_LIB} ${BORINGSSL_ssl_STATIC_LIB} ")
+message("uuiddd ${UUID_STATIC_LIB} found ${ZLIB_LIB} ${ssl_STATIC_LIB} ")
 
 
 if(NOT EXISTS ${ZLIB_LIB})
-   message(FATAL_ERROR "zlib static library not found, please run build_deps.sh")
+   message(FATAL_ERROR "zlib static library not found, please run deps_build.sh")
 else()
    message("find zlib static ${ZLIB_LIB}")
 endif()
 
 if(NOT EXISTS ${UUID_STATIC_LIB})
-   message(FATAL_ERROR "uuid static library not found, please run build_deps.sh")
+   message(FATAL_ERROR "uuid static library not found, please run deps_build.sh")
 else()
    message("find uuid static ${UUID_STATIC_LIB}")
 endif()
 
 
-if(NOT EXISTS ${BORINGSSL_crypto_STATIC_LIB})
-   message(FATAL_ERROR "crypto static library not found, please run build_deps.sh")
+if(NOT EXISTS ${crypto_STATIC_LIB})
+   message(FATAL_ERROR "crypto static library not found, please run config.sh and config OPENSSL_DIR ")
 else()
-   message("find crypto static ${BORINGSSL_crypto_STATIC_LIB}")
+   message("find crypto static ${crypto_STATIC_LIB}")
 endif()
 
 
-if(NOT EXISTS ${BORINGSSL_ssl_STATIC_LIB})
-   message(FATAL_ERROR "ssl static library not found, please run build_deps.sh")
+if(NOT EXISTS ${ssl_STATIC_LIB})
+   message(FATAL_ERROR "ssl static library not found, please run config.sh  and config OPENSSL_DIR ")
 else()
-   message("find ssl static ${BORINGSSL_ssl_STATIC_LIB}")
+   message("find ssl static ${ssl_STATIC_LIB}")
 endif()
 
 
@@ -213,8 +231,8 @@ target_link_libraries(
   wsg
   ${UUID_STATIC_LIB}
   ${ZLIB_LIB}
-  ${BORINGSSL_crypto_STATIC_LIB}
-  ${BORINGSSL_ssl_STATIC_LIB}
+  ${ssl_STATIC_LIB}
+  ${crypto_STATIC_LIB}
   ${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/uSockets.a
   yyjson
   base64
@@ -230,14 +248,14 @@ add_executable(wsg_test
        test/uuid_bench_test_main.cc
        test/wsg_test.cc
   )
-
+  
 
 target_link_libraries(
   wsg_test
   ${UUID_STATIC_LIB}
   ${ZLIB_LIB}
-  ${BORINGSSL_crypto_STATIC_LIB}
-  ${BORINGSSL_ssl_STATIC_LIB}
+  ${ssl_STATIC_LIB}
+  ${crypto_STATIC_LIB}
   ${CMAKE_SOURCE_DIR}/third_party/uWebSockets/uSockets/uSockets.a
   yyjson
   gflags::gflags

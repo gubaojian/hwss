@@ -241,7 +241,7 @@ AUTOMAKE = ${SHELL} /Users/efurture/hwssgit/wsg/third_party/libuuid-1.0.3/missin
 AWK = awk
 CC = gcc
 CCDEPMODE = depmode=gcc3
-CFLAGS = -g -O2
+CFLAGS =  -I/Users/efurture/wsgdeps/openssl/include
 CPP = gcc -E
 CPPFLAGS = 
 CYGPATH_W = echo

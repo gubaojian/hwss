@@ -8,9 +8,9 @@ cd uSockets
 git submodule init
 git submodule update
 
-cd boringssl
-git submodule init
-git submodule update
+## cd boringssl
+## git submodule init
+## git submodule update
 
 
 ## 代理下载代码

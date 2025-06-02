@@ -1,3 +1,5 @@
+## source config.sh
+. ./config.sh
 cd third_party/uWebSockets
 cd uSockets
 ## boringssl暂时不需要，统一openssl和websocketpp统一
@@ -17,9 +19,10 @@ mkdir -p build
 cmake -B build && cmake --build build
 cd ..
 
-make WITH_OPENSSL=1
+##uWebsockets不需要build
+## make WITH_OPENSSL=1
 cd ..
-cd zlib-1.2.12
+cd zlib-1.3.1
 ./configure
 make -j4
 cd ..

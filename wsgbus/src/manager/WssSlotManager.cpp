@@ -126,7 +126,8 @@ namespace wsg {
                 //router current only handle json text
                 if(msg->get_opcode() == websocketpp::frame::opcode::value::TEXT
                    || msg->get_opcode() == websocketpp::frame::opcode::value::BINARY) {
-                    handleMessage(msg->get_payload(), connWsgId, true);
+                    auto itMsg = std::make_shared<std::string>(msg->get_payload());
+                    handleMessage(itMsg, connWsgId, true);
                 }
             });
             
@@ -176,26 +177,24 @@ namespace wsg {
 
         }
     
-    void WssSlotManager::postMessage(const std::string &msg, const std::string &fromWsgId) {
+    void WssSlotManager::postMessage(const std::shared_ptr<std::string> &msg, const std::string &fromWsgId) {
             if(wssSlotsMap.empty()) {
                 return;
             }
-            std::shared_ptr<std::string> cpMsg = std::make_shared<std::string>(msg);
-            std::shared_ptr<std::string> cpFromWsgId = std::make_shared<std::string>(fromWsgId);
-            boost::asio::post(tlsClient->get_io_service(), [this, cpMsg, cpFromWsgId] {
-                handleMessage(*cpMsg, *cpFromWsgId, false);
+            boost::asio::post(tlsClient->get_io_service(), [this, msg, fromWsgId] {
+                handleMessage(msg, fromWsgId, false);
             });
         }
     
-        void WssSlotManager::handleMessage(const std::string &msg,
+        void WssSlotManager::handleMessage(const std::shared_ptr<std::string> &msg,
                                               const std::string& fromWsgId,
                                               const bool needTryRoute) {
-            if(msg.empty()
-               || msg.at(0) != '{') {
+            if(msg->empty()
+               || msg->at(0) != '{') {
                return ;
             }
             simdjson::ondemand::document  doc;
-            simdjson::padded_string paddedJson = simdjson::padded_string(msg);
+            simdjson::padded_string paddedJson = simdjson::padded_string(*msg);
             auto error = jsonParser.iterate(paddedJson).get(doc);
             if (error) {
                 return;
@@ -212,8 +211,7 @@ namespace wsg {
             }
             auto connIt = wssConnMap.find(toWsgId);
             if (connIt != wssConnMap.end()) {
-                connIt->second->messageQueue->push(msg);
-                connIt->second->inMessageCount++;
+                queueMessage(connIt->second, msg);
                 flushMessageQueue(toWsgId);
                 return;
             }
@@ -223,9 +221,22 @@ namespace wsg {
             }
         }
     
+    void WssSlotManager::queueMessage(const std::shared_ptr<wss_connection_info>& conn, const std::shared_ptr<std::string>& msg){
+        if (!conn->messageQueue) {
+            conn->messageQueue = std::make_shared<std::queue<std::shared_ptr<std::string>>>();
+        }
+        conn->messageQueue->push(msg);
+        conn->inMessageCount++;
+    }
+    
     void WssSlotManager::flushMessageQueue(const std::string &toWsgId) {
         auto connIt = wssConnMap.find(toWsgId);
         if (connIt == wssConnMap.end()) {
+            return;
+        }
+        
+        //没有消息
+        if (!connIt->second->messageQueue) {
             return;
         }
         
@@ -291,8 +302,8 @@ namespace wsg {
                 break;
             }
             auto frontMessage = connIt->second->messageQueue->front();
-            auto sendMessage = connIt->second->conn->get_message(websocketpp::frame::opcode::value::BINARY, frontMessage.size());
-            sendMessage->set_payload(frontMessage);
+            auto sendMessage = connIt->second->conn->get_message(websocketpp::frame::opcode::value::BINARY, frontMessage->size());
+            sendMessage->set_payload(*frontMessage);
             sendMessage->set_compressed(false); //disable compress
             websocketpp::lib::error_code send_error = connIt->second->conn->send(sendMessage);
             if (send_error) {
