@@ -21,7 +21,7 @@ CFLAGS= -I/Users/efurture/wsgdeps/openssl/include -DHAVE_HIDDEN
 #           -Wstrict-prototypes -Wmissing-prototypes
 
 SFLAGS= -I/Users/efurture/wsgdeps/openssl/include -fPIC -DHAVE_HIDDEN
-LDFLAGS= -L/Users/efurture/wsgdeps/openssl/lib/ -lcrypto -lssl
+LDFLAGS=
 TEST_LIBS=-L. libz.a
 LDSHARED=gcc -dynamiclib -install_name ${exec_prefix}/lib/libz.1.dylib -compatibility_version 1 -current_version 1.3.1
 CPP=
