@@ -163,8 +163,10 @@ namespace wsg {
         if (wsSlotsMap.empty()) {
             return;
         }
-        boost::asio::post(plainClient->get_io_service(), [this, msg, fromWsgId] {
-            handleMessage(msg, fromWsgId, false);
+        
+        std::shared_ptr<std::string> cpFromWsgId = std::make_shared<std::string>(fromWsgId);
+        boost::asio::post(plainClient->get_io_service(), [this, msg, cpFromWsgId] {
+            handleMessage(msg, *cpFromWsgId, false);
         });
     }
        
