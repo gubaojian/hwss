@@ -70,7 +70,7 @@ namespace wsg {
         const uint8_t StatusAuthed = 2;
 
         struct WsgMessage { //缓存的message。
-            std::string msg;    //消息内容
+            std::shared_ptr<std::string> msg;    //消息内容
             uWS::OpCode opCode; //消息格式
         };
 

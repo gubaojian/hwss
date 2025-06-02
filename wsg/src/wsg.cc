@@ -451,12 +451,13 @@ std::shared_ptr<std::queue<WsgMessage>> queueMessage(WsgSocketData* perSocketDat
     const std::string_view& message,
     const uWS::OpCode& opCode) {
     std::shared_ptr<std::queue<WsgMessage>> messageQueue = perSocketData->messageQueue;
-    wsg::WsgMessage WsgMessage = {std::string(message.data(), message.size()), opCode};
+    auto msg = std::make_shared<std::string>(message);
+    wsg::WsgMessage wsgMessage = {msg, opCode};
     if (messageQueue == nullptr) {
          messageQueue = std::make_shared<std::queue<wsg::WsgMessage>>();
          perSocketData->messageQueue = messageQueue;
     }
-    messageQueue->push(WsgMessage);
+    messageQueue->push(wsgMessage);
     return messageQueue;
 }
 
@@ -539,7 +540,7 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
                 auto messageQueue = queueMessage(serverPerSocketData, packMessage, uWS::OpCode::BINARY);
                  if(messageQueue->size() == 1) { //no send pressure
                     const WsgMessage&  frontMessage = messageQueue->front();
-                    auto status = serverWs->send(frontMessage.msg, frontMessage.opCode);
+                    auto status = serverWs->send(*frontMessage.msg, frontMessage.opCode);
                     if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
                         messageQueue->pop();
                         serverPerSocketData->outMessageCount++;
@@ -579,7 +580,7 @@ template <bool SSL, typename UserData> void forwardMessageToServer(uWS::WebSocke
                 auto messageQueue = queueMessage(serverPerSocketData, packMessage, uWS::OpCode::BINARY);
                 if(messageQueue->size() == 1) { //no send pressure
                     const WsgMessage&  frontMessage = messageQueue->front();
-                    auto status = serverWs->send(frontMessage.msg, frontMessage.opCode);
+                    auto status = serverWs->send(*frontMessage.msg, frontMessage.opCode);
                     if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
                         messageQueue->pop();
                         serverPerSocketData->outMessageCount++;
@@ -616,7 +617,7 @@ template <bool SSL, typename UserData> void forwardMessageToBus(const std::strin
     if(messageQueue->size() == 1) {
         const WsgMessage&  frontMessage = messageQueue->front();
         //二进制和文本都行，用二进制兼容文本，提升效率
-        auto status = slotWS->send(frontMessage.msg, frontMessage.opCode);
+        auto status = slotWS->send(*frontMessage.msg, frontMessage.opCode);
         if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
             messageQueue->pop();
             slotPerSocketData->outMessageCount++;
@@ -725,7 +726,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 auto messageQueue = queueMessage(clientPerSocketData, unpackMessage, uWS::OpCode::TEXT);
                 if(messageQueue->size() == 1) {
                     const WsgMessage& frontMessage = messageQueue->front();
-                    auto status =clientWs->send(frontMessage.msg, frontMessage.opCode);
+                    auto status =clientWs->send(*frontMessage.msg, frontMessage.opCode);
                     if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
                         messageQueue->pop();
                         clientPerSocketData->outMessageCount++;
@@ -747,7 +748,7 @@ template <bool SSL, typename UserData> void handleMessage(uWS::WebSocket<SSL, tr
                 auto messageQueue = queueMessage(clientPerSocketData, unpackMessage, uWS::OpCode::BINARY);
                 if(messageQueue->size() == 1) {
                      const WsgMessage&  frontMessage = messageQueue->front();
-                    auto status = clientWs->send(frontMessage.msg, frontMessage.opCode);
+                    auto status = clientWs->send(*frontMessage.msg, frontMessage.opCode);
                     if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
                         messageQueue->pop();
                         clientPerSocketData->outMessageCount++;
@@ -791,7 +792,7 @@ template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true
 
     while (!messages->empty()) {
         const WsgMessage&  message = messages->front();
-        auto status = ws->send(message.msg, message.opCode);
+        auto status = ws->send(*message.msg, message.opCode);
         if (status ==  uWS::WebSocket<SSL, true, UserData>::SendStatus::BACKPRESSURE) {
             perSocketData->outMessageCount++;
             messages->pop();
@@ -961,7 +962,7 @@ template <bool SSL, typename UserData> void handleRestfulSendMsg(uWS::HttpRespon
                     auto messageQueue = queueMessage(clientPerSocketData, unpackMessage, uWS::OpCode::TEXT);
                     if(messageQueue->size() == 1) {
                         const WsgMessage& frontMessage = messageQueue->front();
-                        auto status =clientWs->send(frontMessage.msg, frontMessage.opCode);
+                        auto status =clientWs->send(*frontMessage.msg, frontMessage.opCode);
                         if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
                             messageQueue->pop();
                             clientPerSocketData->outMessageCount++;
@@ -984,7 +985,7 @@ template <bool SSL, typename UserData> void handleRestfulSendMsg(uWS::HttpRespon
                     auto messageQueue = queueMessage(clientPerSocketData, unpackMessage, uWS::OpCode::BINARY);
                     if(messageQueue->size() == 1) {
                         const WsgMessage&  frontMessage = messageQueue->front();
-                        auto status = clientWs->send(frontMessage.msg, frontMessage.opCode);
+                        auto status = clientWs->send(*frontMessage.msg, frontMessage.opCode);
                         if (status !=  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
                             messageQueue->pop();
                             clientPerSocketData->outMessageCount++;
