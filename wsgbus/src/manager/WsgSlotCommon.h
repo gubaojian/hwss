@@ -13,6 +13,9 @@
 #include <chrono>
 #include <map>
 #include <set>
+#include <queue>
+#include <list>
+#include <deque>
 #include <cstdlib>
 #include <unistd.h>
 #include "simdjson/simdjson.h"
