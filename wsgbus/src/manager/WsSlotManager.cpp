@@ -113,7 +113,8 @@ namespace wsg {
                 if(msg->get_opcode() == websocketpp::frame::opcode::value::TEXT
                    || msg->get_opcode() == websocketpp::frame::opcode::value::BINARY) {
                     auto itMsg = std::make_shared<std::string>(msg->get_payload());
-                    handleMessage(itMsg, connWsgId, true);
+                    auto fromWsgId = std::make_shared<std::string>(connWsgId);
+                    handleMessage(itMsg, fromWsgId, true);
                 }
                 
             });
@@ -159,18 +160,17 @@ namespace wsg {
             client->connect(conn);
         }
     
-    void WsSlotManager::postMessage(const std::shared_ptr<std::string> &msg, const std::string &fromWsgId) {
+    void WsSlotManager::postMessage(const std::shared_ptr<std::string> &msg, const std::shared_ptr<std::string>& fromWsgId) {
         if (wsSlotsMap.empty()) {
             return;
         }
         
-        std::shared_ptr<std::string> cpFromWsgId = std::make_shared<std::string>(fromWsgId);
-        boost::asio::post(plainClient->get_io_service(), [this, msg, cpFromWsgId] {
-            handleMessage(msg, *cpFromWsgId, false);
+        boost::asio::post(plainClient->get_io_service(), [this, msg, fromWsgId] {
+            handleMessage(msg, fromWsgId, false);
         });
     }
        
-        void WsSlotManager::handleMessage(const std::shared_ptr<std::string> &msg, const std::string &fromWsgId, const bool needRoute) {
+        void WsSlotManager::handleMessage(const std::shared_ptr<std::string> &msg, const std::shared_ptr<std::string> &fromWsgId, const bool needRoute) {
             if(msg->empty()
                || msg->at(0) != '{') { //only handle valid json
                 return ;
@@ -180,20 +180,20 @@ namespace wsg {
             auto error = jsonParser.iterate(paddedJson).get(doc);
             if (error) {
                 if (wsgBusSlotDebug) {
-                   std::cout << fromWsgId << " send wrong format message" << std::endl;
+                   std::cout << *fromWsgId << " send wrong format message" << std::endl;
                 }
                 return;
             }
             auto wsgId = doc["wsgId"].get_string();
             if (wsgId.error()) {
                 if (wsgBusSlotDebug) {
-                    std::cout << fromWsgId << " send wrong format message, missing wsgId" << std::endl;
+                    std::cout << *fromWsgId << " send wrong format message, missing wsgId" << std::endl;
                 }
                 return;
             }
             
             std::string toWsgId(wsgId.value().data(), wsgId.value().size());
-            if (fromWsgId == toWsgId) {
+            if (toWsgId == (*fromWsgId)) {
                 return;
             }
             

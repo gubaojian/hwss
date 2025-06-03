@@ -127,7 +127,8 @@ namespace wsg {
                 if(msg->get_opcode() == websocketpp::frame::opcode::value::TEXT
                    || msg->get_opcode() == websocketpp::frame::opcode::value::BINARY) {
                     auto itMsg = std::make_shared<std::string>(msg->get_payload());
-                    handleMessage(itMsg, connWsgId, true);
+                    auto fromWsgId = std::make_shared<std::string>(connWsgId);
+                    handleMessage(itMsg, fromWsgId, true);
                 }
             });
             
@@ -177,19 +178,17 @@ namespace wsg {
 
         }
     
-    void WssSlotManager::postMessage(const std::shared_ptr<std::string> &msg, const std::string &fromWsgId) {
+    void WssSlotManager::postMessage(const std::shared_ptr<std::string> &msg, const std::shared_ptr<std::string> &fromWsgId) {
             if(wssSlotsMap.empty()) {
                 return;
             }
-        
-            std::shared_ptr<std::string> cpFromWsgId = std::make_shared<std::string>(fromWsgId);
-            boost::asio::post(tlsClient->get_io_service(), [this, msg, cpFromWsgId] {
-                handleMessage(msg, *cpFromWsgId, false);
+            boost::asio::post(tlsClient->get_io_service(), [this, msg, fromWsgId] {
+                handleMessage(msg, fromWsgId, false);
             });
         }
     
         void WssSlotManager::handleMessage(const std::shared_ptr<std::string> &msg,
-                                              const std::string& fromWsgId,
+                                              const std::shared_ptr<std::string>& fromWsgId,
                                               const bool needTryRoute) {
             if(msg->empty()
                || msg->at(0) != '{') {
@@ -203,12 +202,12 @@ namespace wsg {
             }
             auto wsgId = doc["wsgId"].get_string();
             if (wsgId.error()) {
-                std::cout << fromWsgId << "send wrong format message" << std::endl;
+                std::cout << *fromWsgId << "send wrong format message" << std::endl;
                 return;
             }
             
             std::string toWsgId(wsgId.value().data(), wsgId.value().size());
-            if (toWsgId == fromWsgId) {
+            if (toWsgId == *fromWsgId) {
                 return;
             }
             auto connIt = wssConnMap.find(toWsgId);
@@ -219,7 +218,7 @@ namespace wsg {
             }
             //默认到ws协议的处理
             if (needTryRoute) {
-                routeMessageToWsGatewayManager(msg,fromWsgId);
+                routeMessageToWsGatewayManager(msg, fromWsgId);
             }
         }
     

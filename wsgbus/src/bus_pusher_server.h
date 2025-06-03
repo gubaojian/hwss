@@ -25,7 +25,7 @@ namespace wsg {
     
     std::shared_ptr<ServiceFinder> serviceFinder;   
     simdjson::ondemand::parser jsonParser; 
-    std::string fromPusherSource = "fromBusPusherSource";
+    const std::shared_ptr<std::string> fromPusherSource = std::make_shared<std::string>("fromBusPusher");
     
     struct WsgMessage { //缓存的message。
         std::string msg;    //消息内容

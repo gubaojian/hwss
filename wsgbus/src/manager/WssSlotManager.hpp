@@ -19,14 +19,14 @@ namespace wsg {
           public:
             void run();
             void postMessage(const std::shared_ptr<std::string> &msg,
-                             const std::string& fromWsgId);
+                             const std::shared_ptr<std::string>& fromWsgId);
         public:
             void setSlotsMap(std::unordered_map<std::string,WsgSlot> map) {
                 wssSlotsMap = map;
             }
           private:
             void handleMessage(const std::shared_ptr<std::string>& message,
-                               const std::string& fromWsgId,
+                               const std::shared_ptr<std::string>& fromWsgId,
                                const bool needTryRoute);
             void connectGatewaySlot(const std::string& connWsgId);
             void pingGatewaySlotTimer();
