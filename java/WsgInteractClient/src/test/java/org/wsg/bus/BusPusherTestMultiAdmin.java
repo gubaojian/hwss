@@ -104,6 +104,8 @@ public class BusPusherTestMultiAdmin {
             wsgInteractClient2.sendTextMessage(wsgId2, connId, message);
         }
         wsgInteractClient.sendTextMessage(wsgId2, connId, "#end_");
+        System.gc();
+        System.gc();
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 }

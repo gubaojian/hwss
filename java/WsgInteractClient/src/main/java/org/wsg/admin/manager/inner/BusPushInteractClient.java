@@ -19,9 +19,13 @@ import java.util.concurrent.Executors;
 
 /**
  *  推送到消息总线，由消息总线进行消息分发。
+ *  用packExecutor会导致消息都放到队列中，消息堆积时内存占用内存过大。序列化开销导致性能会卡在packExecutor也会影响性能。
+ *  通过去掉packExecutor限制，通过序列化性能来限制发送速率来解决这个问题，并且解除序列化瓶颈。
+ *  发送尽量保证同一个connId的消息，发送的有序性.
+ *  如果效率优先可增加线程池处理数量。或者connId进行线程池绑定，增加效率处理。
+ *  如果server push场景，可增加处理数量。把有序性要求降低一些。
  * */
 public class BusPushInteractClient extends WebSocketClient {
-     private Executor packExecutor;
     private volatile Timer timer;
     private volatile LinkedList<String> cacheQueue;
     private volatile boolean isShutdown = false;
@@ -30,10 +34,6 @@ public class BusPushInteractClient extends WebSocketClient {
 
     public BusPushInteractClient(URI serverUri) {
         super(serverUri);
-        // 发送尽量保证同一个connId的消息，发送的有序性.
-        // 如果效率优先可增加线程池处理数量。或者connId进行线程池绑定，增加效率处理。
-        // 如果server push场景，可增加处理数量。把有序性要求降低一些。
-        this.packExecutor = Executors.newSingleThreadExecutor();
         this.cacheQueue = new LinkedList<>();
     }
 
@@ -99,9 +99,7 @@ public class BusPushInteractClient extends WebSocketClient {
     }
 
     private void shutExecutors() {
-        if (packExecutor instanceof ExecutorService) {
-            ((ExecutorService) packExecutor).shutdown();
-        }
+
     }
 
     public void shutDown() {
@@ -120,15 +118,8 @@ public class BusPushInteractClient extends WebSocketClient {
         source.put(ProtocolKeys.WSGID, wsgId);
         source.put(ProtocolKeys.ACTION, ProtocolValues.ACTION_TEXT_MESSAGE);
         checkSource(source);
-        packExecutor.execute(new Runnable() {
-            @Override
-            public void run() {
-                if (!isShutdown()) {
-                    String packMessage = JSON.toJSONString(source);
-                    sendPackMessage(packMessage);
-                }
-            }
-        });
+        String packMessage = JSON.toJSONString(source);
+        sendPackMessage(packMessage);
     }
 
     public void sendBinaryMessage(String wsgId, String connId, byte[] message) {
@@ -139,17 +130,10 @@ public class BusPushInteractClient extends WebSocketClient {
         source.put(ProtocolKeys.CONNID, connId);
         source.put(ProtocolKeys.WSGID, wsgId);
         source.put(ProtocolKeys.ACTION, ProtocolValues.ACTION_BINARY_MESSAGE);
-        packExecutor.execute(new Runnable() {
-            @Override
-            public void run() {
-                if (!isShutdown()) {
-                    String base64Message = Base64.getEncoder().encodeToString(message);
-                    source.put(ProtocolKeys.MSG, base64Message);
-                    String packMessage = JSON.toJSONString(source);
-                    sendPackMessage(packMessage);
-                }
-            }
-        });
+        String base64Message = Base64.getEncoder().encodeToString(message);
+        source.put(ProtocolKeys.MSG, base64Message);
+        String packMessage = JSON.toJSONString(source);
+        sendPackMessage(packMessage);
     }
 
     public void closeWsgClientConn(String wsgId, String connId, String reason) {
@@ -165,15 +149,8 @@ public class BusPushInteractClient extends WebSocketClient {
         source.put(ProtocolKeys.ACTION, ProtocolValues.ACTION_CLOSE);
         source.put(ProtocolKeys.MSG, reason);
         checkSource(source);
-        packExecutor.execute(new Runnable() {
-            @Override
-            public void run() {
-                if (!isShutdown()) {
-                    String packMessage = JSON.toJSONString(source);
-                    sendPackMessage(packMessage);
-                }
-            }
-        });
+        String packMessage = JSON.toJSONString(source);
+        sendPackMessage(packMessage);
     }
 
     private void checkSource(Map<String,String> source) {
@@ -230,14 +207,6 @@ public class BusPushInteractClient extends WebSocketClient {
 
     public void setShutdown(boolean shutdown) {
         isShutdown = shutdown;
-    }
-
-    public Executor getPackExecutor() {
-        return packExecutor;
-    }
-
-    public void setPackExecutor(Executor packExecutor) {
-        this.packExecutor = packExecutor;
     }
 
     public LinkedList<String> getCacheQueue() {

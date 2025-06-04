@@ -264,8 +264,8 @@ namespace wsg {
                 connIt->second->outRate = 0;
             }
             
-            //ws单连速度快，速度能达到200MB/S，超过速度限制，延迟100ms后再发送
-            //写的过快，网络层处理不了，也会堆积到网络层影响uWS连接。
+            //ws单连速度快，速度能达到128MB/S，超过速度限制，延迟100ms后再发送
+            //写的速度如果过快，网络层处理不了，也会堆积到网络层。
             if(connIt->second->outRate >= 128*1024) {
                 if (flushQueueTimer) {
                     return;
@@ -278,11 +278,11 @@ namespace wsg {
                         std::cout << "WsSlotManager flushMessageQueue timer error code " << error_code.message() << std::endl;
                         return;
                     }
-                     auto connIt2 = wsConnMap.find(toWsgId);
-           
-                    //if (wsgBusSlotDebug) {
+
+                    if (wsgBusSlotDebug) {
+                        auto connIt2 = wsConnMap.find(toWsgId);
                         std::cout << "WsSlotManager flushMessageQueue "<< toWsgId << " RATE "<< connIt2->second->outRate << std::endl;
-                    //}
+                    }
         
                     flushQueueTimer = nullptr;
                     flushMessageQueue(toWsgId);

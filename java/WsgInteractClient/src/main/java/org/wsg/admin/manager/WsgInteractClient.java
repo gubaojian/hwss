@@ -84,7 +84,7 @@ public class WsgInteractClient {
         }
 
         //connect wsg admin client
-        if (adminMap.isEmpty()) {
+        if (!adminMap.isEmpty()) {
             if (bizMessageExecutor != null) {
                 throw new IllegalStateException("WsgService has been init");
             }

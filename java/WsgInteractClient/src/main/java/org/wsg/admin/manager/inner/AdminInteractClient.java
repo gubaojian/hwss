@@ -17,11 +17,13 @@ import java.util.*;
 import java.util.concurrent.*;
 /**
  * 用json格式进行交互，但以二进制形式发送，二进制可以兼容文本，但跳过了编解码效率。
- * 二进制和文本都行，用二进制兼容文本，提升效率。实现端两种方式都支持
+ * 二进制和文本都行，用二进制兼容文本，提升效率。实现端两种方式都支持。
+ * 发送尽量保证同一个connId的消息，发送的有序性.
+ * 如果效率优先可增加线程池处理数量。或者connId进行线程池绑定，增加效率处理。
+ * 如果server push场景，可增加处理数量。把有序性要求降低一些。
  * */
 public class AdminInteractClient extends WebSocketClient {
     private Executor unpackExecutor; //
-    private Executor packExecutor;
     private volatile MessageListener messageListener;
     private volatile Timer timer;
     private volatile LinkedList<String> cacheQueue;
@@ -30,16 +32,11 @@ public class AdminInteractClient extends WebSocketClient {
     private int messageAsPongCount = 0;
     private List<Executor> bizMessageExecutor;
 
-
     public AdminInteractClient(URI serverUri) {
         super(serverUri);
         //7-10万左右，已经满足要求。如果业务场景，需要更大并发，可增加个数。能达到20万年左右。
         //单线程处理消息暂时保证有序性, 如果需要并行执行消息处理，业务可创建自己线程池,根据connId负载均衡,
         this.unpackExecutor =  Executors.newSingleThreadExecutor();
-        //发送尽量保证同一个connId的消息，发送的有序性.
-        // 如果效率优先可增加线程池处理数量。或者connId进行线程池绑定，增加效率处理。
-        // 如果server push场景，可增加处理数量。把有序性要求降低一些。
-        this.packExecutor = Executors.newSingleThreadExecutor();
         this.cacheQueue = new LinkedList<>();
     }
 
@@ -90,9 +87,7 @@ public class AdminInteractClient extends WebSocketClient {
                         handleTextMessageOnBizExecutor(message, source);
                     } else if (ProtocolValues.ACTION_BINARY_MESSAGE.equals(action)) {
                         byte[] binaryMessage = Base64.getDecoder().decode(message.getBytes(StandardCharsets.UTF_8));
-                        if (messageListener != null) {
-                            messageListener.onBinaryMessage(binaryMessage, source);
-                        }
+                        handleBinaryMessageOnBizExecutor(binaryMessage, source);
                     }
                 }
             }
@@ -198,9 +193,6 @@ public class AdminInteractClient extends WebSocketClient {
         if (unpackExecutor instanceof ExecutorService) {
             ((ExecutorService) unpackExecutor).shutdown();
         }
-        if (packExecutor instanceof ExecutorService) {
-            ((ExecutorService) packExecutor).shutdown();
-        }
     }
 
     public void shutDown() {
@@ -220,15 +212,10 @@ public class AdminInteractClient extends WebSocketClient {
         source.put(ProtocolKeys.WSGID, wsgId);
         source.put(ProtocolKeys.ACTION, ProtocolValues.ACTION_TEXT_MESSAGE);
         checkSource(source);
-        packExecutor.execute(new Runnable() {
-            @Override
-            public void run() {
-                if (!isShutdown()) {
-                    String packMessage = JSON.toJSONString(source);
-                    sendPackMessage(packMessage);
-                }
-            }
-        });
+        if (!isShutdown()) {
+            String packMessage = JSON.toJSONString(source);
+            sendPackMessage(packMessage);
+        }
     }
 
     public void sendBinaryMessage(String wsgId, String connId, byte[] message) {
@@ -239,17 +226,10 @@ public class AdminInteractClient extends WebSocketClient {
         source.put(ProtocolKeys.CONNID, connId);
         source.put(ProtocolKeys.WSGID, wsgId);
         source.put(ProtocolKeys.ACTION, ProtocolValues.ACTION_BINARY_MESSAGE);
-        packExecutor.execute(new Runnable() {
-            @Override
-            public void run() {
-                if (!isShutdown()) {
-                    String base64Message = Base64.getEncoder().encodeToString(message);
-                    source.put(ProtocolKeys.MSG, base64Message);
-                    String packMessage = JSON.toJSONString(source);
-                    sendPackMessage(packMessage);
-                }
-            }
-        });
+        String base64Message = Base64.getEncoder().encodeToString(message);
+        source.put(ProtocolKeys.MSG, base64Message);
+        String packMessage = JSON.toJSONString(source);
+        sendPackMessage(packMessage);
     }
 
     public void closeWsgClientConn(String wsgId, String connId, String reason) {
@@ -265,15 +245,10 @@ public class AdminInteractClient extends WebSocketClient {
         source.put(ProtocolKeys.ACTION, ProtocolValues.ACTION_CLOSE);
         source.put(ProtocolKeys.MSG, reason);
         checkSource(source);
-        packExecutor.execute(new Runnable() {
-            @Override
-            public void run() {
-                if (!isShutdown()) {
-                    String packMessage = JSON.toJSONString(source);
-                    sendPackMessage(packMessage);
-                }
-            }
-        });
+        if (!isShutdown()) {
+            String packMessage = JSON.toJSONString(source);
+            sendPackMessage(packMessage);
+        }
     }
 
     private void checkSource(Map<String,String> source) {
@@ -342,14 +317,6 @@ public class AdminInteractClient extends WebSocketClient {
         isShutdown = shutdown;
     }
 
-
-    public Executor getPackExecutor() {
-        return packExecutor;
-    }
-
-    public void setPackExecutor(Executor packExecutor) {
-        this.packExecutor = packExecutor;
-    }
 
     public LinkedList<String> getCacheQueue() {
         return cacheQueue;
