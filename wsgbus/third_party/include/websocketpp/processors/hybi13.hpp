@@ -963,11 +963,13 @@ protected:
             u64O[i] = u64I[i] ^ u64Key.i;
         }
         size_t remain = i.length()%8;
-        size_t offset = i.size() - remain;
-        uint8_t* rI = (uint8_t*)(i.data() + offset);
-        uint8_t* rO = (uint8_t*)(o.data() + offset);
-        for (int i=0; i<remain; i++) {
-            rO[i] = rI[i] ^ key.c[i%4];
+        if (remain > 0) {
+            size_t offset = i.size() - remain;
+            uint8_t* rI = (uint8_t*)(i.data() + offset);
+            uint8_t* rO = (uint8_t*)(o.data() + offset);
+            for (int i=0; i<remain; i++) {
+                rO[i] = rI[i] ^ key.c[i%4];
+            }
         }
     }
 
@@ -983,11 +985,13 @@ protected:
             u32O[i] = u32I[i] ^ u32Key.i;
         }
         size_t remain = i.length()%4;
-        size_t offset = i.size() - remain;
-        uint8_t* rI = (uint8_t*)(i.data() + offset);
-        uint8_t* rO = (uint8_t*)(o.data() + offset);
-        for (int i=0; i<remain; i++) {
-            rO[i] = rI[i] ^ key.c[i%4];
+        if (remain > 0) {
+            size_t offset = i.size() - remain;
+            uint8_t* rI = (uint8_t*)(i.data() + offset);
+            uint8_t* rO = (uint8_t*)(o.data() + offset);
+            for (int i=0; i<remain; i++) {
+                rO[i] = rI[i] ^ key.c[i%4];
+            }
         }
     }
 
