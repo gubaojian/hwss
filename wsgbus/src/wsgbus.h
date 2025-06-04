@@ -32,6 +32,10 @@
 #include "util/uuid_util.h"
 #include "util/query_parse.h"
 
+#ifdef __GLIBC__
+ #include <malloc.h>
+#endif
+
 DEFINE_string(config_file, "wsgbus_config.json",
                  "specify config filename for wsgbus, usage: wsgbus -config_file=wsgbus_config.json ");
 
@@ -57,6 +61,17 @@ inline std::string role_to_string(uint8_t role) {
         return "pusher";
     }
     return "unknown";
+}
+
+
+/**
+ * glic内存分配有缓存，程序释放了内存，但glibc缓存了，未归还给系统，
+ * 定期trim一次，把缓存内存归还给系统。
+ **/
+void wsgTrimHeapMemory() {
+    #ifdef __GLIBC__
+        malloc_trim(0)
+    #endif
 }
 
 #endif /* wsg_bus.h */

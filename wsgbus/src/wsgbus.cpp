@@ -27,9 +27,9 @@ int main(int argc, const char * argv[]) {
     gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), false);
     std::srand((int)time(NULL));
     
-    if(useDebugConfig) {
+    //if(useDebugConfig) {
         FLAGS_config_file = "/Users/efurture/hwssgit/wsgbus/wsgbus_config.json";
-    }
+    //}
 
     std::cout << "default config file: " << FLAGS_config_file << std::endl;
     auto configFileName = FLAGS_config_file;

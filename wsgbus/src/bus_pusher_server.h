@@ -566,6 +566,21 @@ template <bool SSL, typename UserData> static void startUpdateClockTimeTimer() {
     },
     (1)*1000, 0);  //1s更新一次。
 }
+            
+/**
+ * @brief  trim native memory, 10秒一次
+ * @tparam SSL
+ * @tparam UserData
+ */
+template <bool SSL, typename UserData> static void trimHeapMemoryTimeTimer() {
+    struct us_loop_t *loop = (struct us_loop_t *) uWS::Loop::get();
+    struct us_timer_t *delayTimer = us_create_timer(loop, 0, 0);
+    us_timer_set(delayTimer, [](struct us_timer_t *t) {
+        wsgTrimHeapMemory();
+        us_timer_close(t);
+    },
+    (1)*10000, 0);  //10s秒钟trim一次。
+}
 
 
 // wss协议，ssl连接
@@ -573,6 +588,7 @@ void runWssApp() {
     serviceFinder = std::make_shared<wsg::bus::pusher::server::ServiceFinder>();
     startPingForPusherTimer<true, WsgSocketData>();
     startUpdateClockTimeTimer<true, WsgSocketData>();
+    trimHeapMemoryTimeTimer<true, WsgSocketData>();
     serviceFinder->clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 
     auto app = uWS::SSLApp({
@@ -630,6 +646,7 @@ void runWsApp() {
     serviceFinder = std::make_shared<wsg::bus::pusher::server::ServiceFinder>();
     startPingForPusherTimer<false, WsgSocketData>();
     startUpdateClockTimeTimer<false, WsgSocketData>();
+    trimHeapMemoryTimeTimer<false, WsgSocketData>();
     serviceFinder->clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     auto app = uWS::App({
         /* There are example certificates in uWebSockets.js repo */

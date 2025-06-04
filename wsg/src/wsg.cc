@@ -2,6 +2,11 @@
 #include "turbob64.h"
 #include "jwt-cpp/jwt.h"
 
+#ifdef __GLIBC__
+ #include <malloc.h>
+#endif
+
+
 
 std::shared_ptr<wsg::config::Config> globalConfig;
 std::shared_ptr<wsg::config::ConfigFinder> configFinder;
@@ -40,6 +45,18 @@ inline std::string role_to_string(uint8_t role) {
     }
     return "unknown";
 }
+
+
+/**
+ * glic内存分配有缓存，程序释放了内存，但glibc缓存了，未归还给系统，
+ * 定期trim一次，把缓存内存归还给系统。
+ **/
+void wsgTrimHeapMemory() {
+    #ifdef __GLIBC__
+        malloc_trim(0)
+    #endif
+}
+
 
 
 inline void* findClientWs(const std::string& connId) {
@@ -1203,6 +1220,23 @@ template <bool SSL, typename UserData> void startUpdateClockTimeTimer() {
     (1)*1000, 0);  //1s更新一次。
 }
 
+
+
+/**
+* @brief  trim native memory, 10秒一次
+* @tparam SSL
+* @tparam UserData
+*/
+template <bool SSL, typename UserData> static void trimHeapMemoryTimeTimer() {
+    struct us_loop_t *loop = (struct us_loop_t *) uWS::Loop::get();
+    struct us_timer_t *delayTimer = us_create_timer(loop, 0, 0);
+    us_timer_set(delayTimer, [](struct us_timer_t *t) {
+        wsgTrimHeapMemory();
+        us_timer_close(t);
+    },
+    (1)*10000, 0);  //10s秒钟trim一次。
+}
+
 /**
  * @brief  清理无效连接
  * @tparam SSL
@@ -1227,6 +1261,7 @@ template <bool SSL, typename UserData> void startCleanBadClientConnTimer() {
 void runWssApp() {
     startPingForBusSlotTimer<true, WsgSocketData>();
     startUpdateClockTimeTimer<true, WsgSocketData>();
+    trimHeapMemoryTimeTimer<true, WsgSocketData>();
     startCleanBadClientConnTimer<true,WsgSocketData>();
     auto app = uWS::SSLApp({
         .key_file_name = globalConfig->getKeyFileName().c_str(),
@@ -1283,6 +1318,7 @@ void runWssApp() {
 void runWsApp() {
     startPingForBusSlotTimer<false, WsgSocketData>();
     startUpdateClockTimeTimer<false, WsgSocketData>();
+    trimHeapMemoryTimeTimer<false, WsgSocketData>();
     startCleanBadClientConnTimer<false,WsgSocketData>();
     auto app = uWS::App({
         /* There are example certificates in uWebSockets.js repo */
