@@ -56,6 +56,7 @@ class ConnectWsgSlot {
     private:
     std::string wsgId;
     std::string connectUrl;
+    bool isWssProtocol;
 
     public:
     const std::string & getWsgId() const { return wsgId; }
@@ -65,6 +66,13 @@ class ConnectWsgSlot {
     const std::string & getConnectUrl() const { return connectUrl; }
     std::string & getMutableConnectUrl() { return connectUrl; }
     void setConnectUrl(const std::string & value) { this->connectUrl = value; }
+    
+    void setWssProtocol(const bool value) {
+        isWssProtocol = value;
+    }
+    const bool& getIsWssProtocol() {
+        return isWssProtocol;
+    }
 };
 
 

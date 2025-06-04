@@ -238,7 +238,7 @@ template <bool SSL, typename UserData> static void handleMessage(uWS::WebSocket<
                 return;
             }
             std::shared_ptr<std::string> routeMessage = std::make_shared<std::string>(message);
-            if (findIt->second.getConnectUrl().starts_with("wss")) {
+            if (findIt->second.getIsWssProtocol()) {
                 routeMessageToWssGatewayManager(routeMessage, fromPusherSource);
             } else {
                 routeMessageToWsGatewayManager(routeMessage, fromPusherSource);

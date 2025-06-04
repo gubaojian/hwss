@@ -216,6 +216,11 @@ bool wsgBusParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::bu
             wsg::bus::config::ConnectWsgSlot connectWsgSlot;
             connectWsgSlot.setWsgId(wsgId);
             connectWsgSlot.setConnectUrl(connectUrl);
+            if (connectUrl.starts_with("wss")) {
+                connectWsgSlot.setWssProtocol(true);
+            } else {
+                connectWsgSlot.setWssProtocol(false);
+            }
             connectWsgSlots.emplace_back(connectWsgSlot);
             configFinder->wsgIdSlotsMap[wsgId] = connectWsgSlot;
         }
