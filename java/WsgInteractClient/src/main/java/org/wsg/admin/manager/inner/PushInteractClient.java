@@ -105,6 +105,9 @@ public class PushInteractClient extends WebSocketClient {
     public void shutDown() {
         isShutdown = true;
         shutExecutors();
+        synchronized (cacheQueue) {
+            cacheQueue.clear();
+        }
         close();
     }
 

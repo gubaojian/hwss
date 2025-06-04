@@ -105,6 +105,9 @@ public class BusPushInteractClient extends WebSocketClient {
     public void shutDown() {
         isShutdown = true;
         shutExecutors();
+        synchronized (cacheQueue) {
+            cacheQueue.clear();
+        }
         close();
     }
 

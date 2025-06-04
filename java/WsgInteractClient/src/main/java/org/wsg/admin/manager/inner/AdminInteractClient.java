@@ -199,6 +199,9 @@ public class AdminInteractClient extends WebSocketClient {
         isShutdown = true;
         messageListener = null;
         shutExecutors();
+        synchronized (cacheQueue) {
+            cacheQueue.clear();
+        }
         close();
     }
 
