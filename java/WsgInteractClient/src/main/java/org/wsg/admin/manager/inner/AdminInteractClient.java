@@ -107,7 +107,7 @@ public class AdminInteractClient extends WebSocketClient {
 
     @Override
     public void onClose(int i, String s, boolean b) {
-        System.out.println("AdminInteractClient connection close "  + s);
+        System.out.println(this + " AdminInteractClient connection close "  + s);
         if (!isShutdown) {
             connectLatter();
         }
@@ -115,7 +115,7 @@ public class AdminInteractClient extends WebSocketClient {
 
     @Override
     public void onError(Exception e) {
-        System.out.println("AdminInteractClient connection onError "  + e);
+        System.out.println(this + " AdminInteractClient connection onError "  + e);
         if (!isShutdown) {
             connectLatter();
         }

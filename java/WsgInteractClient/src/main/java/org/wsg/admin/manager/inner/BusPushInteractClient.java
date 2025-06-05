@@ -66,7 +66,7 @@ public class BusPushInteractClient extends WebSocketClient {
 
     @Override
     public void onClose(int i, String s, boolean b) {
-        System.out.println(this + "BusPushInteractClient connection close " + i + "reason " + s);
+        System.out.println(this + "BusPushInteractClient connection close " + i + " reason " + s);
         if (!isShutdown) {
             connectLatter();
         }
@@ -74,7 +74,7 @@ public class BusPushInteractClient extends WebSocketClient {
 
     @Override
     public void onError(Exception e) {
-        System.out.println(this + "BusPushInteractClient connection onError "  + e);
+        System.out.println(this + " BusPushInteractClient connection onError "  + e);
         if (!isShutdown) {
             connectLatter();
         }

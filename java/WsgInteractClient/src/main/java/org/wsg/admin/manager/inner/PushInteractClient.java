@@ -66,7 +66,7 @@ public class PushInteractClient extends WebSocketClient {
 
     @Override
     public void onClose(int i, String s, boolean b) {
-        System.out.println("PushInteractClient connection close "  + s);
+        System.out.println(this + " PushInteractClient connection close "  + s);
         if (!isShutdown) {
             connectLatter();
         }
@@ -74,7 +74,7 @@ public class PushInteractClient extends WebSocketClient {
 
     @Override
     public void onError(Exception e) {
-        System.out.println("PushInteractClient connection onError "  + e);
+        System.out.println(this + " PushInteractClient connection onError "  + e);
         if (!isShutdown) {
             connectLatter();
         }
