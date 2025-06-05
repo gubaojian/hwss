@@ -296,7 +296,8 @@ namespace wsg {
             
             
             //共用sendMessage，减少内存创建及释放开销。
-            message_ptr sendMessage = connIt->second->conn->get_message(websocketpp::frame::opcode::value::BINARY, 0);
+            message_ptr sendMessage = connIt->second->conn->get_message();
+            sendMessage->set_opcode(websocketpp::frame::opcode::value::BINARY);
             sendMessage->set_compressed(false);   //disable compress
 
             //一次batch提交个数，共用sendMessage，减少内存创建及释放开销。

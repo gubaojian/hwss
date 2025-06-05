@@ -124,7 +124,7 @@ lib::error_code connection<config>::send(typename config::message_type::ptr msg)
         write_push(outgoing_msg);
         needs_writing = !m_write_flag && !m_send_queue.empty();
     } else {
-        outgoing_msg = m_msg_manager->get_message(msg->get_opcode(), msg->get_payload().size()+32);
+        outgoing_msg = m_msg_manager->get_message();
 
         if (!outgoing_msg) {
             return error::make_error_code(error::no_outgoing_buffers);
