@@ -2223,7 +2223,7 @@ connection<config>::get_processor(int version) const {
 }
 
 template <typename config>
-void connection<config>::write_push(typename config::message_type::ptr msg)
+void connection<config>::write_push(typename config::message_type::ptr& msg)
 {
     if (!msg) {
         return;

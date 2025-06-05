@@ -1444,7 +1444,7 @@ private:
      *
      * @param msg The message to push
      */
-    void write_push(message_ptr msg);
+    void write_push(message_ptr& msg);
 
     /// Pop a message from the write queue
     /**
