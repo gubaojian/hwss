@@ -35,7 +35,6 @@ namespace wsg {
                 pingGatewaySlotTimer();
                 
                 clockTimeUpdateTimer();
-                
                 client->run();
             } catch (websocketpp::exception const & e) {
                 std::cout << "WsSlotManager connect websocket exception " << e.what()
@@ -266,13 +265,14 @@ namespace wsg {
             
             //ws单连速度快，速度能达到128MB/S，超过速度限制，延迟100ms后再发送
             //写的速度如果过快，网络层处理不了，也会堆积到网络层。
-            if(connIt->second->outRate >= 128*1024) {
+            if(connIt->second->outRate >= 128*1024
+               || connIt->second->conn->get_buffered_amount() > (128*1024*1024)) {
                 if (flushQueueTimer) {
                     return;
                 }
                 
                 std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(plainClient->get_io_service());
-                timer->expires_after(std::chrono::milliseconds(100));
+                timer->expires_after(std::chrono::milliseconds(50));
                 timer->async_wait([this, timer, toWsgId] (const boost::system::error_code& error_code){
                     if (error_code) {
                         std::cout << "WsSlotManager flushMessageQueue timer error code " << error_code.message() << std::endl;
@@ -281,7 +281,10 @@ namespace wsg {
 
                     if (wsgBusSlotDebug) {
                         auto connIt2 = wsConnMap.find(toWsgId);
-                        std::cout << "WsSlotManager flushMessageQueue "<< toWsgId << " RATE "<< connIt2->second->outRate << std::endl;
+                        std::cout << "WsSlotManager flushMessageQueue "<< toWsgId 
+                         << " RATE " << connIt2->second->outRate
+                         << " Size " << connIt2->second->messageQueue->size()
+                         << std::endl;
                     }
         
                     flushQueueTimer = nullptr;
@@ -291,17 +294,21 @@ namespace wsg {
                 return;
             }
             
-            //一次batch提交个数
-            for (int i=0; i<512; i++) {
+            
+            //共用sendMessage，减少内存创建及释放开销。
+            message_ptr sendMessage = connIt->second->conn->get_message(websocketpp::frame::opcode::value::BINARY, 0);
+            sendMessage->set_compressed(false);   //disable compress
+
+            //一次batch提交个数，共用sendMessage，减少内存创建及释放开销。
+            for (int i=0; i<256; i++) {
                 if (connIt->second->messageQueue->empty()) {
                     break;
                 }
-                auto frontMessage = connIt->second->messageQueue->front();
-                auto sendMessage = connIt->second->conn->get_message(websocketpp::frame::opcode::value::BINARY, frontMessage->size());
-                sendMessage->set_payload(*frontMessage);
-                sendMessage->set_compressed(false); //disable compress
+                auto& frontMessage = connIt->second->messageQueue->front();
+                sendMessage->set_payload(std::move(*frontMessage));
                 websocketpp::lib::error_code send_error = connIt->second->conn->send(sendMessage);
                 if (send_error) {
+                     *frontMessage = std::move(sendMessage->get_payload());
                     std::cout << "WsSlotManager wsgId " << toWsgId << " send error "<< send_error
                      << " state "<< connIt->second->conn->get_state() << std::endl;
                     break;

@@ -279,12 +279,13 @@ namespace wsg {
         
         //wss限制速度为60MB/S，超过速度限制，延迟100ms后再发送。速度过快底层可能不稳定。
         //openssl加密解密速度也就100-200MB/S
-        if(connIt->second->outRate >= 64*1024) {
+        if(connIt->second->outRate >= 64*1024 
+            || connIt->second->conn->get_buffered_amount() > (64*1024*1024)) {
             if (flushQueueTimer) {
                 return;
             }
             std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(tlsClient->get_io_service());
-            timer->expires_after(std::chrono::milliseconds(100));
+            timer->expires_after(std::chrono::milliseconds(50));
             timer->async_wait([this, timer, toWsgId] (const boost::system::error_code& error_code){
                 if (error_code) {
                     std::cout << "WssSlotManager flushMessageQueue timer error code " << error_code.message() << std::endl;
@@ -296,18 +297,21 @@ namespace wsg {
             flushQueueTimer = timer;
             return;
         }
-        
+
+        //共用sendMessage，减少内存创建及释放开销。
+        message_ptr sendMessage = connIt->second->conn->get_message(websocketpp::frame::opcode::value::BINARY, 0);
+        sendMessage->set_compressed(false);   //disable compress
+    
         //一次batch提交个数
-        for(int i=0; i < 512; i++) {
+        for(int i=0; i < 256; i++) {
             if (connIt->second->messageQueue->empty()){
                 break;
             }
-            auto frontMessage = connIt->second->messageQueue->front();
-            auto sendMessage = connIt->second->conn->get_message(websocketpp::frame::opcode::value::BINARY, frontMessage->size());
-            sendMessage->set_payload(*frontMessage);
-            sendMessage->set_compressed(false); //disable compress
+            auto& frontMessage = connIt->second->messageQueue->front();
+            sendMessage->set_payload(std::move(*frontMessage));
             websocketpp::lib::error_code send_error = connIt->second->conn->send(sendMessage);
             if (send_error) {
+                 *frontMessage = std::move(sendMessage->get_payload());
                 std::cout << "WssSlotManager wsgId wss " << toWsgId << " send error "<< send_error
                  << " state "<< connIt->second->conn->get_state() << std::endl;
                 break;
