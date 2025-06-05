@@ -328,7 +328,6 @@ namespace wsg {
                 }
             }
             
-            //queue不自动释放内存，在queue比较大，queue再变空时自动释放内存
         }
     
         void WsSlotManager::pingGatewaySlotTimer() {
