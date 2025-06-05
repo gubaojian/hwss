@@ -672,10 +672,10 @@ public:
 
         if (masked) {
             frame::extended_header e(o.size(),key.i);
-            out->set_header(frame::prepare_header(h,e));
+            out->set_header(std::move(frame::prepare_header_fast(h,e)));
         } else {
             frame::extended_header e(o.size());
-            out->set_header(frame::prepare_header(h,e));
+            out->set_header(std::move(frame::prepare_header_fast(h,e)));
         }
 
         out->set_prepared(true);
@@ -1060,11 +1060,11 @@ protected:
             key.i = m_rng();
 
             frame::extended_header e(payload.size(),key.i);
-            out->set_header(frame::prepare_header(h,e));
+            out->set_header(std::move(frame::prepare_header_fast(h,e)));
             this->masked_copy(payload,o,key);
         } else {
             frame::extended_header e(payload.size());
-            out->set_header(frame::prepare_header(h,e));
+            out->set_header(std::move(frame::prepare_header_fast(h,e)));
             std::copy(payload.begin(),payload.end(),o.begin());
         }
     
