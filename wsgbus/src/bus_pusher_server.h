@@ -631,7 +631,7 @@ void runWssApp() {
         }
     }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
-            std::cout << "WsgBus Server Start Success, connect by url: wss:://127.0.0.1:"
+            std::cout << "WsgBus Server Start Success, bus pusher can connect by url: wss:://127.0.0.1:"
             << globalConfig->getPort() << "/wsgbus" << std::endl;
         } else {
             std::cout << "WsgBus Server Start Failed On port " << globalConfig->getPort() << std::endl;
@@ -690,7 +690,7 @@ void runWsApp() {
         }
     }).listen((int)globalConfig->getPort(), [](auto *listen_socket) {
         if (listen_socket) {
-            std::cout << "WsgBus Server Start Success, connect by url: ws:://127.0.0.1:"
+            std::cout << "WsgBus Server Start Success, bus pusher can connect by url: ws:://127.0.0.1:"
             << globalConfig->getPort() << "/wsgbus" << std::endl;
         } else {
             std::cout << "WsgBus Server Start Failed On port " << globalConfig->getPort() << std::endl;

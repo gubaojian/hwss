@@ -14,13 +14,13 @@
 
 CC=gcc
 
-CFLAGS= -I/Users/efurture/wsgdeps/openssl/include -g -O0 -DHAVE_HIDDEN
+CFLAGS= -I/Users/efurture/wsgdeps/openssl/include -DHAVE_HIDDEN
 #CFLAGS=-O -DMAX_WBITS=14 -DMAX_MEM_LEVEL=7
 #CFLAGS=-g -DZLIB_DEBUG
 #CFLAGS=-O3 -Wall -Wwrite-strings -Wpointer-arith -Wconversion \
 #           -Wstrict-prototypes -Wmissing-prototypes
 
-SFLAGS= -I/Users/efurture/wsgdeps/openssl/include -g -O0 -fPIC -DHAVE_HIDDEN
+SFLAGS= -I/Users/efurture/wsgdeps/openssl/include -fPIC -DHAVE_HIDDEN
 LDFLAGS=
 TEST_LIBS=-L. libz.a
 LDSHARED=gcc -dynamiclib -install_name ${exec_prefix}/lib/libz.1.dylib -compatibility_version 1 -current_version 1.3.1

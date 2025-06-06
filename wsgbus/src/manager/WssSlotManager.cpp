@@ -251,51 +251,54 @@ namespace wsg {
                 return;
             }
             
+            auto& connInfo = connIt->second;
+            auto& messageQueue = connInfo->messageQueue;
+            auto& conn = connInfo->conn;
             //没有消息
-            if (!connIt->second->messageQueue) {
+            if (!messageQueue) {
                 return;
             }
             
             //4gb缓存，防止消息丢失。
-            while (connIt->second->messageQueue->size() >= 4*1024*1024) {
-                connIt->second->messageQueue->pop();
+            while (messageQueue->size() >= 4*1024*1024) {
+                 messageQueue->pop();
             }
             
             //如果节点一直连接不上，只缓存小部分消息。
-            if (connIt->second->retryConnectTimes >= 16) {
-                while (connIt->second->messageQueue->size() >= 256*1024) {
-                    connIt->second->messageQueue->pop();
+            if (connInfo->retryConnectTimes >= 16) {
+                while (messageQueue->size() >= 256*1024) {
+                     messageQueue->pop();
                 }
             }
             
             //如果节点一直连接不上，只缓存小部分消息。
-            if (connIt->second->retryConnectTimes >= 32) {
-                while (connIt->second->messageQueue->size() >= 128*1024) {
-                    connIt->second->messageQueue->pop();
+            if (connInfo->retryConnectTimes >= 32) {
+                while (messageQueue->size() >= 128*1024) {
+                     messageQueue->pop();
                 }
             }
 
             
             //连接已断开，暂时不处理，等待连接后再发起处理。
-            if (!connIt->second->conn) {
+            if (!conn) {
                 return;
             }
             
             //连接未open，暂时不处理，等待连接后再发起处理。
-            if (connIt->second->conn->get_state()
+            if (conn->get_state()
                 != websocketpp::session::state::value::open) {
                 return;
             }
             
-            if (connIt->second->outRateClockTime != clockTime) {
-                connIt->second->outRateClockTime = clockTime;
-                connIt->second->outRate = 0;
+            if (connInfo->outRateClockTime != clockTime) {
+                connInfo->outRateClockTime = clockTime;
+                connInfo->outRate = 0;
             }
             
             //wss限制速度为60MB/S，超过速度限制，延迟100ms后再发送。速度过快底层可能不稳定。
             //openssl加密解密速度也就100-200MB/S
-            if(connIt->second->outRate >= 128*1024
-                || connIt->second->conn->get_buffered_amount() > (128*1024*1024)) {
+            if(connInfo->outRate >= 128*1024
+                || conn->get_buffered_amount() > (128*1024*1024)) {
                 if (flushQueueTimer) {
                     return;
                 }
@@ -324,15 +327,15 @@ namespace wsg {
             }
 
             //共用sendMessage，减少内存创建及释放开销。
-            message_ptr sendMessage = connIt->second->conn->get_message(websocketpp::frame::opcode::value::BINARY, 0);
+            message_ptr sendMessage = conn->get_message(websocketpp::frame::opcode::value::BINARY, 0);
             sendMessage->set_compressed(false);   //disable compress
         
             //一次batch提交个数
             for(int i=0; i < 256; i++) {
-                if (connIt->second->messageQueue->empty()){
+                if (messageQueue->empty()){
                     break;
                 }
-                auto& frontMessage = connIt->second->messageQueue->front();
+                auto& frontMessage = messageQueue->front();
                 sendMessage->set_payload(std::move(*frontMessage));
                 websocketpp::lib::error_code send_error = connIt->second->conn->send(sendMessage);
                 if (send_error) {
@@ -341,16 +344,15 @@ namespace wsg {
                      << " state "<< connIt->second->conn->get_state() << std::endl;
                     break;
                 } else {
-                    connIt->second->messageQueue->pop();
-                    connIt->second->outMessageCount++;
-                    connIt->second->outRate++;
+                    messageQueue->pop();
+                    connInfo->outMessageCount++;
+                    connInfo->outRate++;
                 }
             }
             
             //没有发送完成，下次继续调度发送。
-            if (!connIt->second->messageQueue->empty()) {
-                if (connIt->second->conn
-                    && connIt->second->conn->get_state() == websocketpp::session::state::value::open) {
+            if (!messageQueue->empty()) {
+                if (conn->get_state() == websocketpp::session::state::value::open) {
                     boost::asio::post(tlsClient->get_io_service(), [this, toWsgId] {
                         flushMessageQueue(toWsgId);
                     });
