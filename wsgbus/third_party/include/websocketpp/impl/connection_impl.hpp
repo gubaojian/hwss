@@ -101,7 +101,7 @@ lib::error_code connection<config>::send(void const * payload, size_t len,
 }
 
 template <typename config>
-lib::error_code connection<config>::send(typename config::message_type::ptr msg)
+lib::error_code connection<config>::send(typename config::message_type::ptr& msg)
 {
     if (m_alog->static_test(log::alevel::devel)) {
         m_alog->write(log::alevel::devel,"connection send");

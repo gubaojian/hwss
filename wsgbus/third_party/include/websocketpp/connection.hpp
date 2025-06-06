@@ -689,7 +689,7 @@ public:
      *
      * @param msg A message_ptr to the message to send.
      */
-    lib::error_code send(message_ptr msg);
+    lib::error_code send(message_ptr& msg);
 
     /// Asyncronously invoke handler::on_inturrupt
     /**
