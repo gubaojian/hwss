@@ -23,15 +23,20 @@ void routeMessageToWssGatewayManager(const std::shared_ptr<std::string>& msg,
         wssGatewayManager->postRouteMessage(msg, toWsgId, fromWsgId);
     }
 }
+
+//gflags的命令行支持，放到头实现中，防止多次初始化。
+DEFINE_string(config_file, "wsgbus_config.json",
+                 "specify config filename for wsgbus, usage: wsgbus -config_file=wsgbus_config.json ");
+
 int main(int argc, const char * argv[]) {
     gflags::SetVersionString("0.0.1");
     gflags::SetUsageMessage("wsg usage: ");
     gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), false);
     std::srand((int)time(NULL));
     
-    if(useDebugConfig) {
+    //if(useDebugConfig) {
         FLAGS_config_file = "/Users/efurture/hwssgit/wsgbus/wsgbus_config.json";
-    }
+    //}
 
     std::cout << "default config file: " << FLAGS_config_file << std::endl;
     auto configFileName = FLAGS_config_file;

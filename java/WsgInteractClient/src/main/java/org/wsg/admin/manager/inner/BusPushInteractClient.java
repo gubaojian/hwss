@@ -24,6 +24,10 @@ import java.util.concurrent.Executors;
  *  发送尽量保证同一个connId的消息，发送的有序性.
  *  如果效率优先可增加线程池处理数量。或者connId进行线程池绑定，增加效率处理。
  *  如果server push场景，可增加处理数量。把有序性要求降低一些。
+ *  org.wsg.admin.manager.inner.BusPushInteractClient@c6bd517BusPushInteractClient connection close 1006 reason The connection was closed because the other endpoint did not respond with a pong in time. For more information check:
+ *  https://github.com/TooTallNate/Java-WebSocket/wiki/Lost-connection-detection
+ * org.wsg.admin.manager.inner.BusPushInteractClient@4e2a0b0dBusPushInteractClient connection close 1006 reason The connection was closed because the other endpoint did not respond with a pong in time. For more information check:
+ * https://github.com/TooTallNate/Java-WebSocket/wiki/Lost-connection-detection
  * */
 public class BusPushInteractClient extends WebSocketClient {
     private volatile Timer timer;

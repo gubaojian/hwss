@@ -36,9 +36,6 @@
  #include <malloc.h>
 #endif
 
-DEFINE_string(config_file, "wsgbus_config.json",
-                 "specify config filename for wsgbus, usage: wsgbus -config_file=wsgbus_config.json ");
-
 
 
 #ifdef NDEBUG

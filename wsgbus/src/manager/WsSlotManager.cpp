@@ -249,10 +249,7 @@ namespace wsg {
             if (!messageQueue) {
                 return;
             }
-            
-            //queue超过1MB时，发送完消息后，清空queue释放内存
-            
-            
+        
             //4gb缓存，防止消息丢失。
             while (messageQueue->size() >= 4*1024*1024) {
                 messageQueue->pop();
