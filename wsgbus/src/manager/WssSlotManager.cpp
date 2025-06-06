@@ -314,7 +314,7 @@ namespace wsg {
                     if (wsgBusSlotDebug) {
                         auto connIt2 = wssConnMap.find(*toWsgId);
                         if (connIt2->second->conn) {
-                            std::cout << "WssSlotManager flushMessageQueue "<< toWsgId
+                            std::cout << "WssSlotManager flushMessageQueue "<< *toWsgId
                             << " RATE " << connIt2->second->outRate
                             << " Buffer " << (connIt2->second->conn->get_buffered_amount())
                             << " Size " << connIt2->second->messageQueue->size()
@@ -342,7 +342,7 @@ namespace wsg {
                 websocketpp::lib::error_code send_error = connIt->second->conn->send(sendMessage);
                 if (send_error) {
                      *frontMessage = std::move(sendMessage->get_payload());
-                    std::cout << "WssSlotManager wsgId wss " << toWsgId << " send error "<< send_error
+                    std::cout << "WssSlotManager wsgId wss " << *toWsgId << " send error "<< send_error
                      << " state "<< connIt->second->conn->get_state() << std::endl;
                     break;
                 } else {
