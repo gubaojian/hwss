@@ -231,17 +231,16 @@ template <bool SSL, typename UserData> static void handleMessage(uWS::WebSocket<
                 return;
             }
             
-            std::string toWsgId(wsgId.value().data(), wsgId.value().size());
-
-            auto findIt = configFinder->wsgIdSlotsMap.find(toWsgId);
+            std::shared_ptr<std::string> toWsgId = std::make_shared<std::string>(wsgId.value().data(), wsgId.value().size());
+            auto findIt = configFinder->wsgIdSlotsMap.find(*toWsgId);
             if (findIt == configFinder->wsgIdSlotsMap.end()) {
                 return;
             }
             std::shared_ptr<std::string> routeMessage = std::make_shared<std::string>(message);
             if (findIt->second.getIsWssProtocol()) {
-                routeMessageToWssGatewayManager(routeMessage, fromPusherSource);
+                routeMessageToWssGatewayManager(routeMessage, toWsgId, fromPusherSource);
             } else {
-                routeMessageToWsGatewayManager(routeMessage, fromPusherSource);
+                routeMessageToWsGatewayManager(routeMessage, toWsgId, fromPusherSource);
             }
         }
     }
@@ -374,17 +373,16 @@ template <bool SSL, typename UserData> static void handleRestfulSendMsg(uWS::Htt
                     return;
                 }
                     
-                std::string toWsgId(wsgId.value().data(), wsgId.value().size());
-
-                auto findIt = configFinder->wsgIdSlotsMap.find(toWsgId);
+                std::shared_ptr<std::string> toWsgId = std::make_shared<std::string>(wsgId.value().data(), wsgId.value().size());
+                auto findIt = configFinder->wsgIdSlotsMap.find(*toWsgId);
                 if (findIt == configFinder->wsgIdSlotsMap.end()) {
                     return;
                 }
                 std::shared_ptr<std::string> routeMessage = body;
                 if (findIt->second.getConnectUrl().starts_with("wss")) {
-                    routeMessageToWssGatewayManager(routeMessage, fromPusherSource);
+                    routeMessageToWssGatewayManager(routeMessage, toWsgId, fromPusherSource);
                 } else {
-                    routeMessageToWsGatewayManager(routeMessage, fromPusherSource);
+                    routeMessageToWsGatewayManager(routeMessage, toWsgId, fromPusherSource);
                 }
                 res->writeHeader("Connection", "keep-alive");
                 res->end("{\"success\":true,\"code\":0,\"msg\":\"send success\"}");

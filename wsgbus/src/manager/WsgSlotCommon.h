@@ -81,9 +81,11 @@ struct wss_connection_info{
  * fromWsgId can be empty for message from router server。
  **/
 void routeMessageToWsGatewayManager(const std::shared_ptr<std::string> &msg,
+                               const std::shared_ptr<std::string>& toWsgId,
                                const std::shared_ptr<std::string>& fromWsgId);
 
 void routeMessageToWssGatewayManager(const std::shared_ptr<std::string> &msg,
+                               const std::shared_ptr<std::string>& toWsgId,
                                const std::shared_ptr<std::string>& fromWsgId);
 
 

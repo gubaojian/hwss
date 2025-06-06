@@ -29,7 +29,7 @@ namespace wsg {
                
                 for(auto wsIt = wsSlotsMap.begin(); wsIt != wsSlotsMap.end(); wsIt++) {
                     wsConnMap[wsIt->first] = std::make_shared<ws_connection_info>();
-                    connectGatewaySlot(wsIt->first);
+                    connectGatewaySlot(std::make_shared<std::string>(wsIt->first));
                 }
                 
                 pingGatewaySlotTimer();
@@ -44,12 +44,12 @@ namespace wsg {
             
         }
         
-        void  WsSlotManager::connectGatewaySlot(const std::string& connWsgId) {
-            if (connWsgId.empty()) {
-                std::cout << "WsSlotManager illegal wsgId, is empty " << connWsgId << std::endl;
+        void  WsSlotManager::connectGatewaySlot(const std::shared_ptr<std::string>& connWsgId) {
+            if (connWsgId->empty()) {
+                std::cout << "WsSlotManager illegal wsgId, is empty " << *connWsgId << std::endl;
                 return;
             }
-            auto findIt = wsSlotsMap.find(connWsgId);
+            auto findIt = wsSlotsMap.find(*connWsgId);
             if (findIt == wsSlotsMap.end()) {
                 return;
             }
@@ -101,9 +101,9 @@ namespace wsg {
             conn->set_open_handler([this, weakConn, connWsgId](websocketpp::connection_hdl hdl){
                 std::cout << "WsSlotManager connect success " << connWsgId << std::endl;
                 if (auto conn = weakConn.lock()) {
-                    wsConnMap[connWsgId]->conn = conn;
+                    wsConnMap[*connWsgId]->conn = conn;
                 }
-                wsConnMap[connWsgId]->retryConnectTimes = 0;
+                wsConnMap[*connWsgId]->retryConnectTimes = 0;
                 flushMessageQueue(connWsgId);
             });
             
@@ -112,15 +112,14 @@ namespace wsg {
                 if(msg->get_opcode() == websocketpp::frame::opcode::value::TEXT
                    || msg->get_opcode() == websocketpp::frame::opcode::value::BINARY) {
                     auto itMsg = std::make_shared<std::string>(msg->get_payload());
-                    auto fromWsgId = std::make_shared<std::string>(connWsgId);
-                    handleMessage(itMsg, fromWsgId, true);
+                    handleMessage(itMsg, connWsgId, true);
                 }
                 
             });
             conn->set_fail_handler([this, weakConn, connWsgId](websocketpp::connection_hdl hdl) {
                 //connect will be free in inner
                 std::cout << "WsSlotManager failed ws connect try reconnect " << connWsgId << std::endl;
-                auto it = wsConnMap.find(connWsgId);
+                auto it = wsConnMap.find(*connWsgId);
                 if (it != wsConnMap.end()) {
                     if (it->second->conn) {
                         it->second->conn = nullptr;
@@ -140,7 +139,7 @@ namespace wsg {
             conn->set_close_handler([this, weakConn, connWsgId](websocketpp::connection_hdl hdl){
                 //connect will be free in inner
                 std::cout << "WsSlotManager closed ws connect, try reconnect " << connWsgId << std::endl;
-                auto it = wsConnMap.find(connWsgId);
+                auto it = wsConnMap.find(*connWsgId);
                 if (it != wsConnMap.end()) {
                     if (it->second->conn) {
                         it->second->conn = nullptr;
@@ -159,15 +158,35 @@ namespace wsg {
             client->connect(conn);
         }
     
-    void WsSlotManager::postMessage(const std::shared_ptr<std::string> &msg, const std::shared_ptr<std::string>& fromWsgId) {
-        if (wsSlotsMap.empty()) {
-            return;
+        void WsSlotManager::postRouteMessage(const std::shared_ptr<std::string> &msg,
+                                        const std::shared_ptr<std::string>& toWsgId,
+                                        const std::shared_ptr<std::string>& fromWsgId) {
+            if (wsSlotsMap.empty()) {
+                return;
+            }
+            
+            boost::asio::post(plainClient->get_io_service(), [this, msg, toWsgId, fromWsgId] {
+                handleRouteMessage(msg, toWsgId, fromWsgId);
+            });
         }
-        
-        boost::asio::post(plainClient->get_io_service(), [this, msg, fromWsgId] {
-            handleMessage(msg, fromWsgId, false);
-        });
-    }
+    
+        void WsSlotManager::handleRouteMessage(const std::shared_ptr<std::string>& msg,
+                                const std::shared_ptr<std::string>& toWsgId,
+                                const std::shared_ptr<std::string>& fromWsgId) {
+            if(msg->empty()
+               || msg->at(0) != '{') { //only handle valid json
+                return ;
+            }
+            if ((*toWsgId) == (*fromWsgId)) {
+                return;
+            }
+            auto connIt = wsConnMap.find(*toWsgId);
+            if (connIt != wsConnMap.end()) {
+                queueMessage(connIt->second, msg);
+                flushMessageQueue(toWsgId);
+                return;
+            }
+        }
        
         void WsSlotManager::handleMessage(const std::shared_ptr<std::string> &msg, const std::shared_ptr<std::string> &fromWsgId, const bool needRoute) {
             if(msg->empty()
@@ -191,19 +210,19 @@ namespace wsg {
                 return;
             }
             
-            std::string toWsgId(wsgId.value().data(), wsgId.value().size());
-            if (toWsgId == (*fromWsgId)) {
+            std::shared_ptr<std::string> toWsgId = std::make_shared<std::string>(wsgId.value().data(), wsgId.value().size());
+            if ((*toWsgId) == (*fromWsgId)) {
                 return;
             }
             
-            auto connIt = wsConnMap.find(toWsgId);
+            auto connIt = wsConnMap.find(*toWsgId);
             if (connIt != wsConnMap.end()) {
                 queueMessage(connIt->second, msg);
                 flushMessageQueue(toWsgId);
                 return;
             }
             if (needRoute) {
-                routeMessageToWssGatewayManager(msg, fromWsgId);
+                routeMessageToWssGatewayManager(msg, toWsgId, fromWsgId);
             }
         }
     
@@ -217,8 +236,8 @@ namespace wsg {
         }
         
     
-        void WsSlotManager::flushMessageQueue(const std::string &toWsgId) {
-            auto connIt = wsConnMap.find(toWsgId);
+        void WsSlotManager::flushMessageQueue(const std::shared_ptr<std::string> &toWsgId) {
+            auto connIt = wsConnMap.find(*toWsgId);
             if (connIt == wsConnMap.end()) {
                 return;
             }
@@ -263,10 +282,10 @@ namespace wsg {
                 connIt->second->outRate = 0;
             }
             
-            //ws单连速度快，速度能达到128MB/S，超过速度限制，延迟100ms后再发送
+            //ws单连速度快，速度能达到256MB/S，超过速度限制，延迟100ms后再发送
             //写的速度如果过快，网络层处理不了，也会堆积到网络层。
-            if(connIt->second->outRate >= 128*1024
-               || connIt->second->conn->get_buffered_amount() > (128*1024*1024)) {
+            if(connIt->second->outRate >= 256*1024
+               || connIt->second->conn->get_buffered_amount() > (256*1024*1024)) {
                 if (flushQueueTimer) {
                     return;
                 }
@@ -280,11 +299,14 @@ namespace wsg {
                     }
 
                     if (wsgBusSlotDebug) {
-                        auto connIt2 = wsConnMap.find(toWsgId);
-                        std::cout << "WsSlotManager flushMessageQueue "<< toWsgId 
-                         << " RATE " << connIt2->second->outRate
-                         << " Size " << connIt2->second->messageQueue->size()
-                         << std::endl;
+                        auto connIt2 = wsConnMap.find(*toWsgId);
+                        if (connIt2->second->conn) {
+                            std::cout << "WsSlotManager flushMessageQueue "<< toWsgId
+                            << " RATE " << connIt2->second->outRate
+                            << " Buffer " << (connIt2->second->conn->get_buffered_amount())
+                            << " Size " << connIt2->second->messageQueue->size()
+                            << std::endl;
+                        }
                     }
         
                     flushQueueTimer = nullptr;
@@ -372,8 +394,8 @@ namespace wsg {
             });
         }
     
-        void WsSlotManager::tryConnectGatewaySlotLater(const std::string& wsgId) {
-            wsConnMap[wsgId]->retryConnectTimes++;
+        void WsSlotManager::tryConnectGatewaySlotLater(const std::shared_ptr<std::string>& wsgId) {
+            wsConnMap[*wsgId]->retryConnectTimes++;
             std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(plainClient->get_io_service());
             timer->expires_after(std::chrono::milliseconds(1000 + std::rand()%2000));
             timer->async_wait([this, timer, wsgId] (const boost::system::error_code& error_code){
