@@ -83,23 +83,23 @@ namespace wsg {
             });
             conn->set_ping_handler([connWsgId](websocketpp::connection_hdl hdl, const std::string msg){
                 if (wsgBusSlotDebug) {
-                    std::cout << "WsSlotManager ping handler ws " << connWsgId << std::endl;
+                    std::cout << "WsSlotManager ping handler ws " << *connWsgId << std::endl;
                 }
                 return true; //send pong response
             });
             
             conn->set_pong_timeout_handler([connWsgId](websocketpp::connection_hdl hdl, const std::string msg){
-                std::cout << "WsSlotManager ws ping timeout " << connWsgId << std::endl;
+                std::cout << "WsSlotManager ws ping timeout " << *connWsgId << std::endl;
             });
 
             conn->set_pong_handler([connWsgId](websocketpp::connection_hdl hdl, std::string msg){
                 if (wsgBusSlotDebug) {
-                   std::cout << "WsSlotManager pong handler " << connWsgId << std::endl;
+                   std::cout << "WsSlotManager pong handler " << *connWsgId << std::endl;
                 }
             });
             
             conn->set_open_handler([this, weakConn, connWsgId](websocketpp::connection_hdl hdl){
-                std::cout << "WsSlotManager connect success " << connWsgId << std::endl;
+                std::cout << "WsSlotManager connect success " << *connWsgId << std::endl;
                 if (auto conn = weakConn.lock()) {
                     wsConnMap[*connWsgId]->conn = conn;
                 }
@@ -118,7 +118,7 @@ namespace wsg {
             });
             conn->set_fail_handler([this, weakConn, connWsgId](websocketpp::connection_hdl hdl) {
                 //connect will be free in inner
-                std::cout << "WsSlotManager failed ws connect try reconnect " << connWsgId << std::endl;
+                std::cout << "WsSlotManager failed ws connect try reconnect " << *connWsgId << std::endl;
                 auto it = wsConnMap.find(*connWsgId);
                 if (it != wsConnMap.end()) {
                     if (it->second->conn) {
@@ -138,7 +138,7 @@ namespace wsg {
             
             conn->set_close_handler([this, weakConn, connWsgId](websocketpp::connection_hdl hdl){
                 //connect will be free in inner
-                std::cout << "WsSlotManager closed ws connect, try reconnect " << connWsgId << std::endl;
+                std::cout << "WsSlotManager closed ws connect, try reconnect " << *connWsgId << std::endl;
                 auto it = wsConnMap.find(*connWsgId);
                 if (it != wsConnMap.end()) {
                     if (it->second->conn) {

@@ -82,7 +82,9 @@
         "*.ipp": "cpp",
         "hash_map": "cpp",
         "hash_set": "cpp",
-        "iterator": "cpp"
+        "iterator": "cpp",
+        "type_traits": "cpp",
+        "osmemory": "cpp"
     },
     "cmake.sourceDirectory": "${workspaceFolder}"
 }

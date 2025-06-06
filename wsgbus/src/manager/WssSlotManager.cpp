@@ -97,24 +97,24 @@ namespace wsg {
                 });
                 conn->set_ping_handler([connWsgId](websocketpp::connection_hdl hdl, const std::string msg){
                     if (wsgBusSlotDebug) {
-                      std::cout << "WssSlotManager ping handler " << connWsgId << std::endl;
+                      std::cout << "WssSlotManager ping handler " << *connWsgId << std::endl;
                     }
                     return true; //send pong response
                 });
                 
                 conn->set_pong_timeout_handler([connWsgId](websocketpp::connection_hdl hdl, const std::string msg){
-                    std::cout << "WssSlotManager wss ping timeout " << connWsgId << std::endl;
+                    std::cout << "WssSlotManager wss ping timeout " << *connWsgId << std::endl;
                 });
 
                 
                 conn->set_pong_handler([connWsgId](websocketpp::connection_hdl hdl, std::string msg){
                     if (wsgBusSlotDebug) {
-                       std::cout << "WssSlotManager pong handler " << connWsgId << std::endl;
+                       std::cout << "WssSlotManager pong handler " << *connWsgId << std::endl;
                     }
                 });
                 
                 conn->set_open_handler([this, weakConn, connWsgId](websocketpp::connection_hdl hdl){
-                    std::cout << "WssSlotManager connect success " << connWsgId << std::endl;
+                    std::cout << "WssSlotManager connect success " << *connWsgId << std::endl;
                     if (auto conn = weakConn.lock()) {
                         wssConnMap[*connWsgId]->conn = conn;
                     }
@@ -132,7 +132,7 @@ namespace wsg {
                 });
                 
                 conn->set_fail_handler([this, weakConn, connWsgId](websocketpp::connection_hdl hdl) {
-                    std::cout << "WssSlotManager failed wss connect try reconnect tls " << connWsgId << std::endl;
+                    std::cout << "WssSlotManager failed wss connect try reconnect tls " << *connWsgId << std::endl;
                     auto it = wssConnMap.find(*connWsgId);
                     if (it != wssConnMap.end()) {
                         if (it->second->conn) {
@@ -165,13 +165,8 @@ namespace wsg {
                         }
                     }
                     tryConnectGatewaySlotLater(connWsgId);
-                    std::cout << "WssSlotManager close wss connect, try reconnect tls "  << connWsgId
-                    << " queue " << it->second->messageQueue->size()
-                    << " inMessage " << it->second->inMessageCount
-                    << " outMessage " << it->second->outMessageCount
-                    << " outRate " << it->second->outRate
-                    << " time " << std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now().time_since_epoch()).count() << std::endl;
-                    
+               
+        
                 });
                 client->connect(conn);
 
