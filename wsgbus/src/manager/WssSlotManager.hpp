@@ -44,6 +44,7 @@ namespace wsg {
             std::unordered_map<std::string, std::shared_ptr<wss_connection_info>> wssConnMap;
             simdjson::ondemand::parser jsonParser;
             std::shared_ptr<boost::asio::steady_timer> flushQueueTimer;
+            message_ptr sendMessage;
             int64_t clockTime;
             
         };

@@ -315,9 +315,13 @@ namespace wsg {
             }
             
             
-            //共用sendMessage，减少内存创建及释放开销。
-            message_ptr sendMessage = conn->get_message(websocketpp::frame::opcode::value::BINARY, 0);
-            sendMessage->set_compressed(false);   //disable compress
+            // 共用sendMessage，减少内存创建及释放开销。
+            // 已经修改message类实现，和connection解耦。
+            if (!sendMessage) {
+                sendMessage = conn->get_message(websocketpp::frame::opcode::value::BINARY, 0);
+            }
+            //disable compress
+            sendMessage->set_compressed(false);   
 
             //一次batch提交个数，共用sendMessage，减少内存创建及释放开销。
             for (int i=0; i<512; i++) {

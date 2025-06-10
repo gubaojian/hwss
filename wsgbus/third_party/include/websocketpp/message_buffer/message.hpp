@@ -76,6 +76,7 @@ namespace message_buffer {
 
 
 /// Represents a buffer for a single WebSocket message.
+/// bad design, message should separate with connection. 尤其不应该设计为模板类。
 /**
  *
  *

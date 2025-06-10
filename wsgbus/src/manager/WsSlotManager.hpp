@@ -44,9 +44,10 @@ namespace wsg {
                 std::unordered_map<std::string,WsgSlot> wsSlotsMap;
                 std::shared_ptr<plain_client> plainClient;
                 std::unordered_map<std::string, std::shared_ptr<ws_connection_info>> wsConnMap;
-               simdjson::ondemand::parser jsonParser;
-               std::shared_ptr<boost::asio::steady_timer> flushQueueTimer;
-               int64_t clockTime;
+                simdjson::ondemand::parser jsonParser;
+                std::shared_ptr<boost::asio::steady_timer> flushQueueTimer;
+                message_ptr sendMessage;
+                int64_t clockTime;
         };
     }
 }
