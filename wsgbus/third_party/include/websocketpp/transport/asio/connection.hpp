@@ -1027,6 +1027,15 @@ protected:
 
     lib::error_code dispatch(dispatch_handler handler) {
         if (config::enable_multithreading) {
+            m_io_service->dispatch(m_strand->wrap(handler));
+        } else {
+            m_io_service->dispatch(handler);
+        }
+        return lib::error_code();
+    }
+
+    lib::error_code post(dispatch_handler handler) {
+        if (config::enable_multithreading) {
             m_io_service->post(m_strand->wrap(handler));
         } else {
             m_io_service->post(handler);
