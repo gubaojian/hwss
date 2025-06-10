@@ -354,6 +354,62 @@ private:
     bool                        m_compressed;
 };
 
+#define USE_WSGBUS_MERGED_FRAME_BUFFER true
+
+#define WSGBUS_MERGED_FRAME_BUFFER_SIZE (4*1024*1024)
+#define WSGBUS_MAX_FRAME_SIZE (64*1024)
+
+/**
+ * @brief  merge small frame io to big frame io data to improve performance
+ */
+class MergedFrameBuffer {
+
+    public:
+       MergedFrameBuffer() {
+           buffer = (char*)malloc(WSGBUS_MERGED_FRAME_BUFFER_SIZE);
+       }
+
+       ~MergedFrameBuffer() {
+          if (buffer != nullptr) {
+              free(buffer);
+              buffer = nullptr;
+          }
+       }
+
+       const char* data() {
+           return buffer;
+       }
+
+       int len() {
+           return pos;
+       }
+
+       void reset() {
+          pos = 0;
+       }
+
+       void append(const std::string& str) {
+           append(str.data(), str.size());
+       }
+
+       inline void append(const char* data, size_t len) {
+          std::memcpy(buffer + pos, data, len);
+          pos+= len;
+       }
+
+       inline void addPos(size_t len) {
+           pos +=len;
+       }
+
+       inline bool hasSpace() {
+          return (WSGBUS_MERGED_FRAME_BUFFER_SIZE - pos) > WSGBUS_MAX_FRAME_SIZE;
+       }
+
+    private:
+      char* buffer;
+      int pos;
+};
+
 } // namespace message_buffer
 } // namespace websocketpp
 

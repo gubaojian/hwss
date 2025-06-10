@@ -38,6 +38,8 @@
 #include <websocketpp/common/platforms.hpp>
 #include <websocketpp/common/system_error.hpp>
 
+#include <websocketpp/message_buffer/message.hpp>
+
 #include <algorithm>
 #include <exception>
 #include <sstream>
@@ -72,6 +74,13 @@ size_t connection<config>::get_buffered_amount() const {
     //scoped_lock_type lock(m_connection_state_lock);
     return m_send_buffer_size;
 }
+
+template <typename config>
+size_t connection<config>::get_queue_size() const {
+    //scoped_lock_type lock(m_connection_state_lock);
+    return m_send_queue.size();
+}
+
 
 template <typename config>
 session::state::value connection<config>::get_state() const {
@@ -1789,9 +1798,11 @@ void connection<config>::handle_terminate(terminate_status tstat,
     }
 }
 
+
 template <typename config>
 void connection<config>::write_frame() {
-    //m_alog->write(log::alevel::devel,"connection write_frame");
+#ifndef USE_WSGBUS_MERGED_FRAME_BUFFER
+     //m_alog->write(log::alevel::devel,"connection write_frame");
 
     {
         scoped_lock_type lock(m_write_lock);
@@ -1807,20 +1818,21 @@ void connection<config>::write_frame() {
         // pull off all the messages that are ready to write.
         // stop if we get a message marked terminal
         message_ptr next_message = write_pop();
-        size_t batchSize = 0;
+        size_t batchMsgSize = 0;
         while (next_message) {
             m_current_msgs.push_back(next_message);
-            //https://github.com/chriskohlhoff/asio/issues/203
-            //4096和8192*1kb 一次写入不能过多，再大过大底层也堆积。
-            if (batchSize > 8192) { 
+            batchMsgSize++;
+            // https://github.com/chriskohlhoff/asio/issues/203
+            // 一次写入不能过多，而且容易导致底层内存分配过大，导致底层堆积。
+            if (batchMsgSize > 8192) { 
                 break;
             }
+
             if (!next_message->get_terminal()) {
                 next_message = write_pop();
             } else {
                 next_message = message_ptr();
             }
-            batchSize++;
         }
         
         if (m_current_msgs.empty()) {
@@ -1890,6 +1902,111 @@ void connection<config>::write_frame() {
         m_send_buffer,
         m_write_frame_handler
     );
+#else 
+     //m_alog->write(log::alevel::devel,"connection write_frame");
+
+     if (!m_merged_frame_buffer) {
+         m_merged_frame_buffer = std::make_shared<websocketpp::message_buffer::MergedFrameBuffer>();
+     }
+
+     {
+        scoped_lock_type lock(m_write_lock);
+
+        // Check the write flag. If true, there is an outstanding transport
+        // write already. In this case we just return. The write handler will
+        // start a new write if the write queue isn't empty. If false, we set
+        // the write flag and proceed to initiate a transport write.
+        if (m_write_flag) {
+            return;
+        }
+
+        // pull off all the messages that are ready to write.
+        // stop if we get a message marked terminal
+        message_ptr next_message = write_pop();
+        
+        while (next_message) {
+            m_current_msgs.push_back(next_message);
+
+            std::string const & header = next_message->get_header();
+            std::string const & payload = next_message->get_payload();
+
+            m_merged_frame_buffer->append(header);
+            m_merged_frame_buffer->append(payload);
+
+            if (!m_merged_frame_buffer->hasSpace()) { 
+                break;
+            }
+
+            if (!next_message->get_terminal()) {
+                next_message = write_pop();
+            } else {
+                next_message = message_ptr();
+            }
+        }
+        
+        if (m_current_msgs.empty()) {
+            // there was nothing to send
+            return;
+        } else {
+            // At this point we own the next messages to be sent and are
+            // responsible for holding the write flag until they are 
+            // successfully sent or there is some error
+            m_write_flag = true;
+        }
+    }
+
+
+    m_send_buffer.push_back(transport::buffer(m_merged_frame_buffer->data(), m_merged_frame_buffer->len()));
+      
+
+    // Print detailed send stats if those log levels are enabled
+    if (m_alog->static_test(log::alevel::frame_header)) {
+    if (m_alog->dynamic_test(log::alevel::frame_header)) {
+        std::stringstream general,header,payload;
+        
+        general << "Dispatching write containing " << m_current_msgs.size()
+                <<" message(s) containing ";
+        header << "Header Bytes: \n";
+        payload << "Payload Bytes: \n";
+        
+        size_t hbytes = 0;
+        size_t pbytes = 0;
+        
+        for (size_t i = 0; i < m_current_msgs.size(); i++) {
+            hbytes += m_current_msgs[i]->get_header().size();
+            pbytes += m_current_msgs[i]->get_payload().size();
+
+            
+            header << "[" << i << "] (" 
+                   << m_current_msgs[i]->get_header().size() << ") " 
+                   << utility::to_hex(m_current_msgs[i]->get_header()) << "\n";
+
+            if (m_alog->static_test(log::alevel::frame_payload)) {
+            if (m_alog->dynamic_test(log::alevel::frame_payload)) {
+                payload << "[" << i << "] (" 
+                        << m_current_msgs[i]->get_payload().size() << ") ["<<m_current_msgs[i]->get_opcode()<<"] "
+                        << (m_current_msgs[i]->get_opcode() == frame::opcode::text ? 
+                                m_current_msgs[i]->get_payload() : 
+                                utility::to_hex(m_current_msgs[i]->get_payload())
+                           ) 
+                        << "\n";
+            }
+            }  
+        }
+        
+        general << hbytes << " header bytes and " << pbytes << " payload bytes";
+        
+        m_alog->write(log::alevel::frame_header,general.str());
+        m_alog->write(log::alevel::frame_header,header.str());
+        m_alog->write(log::alevel::frame_payload,payload.str());
+    }
+    }
+
+    transport_con_type::async_write(
+        m_send_buffer,
+        m_write_frame_handler
+    );
+#endif
 }
 
 template <typename config>
@@ -1910,7 +2027,10 @@ void connection<config>::handle_write_frame(lib::error_code const & ec)
     if (m_current_msgs.size() > 4096*4) {
        m_current_msgs.shrink_to_fit();
     }
-    
+
+#ifdef USE_WSGBUS_MERGED_FRAME_BUFFER
+    m_merged_frame_buffer->reset();
+#endif
 
     // TODO: recycle instead of deleting
 

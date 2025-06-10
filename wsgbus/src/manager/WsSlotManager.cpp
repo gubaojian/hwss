@@ -173,8 +173,7 @@ namespace wsg {
         void WsSlotManager::handleRouteMessage(const std::shared_ptr<std::string>& msg,
                                 const std::shared_ptr<std::string>& toWsgId,
                                 const std::shared_ptr<std::string>& fromWsgId) {
-            if(msg->empty()
-               || msg->at(0) != '{') { //only handle valid json
+            if(msg->empty()) { //only handle valid json
                 return ;
             }
             if ((*toWsgId) == (*fromWsgId)) {
@@ -189,8 +188,7 @@ namespace wsg {
         }
        
         void WsSlotManager::handleMessage(const std::shared_ptr<std::string> &msg, const std::shared_ptr<std::string> &fromWsgId, const bool needRoute) {
-            if(msg->empty()
-               || msg->at(0) != '{') { //only handle valid json
+            if(msg->empty()) { //only handle valid json
                 return ;
             }
             simdjson::ondemand::document  doc;
@@ -284,8 +282,8 @@ namespace wsg {
             
             //ws单连速度快，速度能达到256MB/S，超过速度限制，延迟100ms后再发送
             //写的速度如果过快，网络层处理不了，也会堆积到网络层。
-            if(connInfo->outRate >= 256*1024
-               || conn->get_buffered_amount() > (256*1024*1024)) {
+            if(connInfo->outRate >= 512*1024
+               || conn->get_queue_size() > (4*1024*1024)) {
                 if (flushQueueTimer) {
                     return;
                 }
@@ -322,7 +320,7 @@ namespace wsg {
             sendMessage->set_compressed(false);   //disable compress
 
             //一次batch提交个数，共用sendMessage，减少内存创建及释放开销。
-            for (int i=0; i<256; i++) {
+            for (int i=0; i<512; i++) {
                 if (messageQueue->empty()) {
                     break;
                 }

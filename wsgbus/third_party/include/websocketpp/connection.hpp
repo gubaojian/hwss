@@ -32,6 +32,8 @@
 #include <websocketpp/error.hpp>
 #include <websocketpp/frame.hpp>
 
+#include <websocketpp/message_buffer/message.hpp>
+
 #include <websocketpp/logger/levels.hpp>
 #include <websocketpp/processors/processor.hpp>
 #include <websocketpp/transport/base/connection.hpp>
@@ -45,6 +47,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <memory>
 
 namespace websocketpp {
 
@@ -631,6 +634,8 @@ public:
      * @return The current number of bytes in the outgoing send buffer.
      */
     size_t get_buffered_amount() const;
+
+    size_t get_queue_size() const;
 
     /// Get the size of the outgoing write buffer (in payload bytes)
     /**
@@ -1586,6 +1591,10 @@ private:
     /// a list of pointers to hold on to the messages being written to keep them
     /// from going out of scope before the write is complete.
     std::vector<message_ptr> m_current_msgs;
+
+#ifdef USE_WSGBUS_MERGED_FRAME_BUFFER
+    std::shared_ptr<websocketpp::message_buffer::MergedFrameBuffer> m_merged_frame_buffer;
+#endif
 
     /// True if there is currently an outstanding transport write
     /**
