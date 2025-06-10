@@ -93,9 +93,8 @@ public:
     /**
      * Construct an empty message
      */
-    message(const con_msg_man_ptr manager)
-      : m_manager(manager)
-      , m_prepared(false)
+    message()
+      : m_prepared(false)
       , m_fin(true)
       , m_terminal(false)
       , m_compressed(false) {}
@@ -104,9 +103,8 @@ public:
     /**
      *
      */
-    message(const con_msg_man_ptr manager, frame::opcode::value op, size_t size = 128)
-      : m_manager(manager)
-      , m_opcode(op)
+    message(frame::opcode::value op, size_t size = 128)
+      : m_opcode(op)
       , m_prepared(false)
       , m_fin(true)
       , m_terminal(false)
@@ -334,16 +332,9 @@ public:
      * @return true if the message was successfully recycled, false otherwise.
      */
     bool recycle() {
-        con_msg_man_ptr shared = m_manager.lock();
-
-        if (shared) {
-            return shared->recycle(this);
-        } else {
-            return false;
-        }
+        return false;
     }
 private:
-    con_msg_man_weak_ptr        m_manager;
     std::string                 m_header;
     std::string                 m_extension_data;
     std::string                 m_payload;

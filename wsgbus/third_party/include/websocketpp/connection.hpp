@@ -1289,6 +1289,12 @@ public:
         return m_msg_manager->get_message(op, size);
     }
 
+     message_ptr get_message()
+        const
+    {
+        return m_msg_manager->get_message();
+    }
+
     ////////////////////////////////////////////////////////////////////////
     // The remaining public member functions are for internal/policy use  //
     // only. Do not call from application code unless you understand what //

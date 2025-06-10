@@ -53,7 +53,7 @@ public:
      * @return A shared pointer to an empty new message
      */
     message_ptr get_message() {
-        return message_ptr(lib::make_shared<message>(type::shared_from_this()));
+        return message_ptr(lib::make_shared<message>());
     }
 
     /// Get a message buffer with specified size and opcode
@@ -64,7 +64,7 @@ public:
      * @return A shared pointer to a new message with specified size.
      */
     message_ptr get_message(frame::opcode::value op,size_t size) {
-        return message_ptr(lib::make_shared<message>(type::shared_from_this(),op,size));
+        return message_ptr(lib::make_shared<message>(op,size));
     }
 
     /// Recycle a message
