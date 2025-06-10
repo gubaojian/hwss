@@ -326,7 +326,7 @@ public:
      * Performs validation, masking, compression, etc. will return an error if
      * there was an error, otherwise msg will be ready to be written
      */
-    virtual lib::error_code prepare_data_frame(message_ptr in, message_ptr out)
+    virtual lib::error_code prepare_data_frame(message_ptr& in, message_ptr& out)
     {
         if (!in || !out) {
             return make_error_code(error::invalid_arguments);

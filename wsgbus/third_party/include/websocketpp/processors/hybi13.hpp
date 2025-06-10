@@ -602,7 +602,7 @@ public:
      * @param out A message to be overwritten with the prepared message
      * @return error code
      */
-    virtual lib::error_code prepare_data_frame(message_ptr in, message_ptr out)
+    virtual lib::error_code prepare_data_frame(message_ptr& in, message_ptr& out)
     {
         if (!in || !out) {
             return make_error_code(error::invalid_arguments);
