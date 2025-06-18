@@ -182,12 +182,117 @@ namespace wsg {
                     handleRouteMessage(msg, toWsgId, fromWsgId);
                 });
             }
+
+            void WssSlotManager::postRouteMessageToEncodeFrameThread(const std::shared_ptr<RouteMessage>& routeMessage) {
+                if (wssSlotsMap.empty()) {
+                    return;
+                } 
+                if (*(routeMessage->fromWsgId) == *(routeMessage->toWsgId)) {
+                    return;
+                }
+                boost::asio::post(m_frame_encode_io_context, [this, routeMessage] {
+                    handleRouteMessgaeOnEncodeThread(routeMessage);
+                });
+            }
+
+            void WssSlotManager::handleRouteMessgaeOnEncodeThread(const std::shared_ptr<RouteMessage>& routeMessage) {
+                message_ptr frameMesage = websocketpp::processor::prepare_data_frame_fast(routeMessage->msg);
+                auto encodeFrame = std::make_shared<EncodedFrameMessage>();
+                encodeFrame->encodedFrameMessage = frameMesage;
+                encodeFrame->toWsgId = routeMessage->toWsgId;
+                boost::asio::post(tlsClient->get_io_service(), [this, encodeFrame](){
+                    handleFrameMessage(encodeFrame);
+                });
+            }
+
+        
+            void WssSlotManager::handleFrameMessage(const std::shared_ptr<EncodedFrameMessage>& frameMessage) {
+                if (!frameMessage->encodedFrameMessage->get_prepared()) {
+                    return;
+                }
+            
+                auto connIt = wssConnMap.find(*(frameMessage->toWsgId));
+                if (connIt != wssConnMap.end()) {
+                    queueFrameMessage(connIt->second, frameMessage->encodedFrameMessage);
+                    flushFrameMessageQueue(frameMessage->toWsgId);
+                }
+            }
+
+            void WssSlotManager::queueFrameMessage(const std::shared_ptr<wss_connection_info>& conn, const message_ptr& encodeFrameMessage) {
+                if (!conn->encodeFrameMessageQueue) {
+                    conn->encodeFrameMessageQueue = std::make_shared<std::queue<message_ptr>>();
+                }
+                conn->encodeFrameMessageQueue->push(encodeFrameMessage);
+                conn->inMessageCount++;
+            }
+
+            void WssSlotManager::flushFrameMessageQueue(const std::shared_ptr<std::string>& wsgId) {
+                auto connIt = wssConnMap.find(*wsgId);
+                if (connIt == wssConnMap.end()) {
+                    return;
+                }
+                auto& connInfo = connIt->second;
+                auto& conn = connInfo->conn;
+                auto& encodeFrameMessageQueue = connInfo->encodeFrameMessageQueue;
+                if (!encodeFrameMessageQueue) {
+                    return;
+                }
+
+                while (encodeFrameMessageQueue->size() >= 8*1024*1024) {
+                    encodeFrameMessageQueue->pop();
+                }
+
+                //如果节点一直连接不上，只缓存小部分消息。
+                if (connInfo->retryConnectTimes >= 16) {
+                    while (encodeFrameMessageQueue->size() >= 256*1024) {
+                        encodeFrameMessageQueue->pop();
+                    }
+                }
+                
+                //如果节点一直连接不上，只缓存小部分消息。
+                if (connInfo->retryConnectTimes >= 32) {
+                    while (encodeFrameMessageQueue->size() >= 128*1024) {
+                        encodeFrameMessageQueue->pop();
+                    }
+                }
+
+                if (!conn) {
+                    return;
+                }
+                
+                if (conn->get_state() != websocketpp::session::state::value::open) {
+                    return;
+                }
+
+                //统计速度
+                if (connInfo->outRateClockTime != clockTime) {
+                    connInfo->outRateClockTime = clockTime;
+                    connInfo->outRate = 0;
+                }
+
+                //已经编码好数据，纯网络IO,无需限制速度，有数据有发送。
+                while (!encodeFrameMessageQueue->empty())
+                {
+                    auto& encodedFrameMessage = encodeFrameMessageQueue->front();
+                    websocketpp::lib::error_code send_error = conn->send(encodedFrameMessage);
+                    if (send_error) {
+                        std::cout << "WsSlotManager wsgId " << *wsgId << " send error "<< send_error
+                            << " state "<< connIt->second->conn->get_state() << std::endl;
+                        break;
+                    } else {
+                        encodeFrameMessageQueue->pop();
+                        connInfo->outMessageCount++;
+                        connInfo->outRate++;
+                    }
+                    
+                }
+            }
+
         
             void WssSlotManager::handleRouteMessage(const std::shared_ptr<std::string>& msg,
                                     const std::shared_ptr<std::string>& toWsgId,
                                     const std::shared_ptr<std::string>& fromWsgId) {
-                if(msg->empty()
-                   || msg->at(0) != '{') { //only handle valid json
+                if(msg->empty()) { //only handle valid json
                     return ;
                 }
                 if ((*toWsgId) == (*fromWsgId)) {
@@ -204,37 +309,30 @@ namespace wsg {
             void WssSlotManager::handleMessage(const std::shared_ptr<std::string> &msg,
                                                   const std::shared_ptr<std::string>& fromWsgId,
                                                   const bool needTryRoute) {
-                if(msg->empty()
-                   || msg->at(0) != '{') {
+                if(msg->empty()) {
                    return ;
                 }
-                simdjson::ondemand::document  doc;
-                simdjson::padded_string paddedJson = simdjson::padded_string(*msg);
-                auto error = jsonParser.iterate(paddedJson).get(doc);
-                if (error) {
+                std::shared_ptr<std::string> toWsgId = parseWsgIdFromMessage(*msg, jsonParser);
+                if (!toWsgId) {
+                    if (wsgBusSlotDebug) {
+                        std::cout << *fromWsgId << " send wrong format message, missing wsgId" << std::endl;
+                    } 
                     return;
                 }
-                auto wsgId = doc["wsgId"].get_string();
-                if (wsgId.error()) {
-                    std::cout << *fromWsgId << "send wrong format message" << std::endl;
-                    return;
-                }
-                
-                std::shared_ptr<std::string> toWsgId = std::make_shared<std::string>(wsgId.value().data(), wsgId.value().size());
+
                 if ((*toWsgId) == (*fromWsgId)) {
                     return;
                 }
                 
-                auto connIt = wssConnMap.find(*toWsgId);
-                if (connIt != wssConnMap.end()) {
-                    queueMessage(connIt->second, msg);
-                    flushMessageQueue(toWsgId);
+                auto findIt = configFinder->wsgIdSlotsMap.find(*toWsgId);
+                if (findIt == configFinder->wsgIdSlotsMap.end()) {
                     return;
                 }
-                //默认到ws协议的处理
-                if (needTryRoute) {
+                if (findIt->second.getIsWssProtocol()) {
+                    routeMessageToWssGatewayManager(msg, toWsgId, fromWsgId);
+                } else {
                     routeMessageToWsGatewayManager(msg, toWsgId, fromWsgId);
-                }
+                } 
             }
         
         void WssSlotManager::queueMessage(const std::shared_ptr<wss_connection_info>& conn, const std::shared_ptr<std::string>& msg){
@@ -401,6 +499,17 @@ namespace wsg {
                 }
                 clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
                 clockTimeUpdateTimer();
+            });
+        }
+
+         void WssSlotManager::frameEncodeTimeKeepRunningTimer() {
+            std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(m_frame_encode_io_context);
+            timer->expires_after(std::chrono::milliseconds(10000));
+            timer->async_wait([this, timer] (const boost::system::error_code& error_code){
+                if (error_code) {
+                    return;
+                }
+                frameEncodeTimeKeepRunningTimer();
             });
         }
     

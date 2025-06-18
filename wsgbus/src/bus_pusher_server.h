@@ -7,6 +7,9 @@
 extern std::shared_ptr<wsg::bus::config::ConfigFinder> configFinder;
 extern std::shared_ptr<wsg::bus::config::Config> globalConfig;
 
+
+#define BATCH_ROUTE_MESSAGE true
+
 /**
  * @brief 向wsgbus推送消息，路由到wsg的节点。
  */
@@ -15,19 +18,15 @@ namespace wsg {
         namespace pusher {
             namespace server {
 
-                
+          
     struct ServiceFinder {
         //only pusher connId ws map
         std::unordered_map<std::string, void*> pusherConnIdWsMap;
         //clock time
         int64_t clockTime;
     };
-    
-    std::shared_ptr<ServiceFinder> serviceFinder;   
-    simdjson::ondemand::parser jsonParser; 
-    const std::shared_ptr<std::string> fromPusherSource = std::make_shared<std::string>("fromBusPusher");
-    
-    struct WsgMessage { //缓存的message。
+
+     struct WsgMessage { //缓存的message。
         std::string msg;    //消息内容
         uWS::OpCode opCode; //消息格式
     };
@@ -49,7 +48,14 @@ namespace wsg {
         std::shared_ptr<std::queue<WsgMessage>> messageQueue = nullptr;
     };
 
- 
+    const std::shared_ptr<std::string> fromPusherSource = std::make_shared<std::string>("fromBusPusher");
+        
+    
+    std::shared_ptr<ServiceFinder> serviceFinder;   
+    simdjson::ondemand::parser jsonParser; 
+
+   
+    
 
 template <bool SSL> static void failedUpgrade(uWS::HttpResponse<SSL> *res, const std::string& msg){
     res->writeStatus(msg);
@@ -153,13 +159,11 @@ template <bool SSL, typename UserData> bool handleHelpCmd(uWS::WebSocket<SSL, tr
             yyjson_mut_doc *clientDoc = yyjson_mut_doc_new(NULL);
             yyjson_mut_val *clientDocRoot = yyjson_mut_obj(clientDoc);
             yyjson_mut_doc_set_root(clientDoc, clientDocRoot);
-            
-    
-            yyjson_mut_obj_add_str(clientDoc, clientDocRoot, "action", "connInfo");
-            yyjson_mut_obj_add_strn(clientDoc, clientDocRoot, "busId", globalConfig->getBusId().data(),
+             yyjson_mut_obj_add_strn(clientDoc, clientDocRoot, "busId", globalConfig->getBusId().data(),
                                    globalConfig->getBusId().size());
             yyjson_mut_obj_add_strn(clientDoc, clientDocRoot, "connId", connId.data(),
                                    connId.size());
+            yyjson_mut_obj_add_str(clientDoc, clientDocRoot, "action", "connInfo");
             
             size_t len;
             const char *packJson = yyjson_mut_write(clientDoc, 0, &len);
@@ -170,7 +174,6 @@ template <bool SSL, typename UserData> bool handleHelpCmd(uWS::WebSocket<SSL, tr
                 clientPerSocketData->outMessageCount++;
                 free((void *)packJson);
             }
-            
             yyjson_mut_doc_free(clientDoc);
             return true;
         } else if (message == "PING") { //help for debug
@@ -216,32 +219,24 @@ template <bool SSL, typename UserData> static void handleMessage(uWS::WebSocket<
         //数据是 JSON，但放到二进制字段中，减少编解码验证效率
         if(opCode == uWS::OpCode::TEXT
               || opCode == uWS::OpCode::BINARY) {
-            simdjson::ondemand::document  doc;
-            simdjson::padded_string paddedJson = simdjson::padded_string(message);
-            auto error = jsonParser.iterate(paddedJson).get(doc);
-            if (error) {
+            std::shared_ptr<std::string> toWsgId = parseWsgIdFromMessage(message, jsonParser);
+            if (!toWsgId) {
                 if (wsgBusDebug) {
-                   std::cout << perSocketData->appId << "pusher send wrong format message" << std::endl;
+                    std::cout << perSocketData->appId << "pusher send wrong format message, missing wsgId" << std::endl;
                 }
                 return;
             }
-            auto wsgId = doc["wsgId"].get_string();
-            if (wsgId.error()) {
-                std::cout << perSocketData->appId << "pusher send wrong format message, missing wsgId" << std::endl;
-                return;
-            }
             
-            std::shared_ptr<std::string> toWsgId = std::make_shared<std::string>(wsgId.value().data(), wsgId.value().size());
             auto findIt = configFinder->wsgIdSlotsMap.find(*toWsgId);
             if (findIt == configFinder->wsgIdSlotsMap.end()) {
                 return;
             }
-            std::shared_ptr<std::string> routeMessage = std::make_shared<std::string>(message);
+            std::shared_ptr<std::string> msg = std::make_shared<std::string>(message);
             if (findIt->second.getIsWssProtocol()) {
-                routeMessageToWssGatewayManager(routeMessage, toWsgId, fromPusherSource);
+                routeMessageToWssGatewayManager(msg, toWsgId, fromPusherSource);
             } else {
-                routeMessageToWsGatewayManager(routeMessage, toWsgId, fromPusherSource);
-            }
+                routeMessageToWsGatewayManager(msg, toWsgId, fromPusherSource);
+            } 
         }
     }
 }
@@ -358,28 +353,18 @@ template <bool SSL, typename UserData> static void handleRestfulSendMsg(uWS::Htt
             body->append(buffer);
             if(isLast) {
                 const std::string& json = *body;
-                simdjson::ondemand::document  doc;
-                simdjson::padded_string paddedJson = simdjson::padded_string(json);
-                auto error = jsonParser.iterate(paddedJson).get(doc);
-                if (error) {
-                    res->writeHeader("Connection", "keep-alive");
-                    res->end("{\"success\":false,\"code\":-11,\"msg\":\"restful api post data not in json format\"}");
-                    return;
-                }
-                auto wsgId = doc["wsgId"].get_string();
-                if (wsgId.error()) {
+                std::shared_ptr<std::string> toWsgId = parseWsgIdFromMessage(json, jsonParser);     
+                if (!toWsgId) {
                     res->writeHeader("Connection", "keep-alive");
                     res->end("{\"success\":false,\"code\":-11,\"msg\":\"restful api send wrong format message, missing wsgId\"}");
                     return;
                 }
-                    
-                std::shared_ptr<std::string> toWsgId = std::make_shared<std::string>(wsgId.value().data(), wsgId.value().size());
                 auto findIt = configFinder->wsgIdSlotsMap.find(*toWsgId);
                 if (findIt == configFinder->wsgIdSlotsMap.end()) {
                     return;
                 }
                 std::shared_ptr<std::string> routeMessage = body;
-                if (findIt->second.getConnectUrl().starts_with("wss")) {
+                if (findIt->second.getIsWssProtocol()) {
                     routeMessageToWssGatewayManager(routeMessage, toWsgId, fromPusherSource);
                 } else {
                     routeMessageToWsGatewayManager(routeMessage, toWsgId, fromPusherSource);
@@ -696,7 +681,7 @@ void runWsApp() {
             std::cout << "WsgBus Server Start Failed On port " << globalConfig->getPort() << std::endl;
         }
     }).run();
-}
+ }
 
 
             }

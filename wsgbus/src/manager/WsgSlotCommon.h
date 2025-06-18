@@ -19,6 +19,8 @@
 #include <cstdlib>
 #include <unistd.h>
 #include "simdjson/simdjson.h"
+#include "../config/wsg_bus_config.h"
+#include "../config/wsg_bus_config_finder.h"
 
 // This works around a bug in Boost <= 1.80.0 when using Clang >=18.
 // See https://github.com/bitcoin/bitcoin/issues/30751.
@@ -32,6 +34,7 @@
 
 #include <websocketpp/config/asio_client.hpp>
 #include "websocketpp/client.hpp"
+#include "websocketpp/processors/fast_data_frame.hpp"
 
 #if defined(__clang__)
 #pragma clang diagnostic pop
@@ -59,6 +62,7 @@ struct WsgSlot {
 struct ws_connection_info{
     plain_client::connection_ptr conn = nullptr;
     std::shared_ptr<std::queue<std::shared_ptr<std::string>>> messageQueue = nullptr;
+    std::shared_ptr<std::queue<message_ptr>> encodeFrameMessageQueue = nullptr;
     int64_t inMessageCount = 0;
     int64_t outMessageCount = 0;
     int32_t outRate = 0;
@@ -68,13 +72,29 @@ struct ws_connection_info{
 
 struct wss_connection_info{
     tls_client::connection_ptr conn = nullptr;
-    std::shared_ptr<std::queue<std::shared_ptr<std::string>>> messageQueue = nullptr;
+    std::shared_ptr<std::queue<std::shared_ptr<std::string>>> messageQueue = nullptr; //normal message
+    std::shared_ptr<std::queue<message_ptr>> encodeFrameMessageQueue = nullptr;
     int64_t inMessageCount = 0;
     int64_t outMessageCount = 0;
     int32_t outRate = 0;
     int64_t outRateClockTime = 0;
     int32_t retryConnectTimes = 0;
 };
+
+
+struct RouteMessage {
+   std::shared_ptr<std::string> msg;
+   std::shared_ptr<std::string> fromWsgId;
+   std::shared_ptr<std::string> toWsgId;
+};
+
+struct EncodedFrameMessage {
+   message_ptr encodedFrameMessage;
+   std::shared_ptr<std::string> toWsgId;
+};
+
+
+using RouteMessageListPtr = std::shared_ptr<std::vector<std::shared_ptr<RouteMessage>>>;
 
 /**
  * only this two method can be called on other thread。
@@ -83,10 +103,44 @@ struct wss_connection_info{
 void routeMessageToWsGatewayManager(const std::shared_ptr<std::string> &msg,
                                const std::shared_ptr<std::string>& toWsgId,
                                const std::shared_ptr<std::string>& fromWsgId);
+                               
 
 void routeMessageToWssGatewayManager(const std::shared_ptr<std::string> &msg,
                                const std::shared_ptr<std::string>& toWsgId,
                                const std::shared_ptr<std::string>& fromWsgId);
 
+
+static constexpr std::string order_json_prefix = "{\"wsgId\":\"";
+
+inline std::shared_ptr<std::string> parseWsgIdFromMessage(const std::string_view& message, simdjson::ondemand::parser& parser){
+            //fast improve parse seed by order json to avoid json parser 
+            if (message.starts_with(order_json_prefix)) {
+                auto pos = message.find('"', order_json_prefix.size() + 1);
+                if (pos > 0) {
+                    char* offset = (char*)message.data() + order_json_prefix.size();
+                    return std::make_shared<std::string>(offset, pos - order_json_prefix.size());
+                }
+            }
+            
+            simdjson::ondemand::document  doc;
+            simdjson::padded_string paddedJson = simdjson::padded_string(message);
+            auto error = parser.iterate(paddedJson).get(doc);
+            std::shared_ptr<std::string> toWsgId;
+            if (error) {
+                if (wsgBusSlotDebug) {
+                   std::cout << "parseWsgIdFromMessage wrong format message" << std::endl;
+                }
+                return toWsgId;
+            }
+            auto wsgId = doc["wsgId"].get_string();
+            if (wsgId.error()) {
+                if (wsgBusSlotDebug) {
+                   std::cout << "parseWsgIdFromMessage wrong format message, missing wsgId" << std::endl;
+                }
+                return toWsgId;
+            }
+            return std::make_shared<std::string>(wsgId.value().data(), wsgId.value().size());
+        
+}
 
 #endif

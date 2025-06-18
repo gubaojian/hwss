@@ -2,25 +2,55 @@
 #include "bus_pusher_server.h"
 
 
+
 std::shared_ptr<wsg::bus::config::Config> globalConfig;
 std::shared_ptr<wsg::bus::config::ConfigFinder> configFinder;
 std::shared_ptr<wsg::bus::WsSlotManager> wsGatewayManager;
 std::shared_ptr<wsg::bus::WssSlotManager> wssGatewayManager;
 
 
+#define ROUTE_MESSAGE_TO_ENCODE_FRAME_THREAD true
+
+
 void routeMessageToWsGatewayManager(const std::shared_ptr<std::string>& msg,
                                     const std::shared_ptr<std::string>& toWsgId,
                                     const std::shared_ptr<std::string>& fromWsgId) {
+#ifdef ROUTE_MESSAGE_TO_ENCODE_FRAME_THREAD
     if (wsGatewayManager) {
-        wsGatewayManager->postRouteMessage(msg, toWsgId, fromWsgId);
+        std::shared_ptr<RouteMessage> routeMessage = std::make_shared<RouteMessage>();
+        routeMessage->fromWsgId = fromWsgId;
+        routeMessage->toWsgId = toWsgId;
+        routeMessage->msg = msg;
+        wsGatewayManager->postRouteMessageToEncodeFrameThread(routeMessage);
     }
+#else
+    if (wsGatewayManager) {
+       wsGatewayManager->postRouteMessage(msg, toWsgId, fromWsgId);
+    }
+#endif
 }
 
 void routeMessageToWssGatewayManager(const std::shared_ptr<std::string>& msg,
                                      const std::shared_ptr<std::string>& toWsgId,
                                      const std::shared_ptr<std::string>& fromWsgId) {
+#ifdef ROUTE_MESSAGE_TO_ENCODE_FRAME_THREAD
+    if (wssGatewayManager) {
+        std::shared_ptr<RouteMessage> routeMessage = std::make_shared<RouteMessage>();
+        routeMessage->fromWsgId = fromWsgId;
+        routeMessage->toWsgId = toWsgId;
+        routeMessage->msg = msg;
+        wssGatewayManager->postRouteMessageToEncodeFrameThread(routeMessage);
+    }
+#else
     if (wssGatewayManager) {
         wssGatewayManager->postRouteMessage(msg, toWsgId, fromWsgId);
+    }
+#endif
+}
+
+namespace websocketpp {
+    namespace processor {
+         thread_local none_lock_rng_type _m_fast_rng;
     }
 }
 
@@ -116,8 +146,6 @@ int main(int argc, const char * argv[]) {
         wsg::bus::pusher::server::runWsApp();
     }
 
-    std::cout << "WsgBus Server Run End " << std::endl;
-    
     wsThread.join();
     wssThread.join();
     

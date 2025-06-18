@@ -135,6 +135,18 @@ set(SIMDJSON_SOURCES
       third_party/simdjson/simdjson.h
       third_party/simdjson/simdjson.cpp
 )
+ 
+# 配置静态链接
+if(MSVC)
+    # Windows/MSVC：使用静态运行时库
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "GCC|Clang")
+    # Linux/macOS：静态链接 C++ 标准库
+    if(CMAKE_SYSTEM_NAME MATCHES "Linux")
+      set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -static-libstdc++ -static-libgcc")
+    elseif(CMAKE_SYSTEM_NAME MATCHES "Darwin|Apple")
+    endif()
+endif()
 
 add_executable(wsgbus 
     ${WSGBUS_COMMON_SOURCES}

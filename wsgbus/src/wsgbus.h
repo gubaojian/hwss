@@ -1,6 +1,7 @@
 #ifndef wsg_bus_h
 #define wsg_bus_h
 
+
 #include <string>
 #include <iostream>
 #include <uuid/uuid.h>
@@ -70,5 +71,7 @@ void wsgTrimHeapMemory() {
         malloc_trim(0)
     #endif
 }
+
+
 
 #endif /* wsg_bus.h */
