@@ -73,6 +73,27 @@ class int_generator {
         mutex_type m_lock;
 };
 
+template <typename int_type, typename concurrency>
+class int_generator_none_lock {
+    public:
+        typedef typename concurrency::scoped_lock_type scoped_lock_type;
+        typedef typename concurrency::mutex_type mutex_type;
+
+        /// constructor
+        //mac TODO: figure out if signed types present a range problem
+        int_generator_none_lock() {}
+
+        /// advances the engine's state and returns the generated value
+        int_type operator()() {
+            return m_dis(m_rng);
+        }
+    private:
+
+
+        lib::random_device m_rng;
+        lib::uniform_int_distribution<int_type> m_dis;
+};
+
 } // namespace random_device
 } // namespace random
 } // namespace websocketpp

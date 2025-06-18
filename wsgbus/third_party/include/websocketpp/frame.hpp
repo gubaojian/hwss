@@ -528,6 +528,20 @@ inline std::string prepare_header_fast(const basic_header &h, const
     return ret;
 }
 
+inline void prepare_header_fast_to_header(const basic_header &h, const
+    extended_header &e, std::string& ret)
+{
+    size_t len = 2 + get_header_len(h)-BASIC_HEADER_LENGTH;
+    ret.resize(len);
+
+    char* data = ret.data();
+    data[0] = char(h.b0);
+    data[1] = char(h.b1);
+
+    // 复制剩余头部数据
+    std::memcpy(data + 2, e.bytes, len - 2);
+}
+
 /// Extract the masking key from a frame header
 /**
  * Note that while read and written as an integer at times, this value is not
@@ -680,6 +694,51 @@ void byte_mask(input_iter first, input_iter last, output_iter result,
         ++first;
     }
 }
+
+inline void masked_copy_simd64(std::string const & i, std::string & o,
+    frame::masking_key_type key) 
+    {
+        frame::uint64_converter u64Key;
+        std::memcpy(u64Key.c, key.c, 4);
+        std::memcpy(u64Key.c + 4, key.c, 4);
+        size_t length = i.size()/8;
+        uint64_t* u64I = (uint64_t*)i.data();
+        uint64_t* u64O = (uint64_t*)o.data();
+        for(int i=0; i<length; i++){
+            u64O[i] = u64I[i] ^ u64Key.i;
+        }
+        size_t remain = i.length()%8;
+        if (remain > 0) {
+            size_t offset = i.size() - remain;
+            uint8_t* rI = (uint8_t*)(i.data() + offset);
+            uint8_t* rO = (uint8_t*)(o.data() + offset);
+            for (int i=0; i<remain; i++) {
+                rO[i] = rI[i] ^ key.c[i%4];
+            }
+        }
+    }
+
+inline void masked_copy_simd32(std::string const & i, std::string & o,
+        frame::masking_key_type key) 
+    {
+        frame::uint32_converter u32Key;
+        std::memcpy(u32Key.c, key.c, 4);
+        size_t length = i.size()/4;
+        uint32_t* u32I = (uint32_t*)i.data();
+        uint32_t* u32O = (uint32_t*)o.data();
+        for(int i=0; i<length; i++){
+            u32O[i] = u32I[i] ^ u32Key.i;
+        }
+        size_t remain = i.length()%4;
+        if (remain > 0) {
+            size_t offset = i.size() - remain;
+            uint8_t* rI = (uint8_t*)(i.data() + offset);
+            uint8_t* rO = (uint8_t*)(o.data() + offset);
+            for (int i=0; i<remain; i++) {
+                rO[i] = rI[i] ^ key.c[i%4];
+            }
+        }
+    }
 
 /// Byte by byte mask/unmask (in place)
 /**

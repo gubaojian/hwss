@@ -114,6 +114,20 @@ public:
         m_payload.reserve(size);
     }
 
+     /// Construct a message and fill in some values
+    /**
+     *
+     */
+    message(std::string&& payload)
+      : m_payload(std::move(payload))
+      , m_prepared(false)
+      , m_fin(true)
+      , m_terminal(false)
+      , m_compressed(false)
+    {
+       
+    }
+
     /// Return whether or not the message has been prepared for sending
     /**
      * The prepared flag indicates that the message has been prepared by a
@@ -224,6 +238,10 @@ public:
         return m_header;
     }
 
+    std::string& get_mutable_header() {
+        return m_header;
+    }
+
     /// Set prepared frame header
     /**
      * Under normal circumstances this should not be called by end users
@@ -234,15 +252,6 @@ public:
         m_header = header;
     }
 
-    /// Set prepared frame header
-    /**
-     * Under normal circumstances this should not be called by end users
-     *
-     * @param header A string to set the header to.
-     */
-    void set_header(std::string && header) {
-        m_header = std::move(header);
-    }
 
     std::string const & get_extension_data() const {
         return m_extension_data;
