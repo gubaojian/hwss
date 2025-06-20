@@ -68,7 +68,8 @@ namespace wsg {
             conn->set_open_handshake_timeout(60*1000);
             conn->set_close_handshake_timeout(120*1000);
             conn->set_pong_timeout(60*1000);
-            conn->set_socket_init_handler([](websocketpp::connection_hdl hdl, websocketpp::lib::asio::ip::tcp::socket& socket){        boost::asio::ip::tcp::no_delay no_delay(true);
+            conn->set_socket_init_handler([](websocketpp::connection_hdl hdl, websocketpp::lib::asio::ip::tcp::socket& socket){       
+                boost::asio::ip::tcp::no_delay no_delay(true);
                 socket.set_option(no_delay);
                 
                 boost::asio::socket_base::keep_alive keep_alive(true);
@@ -77,7 +78,7 @@ namespace wsg {
                 boost::asio::socket_base::receive_buffer_size recv_size(65536);
                 socket.set_option(recv_size);
                 
-                boost::asio::socket_base::send_buffer_size send_size(65536);
+                boost::asio::socket_base::send_buffer_size send_size(65536*8);
                 socket.set_option(send_size);
 
                 

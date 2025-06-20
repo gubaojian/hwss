@@ -91,7 +91,7 @@ namespace wsg {
                     boost::asio::socket_base::receive_buffer_size recv_size(65536);
                     socket.set_option(recv_size);
                     
-                    boost::asio::socket_base::send_buffer_size send_size(65536);
+                    boost::asio::socket_base::send_buffer_size send_size(65536*8);
                     socket.set_option(send_size);
                     
                 });
