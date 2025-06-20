@@ -701,19 +701,58 @@ inline void masked_copy_simd64(std::string const & i, std::string & o,
         frame::uint64_converter u64Key;
         std::memcpy(u64Key.c, key.c, 4);
         std::memcpy(u64Key.c + 4, key.c, 4);
-        size_t length = i.size()/8;
+        size_t length = i.size() >> 3;
         uint64_t* u64I = (uint64_t*)i.data();
         uint64_t* u64O = (uint64_t*)o.data();
-        for(int i=0; i<length; i++){
-            u64O[i] = u64I[i] ^ u64Key.i;
+        uint64_t mask = u64Key.i;
+        for(size_t i=0; i<length; i++){
+            u64O[i] = u64I[i] ^ mask;
         }
-        size_t remain = i.length()%8;
+        size_t remain = i.length() & 0x07;
         if (remain > 0) {
             size_t offset = i.size() - remain;
             uint8_t* rI = (uint8_t*)(i.data() + offset);
             uint8_t* rO = (uint8_t*)(o.data() + offset);
             for (int i=0; i<remain; i++) {
-                rO[i] = rI[i] ^ key.c[i%4];
+                rO[i] = rI[i] ^ key.c[i & 3];
+            }
+        }
+    }
+
+inline void masked_copy_simd128(std::string const & i, std::string & o,
+    frame::masking_key_type key) 
+    {
+        frame::uint64_converter u64Key;
+        std::memcpy(u64Key.c, key.c, 4);
+        std::memcpy(u64Key.c + 4, key.c, 4);
+
+        // n / 8 eq n >> 3
+        size_t length = i.size() >> 3;
+        uint64_t* u64I = (uint64_t*)i.data();
+        uint64_t* u64O = (uint64_t*)o.data();
+
+        // (length/2)*2 EQ length & ~size_t(1); 
+        size_t loop2Length = length & ~size_t(1);
+
+        uint64_t mask = u64Key.i;
+        for(size_t i=0; i<loop2Length; i+=2){
+            size_t two = i + 1;
+            u64O[i] = u64I[i] ^ mask;
+            u64O[two] = u64I[two] ^ mask;
+        }
+
+        for(size_t i=loop2Length; i<length; i++){
+            u64O[i] = u64I[i] ^ mask;
+        }
+
+        // x % 2^n 为 x & (2^n - 1)
+        size_t remain = i.length() & 0x07;
+        if (remain > 0) {
+            size_t offset = i.size() - remain;
+            uint8_t* rI = (uint8_t*)(i.data() + offset);
+            uint8_t* rO = (uint8_t*)(o.data() + offset);
+            for (int i=0; i<remain; i++) {
+                rO[i] = rI[i] ^ key.c[i & 3];
             }
         }
     }
@@ -723,19 +762,19 @@ inline void masked_copy_simd32(std::string const & i, std::string & o,
     {
         frame::uint32_converter u32Key;
         std::memcpy(u32Key.c, key.c, 4);
-        size_t length = i.size()/4;
+        size_t length = i.size() >> 2;
         uint32_t* u32I = (uint32_t*)i.data();
         uint32_t* u32O = (uint32_t*)o.data();
         for(int i=0; i<length; i++){
             u32O[i] = u32I[i] ^ u32Key.i;
         }
-        size_t remain = i.length()%4;
+        size_t remain = i.length() & 0x03;
         if (remain > 0) {
             size_t offset = i.size() - remain;
             uint8_t* rI = (uint8_t*)(i.data() + offset);
             uint8_t* rO = (uint8_t*)(o.data() + offset);
             for (int i=0; i<remain; i++) {
-                rO[i] = rI[i] ^ key.c[i%4];
+                rO[i] = rI[i] ^ key.c[i & 3];
             }
         }
     }

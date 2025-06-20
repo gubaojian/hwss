@@ -70,7 +70,7 @@ namespace websocketpp {
             frame::basic_header h(frame::opcode::value::binary, osize, true, true, false);
             frame::extended_header e(osize, key.i);
 
-            frame::masked_copy_simd64(i, i, key);
+            frame::masked_copy_simd128(i, i, key);
             
             message_ptr out = lib::make_shared<message_type>(std::move(i));
             frame::prepare_header_fast_to_header(h, e, out->get_mutable_header());
