@@ -10,8 +10,6 @@
 #include <stdio.h>
 #include "WsgSlotCommon.h"
 
-extern std::shared_ptr<wsg::bus::config::ConfigFinder> configFinder;
-
 /**
  * 处理wss协议的gateway连接Slot
  */
@@ -20,25 +18,22 @@ namespace wsg {
         class WssSlotManager {
            public:
                 WssSlotManager()
-                   : m_frame_encode_thread(&WssSlotManager::runFrameEncodeIoContext, this)
+                : batchMessages(1024)
                 {
                    
                 }
                 
                 ~WssSlotManager() {
-                    m_frame_encode_io_context.stop();
-                    // 等待线程结束
-                    if (m_frame_encode_thread.joinable()) {
-                        m_frame_encode_thread.join();
-                    }
+                    stop();
                 }
           public:
              void run();
+             void stop();
              void postRouteMessage(const std::shared_ptr<std::string> &msg,
                              const std::shared_ptr<std::string>& toWsgId,
                              const std::shared_ptr<std::string>& fromWsgId);
         public: 
-                void postRouteMessageToEncodeFrameThread(const std::shared_ptr<RouteMessage>& routeMessage); 
+             void postRouteMessageToEncodeFrameThread(const std::shared_ptr<RouteMessage>& routeMessage); 
         public:
             void setSlotsMap(std::unordered_map<std::string,WsgSlot> map) {
                 wssSlotsMap = map;
@@ -64,22 +59,20 @@ namespace wsg {
             void clockTimeUpdateTimer();
           private: //  encode frame io context_t
               void frameEncodeTimeKeepRunningTimer();
-              void runFrameEncodeIoContext() {
-                    frameEncodeTimeKeepRunningTimer();
-                    m_frame_encode_io_context.run();
-              }  
+              void runFrameEncodeIoContext();
               void handleRouteMessgaeOnEncodeThread(const std::shared_ptr<RouteMessage>& routeMessage);
           private:
               std::unordered_map<std::string,WsgSlot> wssSlotsMap;
               std::shared_ptr<tls_client> tlsClient;
               std::unordered_map<std::string, std::shared_ptr<wss_connection_info>> wssConnMap;
-              simdjson::ondemand::parser jsonParser;
+              JsonProtocolParser jsonProtocolParser;
               std::shared_ptr<boost::asio::steady_timer> flushQueueTimer;
               message_ptr sendMessage;
               int64_t clockTime;
            private: // encode frame io context_t
                 boost::asio::io_context m_frame_encode_io_context;
-                std::thread m_frame_encode_thread;    
+                std::shared_ptr<std::thread> m_frame_encode_thread;
+                BatchPostMessage<std::shared_ptr<EncodedFrameMessage>> batchMessages;
         };
     }
 }

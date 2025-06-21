@@ -16,11 +16,22 @@
 #include <queue>
 #include <list>
 #include <deque>
+#include <mutex>
+#include <thread>
+#include <vector>
+#include <atomic>
 #include <cstdlib>
 #include <unistd.h>
 #include "simdjson/simdjson.h"
+#include "ShortStringPool.h"
+#include "BatchPostMessage.hpp"
 #include "../config/wsg_bus_config.h"
 #include "../config/wsg_bus_config_finder.h"
+
+
+#define USE_WSGBUS_MERGED_FRAME_BUFFER true
+
+#define _WEBSOCKETPP_NO_THREADING_ true
 
 // This works around a bug in Boost <= 1.80.0 when using Clang >=18.
 // See https://github.com/bitcoin/bitcoin/issues/30751.
@@ -109,38 +120,68 @@ void routeMessageToWssGatewayManager(const std::shared_ptr<std::string> &msg,
                                const std::shared_ptr<std::string>& toWsgId,
                                const std::shared_ptr<std::string>& fromWsgId);
 
+extern std::shared_ptr<wsg::bus::config::ConfigFinder> configFinder;
 
-static constexpr std::string order_json_prefix = "{\"wsgId\":\"";
 
-inline std::shared_ptr<std::string> parseWsgIdFromMessage(const std::string_view& message, simdjson::ondemand::parser& parser){
-            //fast improve parse seed by order json to avoid json parser 
-            if (message.starts_with(order_json_prefix)) {
-                auto pos = message.find('"', order_json_prefix.size() + 1);
-                if (pos > 0) {
-                    char* offset = (char*)message.data() + order_json_prefix.size();
-                    return std::make_shared<std::string>(offset, pos - order_json_prefix.size());
+
+
+class JsonProtocolParser {
+    static constexpr std::string order_json_prefix = "{\"wsgId\":\"";
+
+    public:
+       JsonProtocolParser() 
+       : pool(4096)
+       {
+
+       }
+       JsonProtocolParser(const JsonProtocolParser&) = delete;
+       JsonProtocolParser& operator=(const JsonProtocolParser&) = delete;
+
+    public:
+       std::shared_ptr<std::string> parseWsgIdFromMessage(const std::string_view& message) {
+                //fast improve parse seed by order json to avoid json parser 
+                if (message.starts_with(order_json_prefix)) {
+                    auto pos = message.find('"', order_json_prefix.size() + 1);
+                    if (pos > 0) {
+                        char* from = (char*)message.data() + order_json_prefix.size();
+                        size_t length = pos - order_json_prefix.size();
+                        if (length < 64) {
+                           std::string shortWsgId(from, length);
+                            return pool.getString(shortWsgId);
+                        } else {
+                            return std::make_shared<std::string>(from, length);
+                        }
+                    }
                 }
-            }
+                
+                simdjson::ondemand::document  doc;
+                simdjson::padded_string paddedJson = simdjson::padded_string(message);
+                auto error = parser.iterate(paddedJson).get(doc);
+                std::shared_ptr<std::string> toWsgId;
+                if (error) {
+                    if (wsgBusSlotDebug) {
+                    std::cout << "parseWsgIdFromMessage wrong format message" << std::endl;
+                    }
+                    return toWsgId;
+                }
+                auto wsgId = doc["wsgId"].get_string();
+                if (wsgId.error()) {
+                    if (wsgBusSlotDebug) {
+                    std::cout << "parseWsgIdFromMessage wrong format message, missing wsgId" << std::endl;
+                    }
+                    return toWsgId;
+                }
+                return std::make_shared<std::string>(wsgId.value().data(), wsgId.value().size());
             
-            simdjson::ondemand::document  doc;
-            simdjson::padded_string paddedJson = simdjson::padded_string(message);
-            auto error = parser.iterate(paddedJson).get(doc);
-            std::shared_ptr<std::string> toWsgId;
-            if (error) {
-                if (wsgBusSlotDebug) {
-                   std::cout << "parseWsgIdFromMessage wrong format message" << std::endl;
-                }
-                return toWsgId;
-            }
-            auto wsgId = doc["wsgId"].get_string();
-            if (wsgId.error()) {
-                if (wsgBusSlotDebug) {
-                   std::cout << "parseWsgIdFromMessage wrong format message, missing wsgId" << std::endl;
-                }
-                return toWsgId;
-            }
-            return std::make_shared<std::string>(wsgId.value().data(), wsgId.value().size());
-        
-}
+    }
+
+    private:
+       ShortStringPool pool;
+       simdjson::ondemand::parser parser;
+};
+
+
+
+
 
 #endif

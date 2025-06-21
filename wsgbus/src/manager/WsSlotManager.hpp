@@ -12,7 +12,6 @@
 #include "WsgSlotCommon.h"
 
 
-extern std::shared_ptr<wsg::bus::config::ConfigFinder> configFinder;
 
 /**
  * 处理ws协议的gateway连接Slot
@@ -22,20 +21,17 @@ namespace wsg {
         class WsSlotManager {
             public:
                 WsSlotManager()
-                   : m_frame_encode_thread(&WsSlotManager::runFrameEncodeIoContext, this)
+                : batchMessages(1024)
                 {
                    
                 }
-                
+            
                 ~WsSlotManager() {
-                    m_frame_encode_io_context.stop();
-                    // 等待线程结束
-                    if (m_frame_encode_thread.joinable()) {
-                        m_frame_encode_thread.join();
-                    }
+                    stop();
                 }
             public:
                 void run();
+                void stop();
                 void postRouteMessage(const std::shared_ptr<std::string> &msg,
                                 const std::shared_ptr<std::string>& toWsgId,
                                 const std::shared_ptr<std::string>& fromWsgId);
@@ -66,23 +62,21 @@ namespace wsg {
                  void clockTimeUpdateTimer();
             private: //  encode frame io context_t
                 void frameEncodeTimeKeepRunningTimer();
-                void runFrameEncodeIoContext() {
-                     frameEncodeTimeKeepRunningTimer();
-                     m_frame_encode_io_context.run();
-                }  
+                void runFrameEncodeIoContext(); 
                 void handleRouteMessgaeOnEncodeThread(const std::shared_ptr<RouteMessage>& routeMessage);
 
             private: //main io context
                 std::unordered_map<std::string,WsgSlot> wsSlotsMap;
                 std::shared_ptr<plain_client> plainClient;
                 std::unordered_map<std::string, std::shared_ptr<ws_connection_info>> wsConnMap;
-                simdjson::ondemand::parser jsonParser;
+                JsonProtocolParser jsonProtocolParser;
                 std::shared_ptr<boost::asio::steady_timer> flushQueueTimer;
                 message_ptr sendMessage;
                 int64_t clockTime; 
             private: // encode frame io context_t
                 boost::asio::io_context m_frame_encode_io_context;
-                std::thread m_frame_encode_thread;  
+                std::shared_ptr<std::thread> m_frame_encode_thread;
+                BatchPostMessage<std::shared_ptr<EncodedFrameMessage>> batchMessages;
         };
     }
 }

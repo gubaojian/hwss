@@ -44,9 +44,10 @@ namespace wsg {
                     }
                     
                     pingGatewaySlotTimer();
-                    
                     clockTimeUpdateTimer();
                     
+                    m_frame_encode_thread = std::make_shared<std::thread>(&WssSlotManager::runFrameEncodeIoContext, this);
+                 
                     client->run();
                 } catch (websocketpp::exception const & e) {
                     std::cout << "WssSlotManager connect websocket exception " << e.what()
@@ -54,7 +55,20 @@ namespace wsg {
                 } catch (std::exception const & e) {
                     std::cout << "WssSlotManager connect websocket exception " << e.what() << std::endl;
                 }
+                m_frame_encode_io_context.stop();
                 tlsClient = nullptr;
+            }
+
+            void WssSlotManager::stop() {
+                m_frame_encode_io_context.stop();
+                if (tlsClient) {
+                   tlsClient->stop();
+                }
+                if (m_frame_encode_thread) {
+                    if (m_frame_encode_thread->joinable()) {
+                        m_frame_encode_thread->join();
+                    }
+                }
             }
             
            
@@ -269,22 +283,15 @@ namespace wsg {
                     connInfo->outRateClockTime = clockTime;
                     connInfo->outRate = 0;
                 }
-
+                
                 //已经编码好数据，纯网络IO,无需限制速度，有数据有发送。
                 while (!encodeFrameMessageQueue->empty())
                 {
                     auto& encodedFrameMessage = encodeFrameMessageQueue->front();
-                    websocketpp::lib::error_code send_error = conn->send(encodedFrameMessage);
-                    if (send_error) {
-                        std::cout << "WsSlotManager wsgId " << *wsgId << " send error "<< send_error
-                            << " state "<< connIt->second->conn->get_state() << std::endl;
-                        break;
-                    } else {
-                        encodeFrameMessageQueue->pop();
-                        connInfo->outMessageCount++;
-                        connInfo->outRate++;
-                    }
-                    
+                    conn->send_prepared_fast(encodedFrameMessage);
+                    encodeFrameMessageQueue->pop();
+                    connInfo->outMessageCount++;
+                    connInfo->outRate++;
                 }
             }
 
@@ -312,7 +319,7 @@ namespace wsg {
                 if(msg->empty()) {
                    return ;
                 }
-                std::shared_ptr<std::string> toWsgId = parseWsgIdFromMessage(*msg, jsonParser);
+                std::shared_ptr<std::string> toWsgId = jsonProtocolParser.parseWsgIdFromMessage(*msg);
                 if (!toWsgId) {
                     if (wsgBusSlotDebug) {
                         std::cout << *fromWsgId << " send wrong format message, missing wsgId" << std::endl;
@@ -502,15 +509,30 @@ namespace wsg {
             });
         }
 
-         void WssSlotManager::frameEncodeTimeKeepRunningTimer() {
+        void WssSlotManager::frameEncodeTimeKeepRunningTimer() {
+            batchMessages.flush();
             std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(m_frame_encode_io_context);
-            timer->expires_after(std::chrono::milliseconds(10000));
+            timer->expires_after(std::chrono::milliseconds(3));
             timer->async_wait([this, timer] (const boost::system::error_code& error_code){
                 if (error_code) {
                     return;
                 }
                 frameEncodeTimeKeepRunningTimer();
             });
+        }
+
+        void WssSlotManager::runFrameEncodeIoContext(){
+            batchMessages.setOnBatchMessaage([this](std::shared_ptr<std::vector<std::shared_ptr<EncodedFrameMessage>>>& messages) {
+                if (tlsClient) {
+                    boost::asio::post(tlsClient->get_io_service(), [this, messages]() {
+                        for(auto& encodeFrame : *messages) {
+                            handleFrameMessage(encodeFrame);
+                        }
+                    });
+                }
+            });
+            frameEncodeTimeKeepRunningTimer();
+            m_frame_encode_io_context.run();
         }
     
     

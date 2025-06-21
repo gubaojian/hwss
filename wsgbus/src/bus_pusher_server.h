@@ -51,8 +51,8 @@ namespace wsg {
     const std::shared_ptr<std::string> fromPusherSource = std::make_shared<std::string>("fromBusPusher");
         
     
-    std::shared_ptr<ServiceFinder> serviceFinder;   
-    simdjson::ondemand::parser jsonParser; 
+    std::shared_ptr<ServiceFinder> serviceFinder;  
+    JsonProtocolParser jsonProtocolParser;
 
    
     
@@ -219,7 +219,7 @@ template <bool SSL, typename UserData> static void handleMessage(uWS::WebSocket<
         //数据是 JSON，但放到二进制字段中，减少编解码验证效率
         if(opCode == uWS::OpCode::TEXT
               || opCode == uWS::OpCode::BINARY) {
-            std::shared_ptr<std::string> toWsgId = parseWsgIdFromMessage(message, jsonParser);
+            std::shared_ptr<std::string> toWsgId = jsonProtocolParser.parseWsgIdFromMessage(message);
             if (!toWsgId) {
                 if (wsgBusDebug) {
                     std::cout << perSocketData->appId << "pusher send wrong format message, missing wsgId" << std::endl;
@@ -353,7 +353,7 @@ template <bool SSL, typename UserData> static void handleRestfulSendMsg(uWS::Htt
             body->append(buffer);
             if(isLast) {
                 const std::string& json = *body;
-                std::shared_ptr<std::string> toWsgId = parseWsgIdFromMessage(json, jsonParser);     
+                std::shared_ptr<std::string> toWsgId = jsonProtocolParser.parseWsgIdFromMessage(json);     
                 if (!toWsgId) {
                     res->writeHeader("Connection", "keep-alive");
                     res->end("{\"success\":false,\"code\":-11,\"msg\":\"restful api send wrong format message, missing wsgId\"}");
