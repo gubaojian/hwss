@@ -28,6 +28,8 @@
 #ifndef WEBSOCKETPP_CONNECTION_IMPL_HPP
 #define WEBSOCKETPP_CONNECTION_IMPL_HPP
 
+#include <websocketpp/message_buffer/message.hpp>
+
 #include <websocketpp/processors/hybi00.hpp>
 #include <websocketpp/processors/hybi07.hpp>
 #include <websocketpp/processors/hybi08.hpp>
@@ -123,17 +125,14 @@ lib::error_code connection<config>::send(typename config::message_type::ptr& msg
         }
     }
 
-    message_ptr outgoing_msg;
     bool needs_writing = false;
-
+    
     if (msg->get_prepared()) {
-        outgoing_msg = msg;
-
         scoped_lock_type lock(m_write_lock);
-        write_push(outgoing_msg);
+        write_push(msg);
         needs_writing = !m_write_flag && !m_send_queue.empty();
     } else {
-        outgoing_msg = m_msg_manager->get_message();
+        message_ptr outgoing_msg = m_msg_manager->get_message();
 
         if (!outgoing_msg) {
             return error::make_error_code(error::no_outgoing_buffers);
@@ -152,13 +151,36 @@ lib::error_code connection<config>::send(typename config::message_type::ptr& msg
 
     if (needs_writing) {
         transport_con_type::dispatch(lib::bind(
-            &type::write_frame,
-            type::get_shared()
-        ));
+             &type::write_frame,
+             type::get_shared()
+         ));
     }
 
     return lib::error_code();
 }
+
+template <typename config>
+void connection<config>::send_prepared_fast(typename config::message_type::ptr& msg)
+{
+    write_push(msg);
+    size_t queue_size = m_send_queue.size();
+    bool needs_writing = !m_write_flag && !m_send_queue.empty();
+
+    if (needs_writing) {
+        if (queue_size > 1024) {
+           transport_con_type::dispatch(lib::bind(
+                &type::write_frame,
+                type::get_shared()
+            ));
+        } else if(queue_size == 1) { //only first need post. it will write util empty
+            transport_con_type::post(lib::bind(
+                &type::write_frame,
+                type::get_shared()
+            ));
+        }
+    }
+}
+
 
 template <typename config>
 void connection<config>::ping(std::string const& payload, lib::error_code& ec) {
@@ -2029,7 +2051,9 @@ void connection<config>::handle_write_frame(lib::error_code const & ec)
     }
 
 #ifdef USE_WSGBUS_MERGED_FRAME_BUFFER
-    m_merged_frame_buffer->reset();
+    if (m_merged_frame_buffer) {
+        m_merged_frame_buffer->reset();
+    }
 #endif
 
     // TODO: recycle instead of deleting
@@ -2343,7 +2367,7 @@ connection<config>::get_processor(int version) const {
 }
 
 template <typename config>
-void connection<config>::write_push(typename config::message_type::ptr& msg)
+inline void connection<config>::write_push(typename config::message_type::ptr& msg)
 {
     if (!msg) {
         return;
@@ -2361,7 +2385,7 @@ void connection<config>::write_push(typename config::message_type::ptr& msg)
 }
 
 template <typename config>
-typename config::message_type::ptr connection<config>::write_pop()
+inline typename config::message_type::ptr connection<config>::write_pop()
 {
     message_ptr msg;
 

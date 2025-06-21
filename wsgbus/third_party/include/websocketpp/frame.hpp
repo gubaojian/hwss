@@ -741,8 +741,8 @@ inline void masked_copy_simd128(std::string const & i, std::string & o,
             u64O[two] = u64I[two] ^ mask;
         }
 
-        for(size_t i=loop2Length; i<length; i++){
-            u64O[i] = u64I[i] ^ mask;
+        if(loop2Length <length){
+            u64O[loop2Length] = u64I[loop2Length] ^ mask;
         }
 
         // x % 2^n 为 x & (2^n - 1)

@@ -695,6 +695,22 @@ public:
      * @param msg A message_ptr to the message to send.
      */
     lib::error_code send(message_ptr& msg);
+    
+    /// Add prepared message to the outgoing send queue.
+    /// none lock. only supported call on io context thread
+    /**
+     * If presented with a prepared message it is added without validation or
+     * framing. If presented with an unprepared message it is validated, framed,
+     * and then added
+     *
+     * Errors are returned via an exception
+     * \todo make exception system_error rather than error_code
+     *
+     * This method invokes the m_write_lock mutex
+     *
+     * @param msg A message_ptr to the message to send.
+     */
+    void send_prepared_fast(message_ptr& msg);
 
     /// Asyncronously invoke handler::on_inturrupt
     /**

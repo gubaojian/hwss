@@ -28,6 +28,8 @@
 #ifndef WEBSOCKETPP_MESSAGE_BUFFER_MESSAGE_HPP
 #define WEBSOCKETPP_MESSAGE_BUFFER_MESSAGE_HPP
 
+#define USE_WSGBUS_MERGED_FRAME_BUFFER true
+
 #include <websocketpp/common/memory.hpp>
 #include <websocketpp/frame.hpp>
 
@@ -355,7 +357,7 @@ private:
     bool                        m_compressed;
 };
 
-#define USE_WSGBUS_MERGED_FRAME_BUFFER true
+
 
 #define WSGBUS_MERGED_FRAME_BUFFER_SIZE (4*1024*1024)
 #define WSGBUS_MAX_FRAME_SIZE (64*1024)
