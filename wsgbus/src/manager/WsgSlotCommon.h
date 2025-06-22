@@ -28,9 +28,10 @@
 #include "../config/wsg_bus_config.h"
 #include "../config/wsg_bus_config_finder.h"
 
-
+//定义合并buffer功能。把多个io合并到一次，提升效率。
 #define USE_WSGBUS_MERGED_FRAME_BUFFER true
 
+//单线程版本，无需加锁。
 #define _WEBSOCKETPP_NO_THREADING_ true
 
 // This works around a bug in Boost <= 1.80.0 when using Clang >=18.

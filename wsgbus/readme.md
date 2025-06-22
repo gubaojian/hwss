@@ -39,6 +39,17 @@ git clone git@github.com:gubaojian/uWebSockets.git
 ## 生成xcode工程
 sh xcode.sh
 
+## uUWebsockets和Websocketpp 都不用官方分支，都用bugfix版本的分支。针对官方做了很多优化。
+
+尤其是websocketpp。针对官网做了很多优化 io 合并，mask加速，减少copy，去锁，独立二进制编码等。
+
+https://github.com/gubaojian/websocketpp
+
+https://github.com/gubaojian/uwebsockets 
+
+https://github.com/gubaojian/Java-WebSocket 
+
+Java-WebSocket 也是。
 
 ## 问题排查：
 
