@@ -39,8 +39,6 @@
 #include "config/wsg_config_finder.h"
 #include "config/wsg_config_parser.h"
 
-DEFINE_string(config_file, "wsg_config.json",
-                 "specify config filename for wsg, usage: wsg -config_file=wsg_config.json ");
 
 
 #ifdef NDEBUG

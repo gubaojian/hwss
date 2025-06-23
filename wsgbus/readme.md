@@ -49,7 +49,14 @@ https://github.com/gubaojian/uwebsockets
 
 https://github.com/gubaojian/Java-WebSocket 
 
-Java-WebSocket 也是。
+Java-WebSocket 针对官方版本做了大部分优化，mask加速， 去掉非必要的utf8验证，io合并等。
+
+websocketpp也有适配好boost 最新版本的版本。
+参考这个：
+https://github.com/zaphoyd/websocketpp/pull/1164 
+
+
+
 
 ## 问题排查：
 

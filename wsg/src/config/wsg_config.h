@@ -27,33 +27,61 @@ namespace wsg {
 namespace config {
 
 class Client {
-    public:
-    Client() = default;
-    virtual ~Client() = default;
+        public:
+        Client() = default;
+        virtual ~Client() = default;
 
-    private:
-    std::string appId;
-    std::string appToken;
-    std::string jwtSecret;
-    int64_t limitRatePerSecond;
+        private:
+        std::string appId;
+        std::string appSecret;
+        bool disableAppSecretAuth;
+        std::string jwtSecret;
+        int64_t limitRatePerSecond;
 
-    public:
-    const std::string & getAppId() const { return appId; }
-    std::string & getMutableAppId() { return appId; }
-    void setAppId(const std::string & value) { this->appId = value; }
+        public:
+        const std::string & getAppId() const { return appId; }
+        std::string & getMutableAppId() { return appId; }
+        void setAppId(const std::string & value) { this->appId = value; }
 
-    const std::string & getAppToken() const { return appToken; }
-    std::string & getMutableAppToken() { return appToken; }
-    void setAppToken(const std::string & value) { this->appToken = value; }
-    
-    const std::string & getJwtSecret() const { return jwtSecret; }
-    std::string & getMutableJwtSecret() { return jwtSecret; }
-    void setJwtSecret(const std::string & value) { this->jwtSecret = value; }
-    
-    const int64_t & getLimitRatePerSecond() const { return limitRatePerSecond; }
-    int64_t & getMutableLimitRatePerSecond() { return limitRatePerSecond; }
-    void setLimitRatePerSecond(const int64_t & value) { this->limitRatePerSecond = value; }
-   
+        const std::string & getAppSecret() const { return appSecret; }
+        std::string & getMutableAppSecret() { return appSecret; }
+        void setAppSecret(const std::string & value) { this->appSecret = value; }
+
+        const bool & getDisableAppSecretAuth() const { return disableAppSecretAuth; }
+        bool & getMutableDisableAppSecretAuth() { return disableAppSecretAuth; }
+        void setDisableAppSecretAuth(const bool & value) { this->disableAppSecretAuth = value; }
+
+        const std::string & getJwtSecret() const { return jwtSecret; }
+        std::string & getMutableJwtSecret() { return jwtSecret; }
+        void setJwtSecret(const std::string & value) { this->jwtSecret = value; }
+
+        const int64_t & getLimitRatePerSecond() const { return limitRatePerSecond; }
+        int64_t & getMutableLimitRatePerSecond() { return limitRatePerSecond; }
+        void setLimitRatePerSecond(const int64_t & value) { this->limitRatePerSecond = value; }
+};
+
+class Admin {
+        public:
+        Admin() = default;
+        virtual ~Admin() = default;
+
+        private:
+        std::string adminAppId;
+        std::string adminAppSecret;
+        std::vector<std::string> handleClientAppIds;
+
+        public:
+        const std::string & getAdminAppId() const { return adminAppId; }
+        std::string & getMutableAdminAppId() { return adminAppId; }
+        void setAdminAppId(const std::string & value) { this->adminAppId = value; }
+
+        const std::string & getAdminAppSecret() const { return adminAppSecret; }
+        std::string & getMutableAdminAppSecret() { return adminAppSecret; }
+        void setAdminAppSecret(const std::string & value) { this->adminAppSecret = value; }
+
+        const std::vector<std::string> & getHandleClientAppIds() const { return handleClientAppIds; }
+        std::vector<std::string> & getMutableHandleClientAppIds() { return handleClientAppIds; }
+        void setHandleClientAppIds(const std::vector<std::string> & value) { this->handleClientAppIds = value; }
 };
 
 class Pusher {
@@ -63,131 +91,200 @@ class Pusher {
 
     private:
     std::string pusherAppId;
-    std::string pusherAppToken;
+    std::string pusherAppSecret;
 
     public:
     const std::string & getPusherAppId() const { return pusherAppId; }
     std::string & getMutablePusherAppId() { return pusherAppId; }
     void setPusherAppId(const std::string & value) { this->pusherAppId = value; }
 
-    const std::string & getPusherAppToken() const { return pusherAppToken; }
-    std::string & getMutablePusherAppToken() { return pusherAppToken; }
-    void setPusherAppToken(const std::string & value) { this->pusherAppToken = value; }
+    const std::string & getPusherAppSecret() const { return pusherAppSecret; }
+    std::string & getMutablePusherAppSecret() { return pusherAppSecret; }
+    void setPusherAppSecret(const std::string & value) { this->pusherAppSecret = value; }
 };
 
-class BusSlot {
-        public:
-        BusSlot() = default;
-        virtual ~BusSlot() = default;
-
-        private:
-        std::string slotAppId;
-        std::string slotAppToken;
-
-        public:
-        const std::string & getSlotAppId() const { return slotAppId; }
-        std::string & getMutableSlotAppId() { return slotAppId; }
-        void setSlotAppId(const std::string & value) { this->slotAppId = value; }
-
-        const std::string & getSlotAppToken() const { return slotAppToken; }
-        std::string & getMutableSlotAppToken() { return slotAppToken; }
-        void setSlotAppToken(const std::string & value) { this->slotAppToken = value; }
-};
-
-class Admin {
+class Slot {
     public:
-    Admin() = default;
-    virtual ~Admin() = default;
+    Slot() = default;
+    virtual ~Slot() = default;
 
     private:
-    std::string adminAppId;
-    std::string adminAppToken;
-    std::vector<std::string> handleClientAppIds;
+    std::string slotAppId;
+    std::string slotAppSecret;
 
     public:
-    const std::string & getAdminAppId() const { return adminAppId; }
-    std::string & getMutableAdminAppId() { return adminAppId; }
-    void setAdminAppId(const std::string & value) { this->adminAppId = value; }
+    const std::string & getSlotAppId() const { return slotAppId; }
+    std::string & getMutableSlotAppId() { return slotAppId; }
+    void setSlotAppId(const std::string & value) { this->slotAppId = value; }
 
-    const std::string & getAdminAppToken() const { return adminAppToken; }
-    std::string & getMutableAdminAppToken() { return adminAppToken; }
-    void setAdminAppToken(const std::string & value) { this->adminAppToken = value; }
-
-    const std::vector<std::string> & getHandleClientAppIds() const { return handleClientAppIds; }
-    std::vector<std::string> & getMutableHandleClientAppIds() { return handleClientAppIds; }
-    void setHandleClientAppIds(const std::vector<std::string> & value) { this->handleClientAppIds = value; }
+    const std::string & getSlotAppSecret() const { return slotAppSecret; }
+    std::string & getMutableSlotAppSecret() { return slotAppSecret; }
+    void setSlotAppSecret(const std::string & value) { this->slotAppSecret = value; }
 };
 
 class Config {
-    public:
-    Config() = default;
-    virtual ~Config() = default;
+        public:
+        Config() = default;
+        virtual ~Config() = default;
 
-    private:
-    std::string wsgId;
-    std::string protocol;
-    int64_t port;
-    std::string keyFileName;
-    std::string certFileName;
-    std::string passphrase;
-    int64_t maxConnNum;
-    std::string queryConnPwd;
-    std::vector<Client> clients;
-    std::vector<Admin> admins;
-    std::vector<BusSlot> busSlots;
-    std::vector<Pusher> pushers;
+        private:
+        std::string wsgId;
+        std::string diagnosticPwd;
+        std::string clientGatewayProtocol;
+        int64_t clientGatewayPort;
+        std::string clientGatewayKeyFileName;
+        std::string clientGatewayCertFileName;
+        std::string clientGatewayPassphrase;
+        int64_t clientGatewayMaxConnNum;
+        std::vector<std::string> clientGatewayIpWhitelist;
+        std::vector<Client> clients;
+        std::string adminGatewayProtocol;
+        int64_t adminGatewayPort;
+        std::string adminGatewayKeyFileName;
+        std::string adminGatewayCertFileName;
+        std::string adminGatewayPassphrase;
+        std::vector<std::string> adminGatewayIpWhitelist;
+        std::vector<Admin> admins;
+        std::string pusherGatewayProtocol;
+        int64_t pusherGatewayPort;
+        std::string pusherGatewayKeyFileName;
+        std::string pusherGatewayCertFileName;
+        std::string pusherGatewayPassphrase;
+        std::vector<std::string> pusherGatewayIpWhitelist;
+        std::vector<Pusher> pushers;
+        std::string slotGatewayProtocol;
+        int64_t slotGatewayPort;
+        std::string slotGatewayKeyFileName;
+        std::string slotGatewayCertFileName;
+        std::string slotGatewayPassphrase;
+        std::vector<std::string> slotGatewayIpWhitelist;
+        std::vector<Slot> slots;
 
-    public:
-    const std::string & getWsgId() const { return wsgId; }
-    std::string & getMutableWsgId() { return wsgId; }
-    void setWsgId(const std::string & value) { this->wsgId = value; }
+        public:
+        const std::string & getWsgId() const { return wsgId; }
+        std::string & getMutableWsgId() { return wsgId; }
+        void setWsgId(const std::string & value) { this->wsgId = value; }
 
-    const std::string & getProtocol() const { return protocol; }
-    std::string & getMutableProtocol() { return protocol; }
-    void setProtocol(const std::string & value) { this->protocol = value; }
+        const std::string & getDiagnosticPwd() const { return diagnosticPwd; }
+        std::string & getMutableDiagnosticPwd() { return diagnosticPwd; }
+        void setDiagnosticPwd(const std::string & value) { this->diagnosticPwd = value; }
 
-    const int64_t & getPort() const { return port; }
-    int64_t & getMutablePort() { return port; }
-    void setPort(const int64_t & value) { this->port = value; }
+        const std::string & getClientGatewayProtocol() const { return clientGatewayProtocol; }
+        std::string & getMutableClientGatewayProtocol() { return clientGatewayProtocol; }
+        void setClientGatewayProtocol(const std::string & value) { this->clientGatewayProtocol = value; }
 
-    const std::string & getKeyFileName() const { return keyFileName; }
-    std::string & getMutableKeyFileName() { return keyFileName; }
-    void setKeyFileName(const std::string & value) { this->keyFileName = value; }
+        const int64_t & getClientGatewayPort() const { return clientGatewayPort; }
+        int64_t & getMutableClientGatewayPort() { return clientGatewayPort; }
+        void setClientGatewayPort(const int64_t & value) { this->clientGatewayPort = value; }
 
-    const std::string & getCertFileName() const { return certFileName; }
-    std::string & getMutableCertFileName() { return certFileName; }
-    void setCertFileName(const std::string & value) { this->certFileName = value; }
+        const std::string & getClientGatewayKeyFileName() const { return clientGatewayKeyFileName; }
+        std::string & getMutableClientGatewayKeyFileName() { return clientGatewayKeyFileName; }
+        void setClientGatewayKeyFileName(const std::string & value) { this->clientGatewayKeyFileName = value; }
 
-    const std::string & getPassphrase() const { return passphrase; }
-    std::string & getMutablePassphrase() { return passphrase; }
-    void setPassphrase(const std::string & value) { this->passphrase = value; }
+        const std::string & getClientGatewayCertFileName() const { return clientGatewayCertFileName; }
+        std::string & getMutableClientGatewayCertFileName() { return clientGatewayCertFileName; }
+        void setClientGatewayCertFileName(const std::string & value) { this->clientGatewayCertFileName = value; }
 
-    const int64_t & getMaxConnNum() const { return maxConnNum; }
-    int64_t & getMutableMaxConnNum() { return maxConnNum; }
-    void setMaxConnNum(const int64_t & value) { this->maxConnNum = value; }
-    
-    const std::string & getQueryConnPwd() const { return queryConnPwd; }
-    std::string & getMutableQueryConnPwd() { return queryConnPwd; }
-    void setQueryConnPwd(const std::string & value) { this->queryConnPwd = value; }
+        const std::string & getClientGatewayPassphrase() const { return clientGatewayPassphrase; }
+        std::string & getMutableClientGatewayPassphrase() { return clientGatewayPassphrase; }
+        void setClientGatewayPassphrase(const std::string & value) { this->clientGatewayPassphrase = value; }
 
-    const std::vector<Client> & getClients() const { return clients; }
-    std::vector<Client> & getMutableClients() { return clients; }
-    void setClients(const std::vector<Client> & value) { this->clients = value; }
+        const int64_t & getClientGatewayMaxConnNum() const { return clientGatewayMaxConnNum; }
+        int64_t & getMutableClientGatewayMaxConnNum() { return clientGatewayMaxConnNum; }
+        void setClientGatewayMaxConnNum(const int64_t & value) { this->clientGatewayMaxConnNum = value; }
 
-    const std::vector<Admin> & getAdmins() const { return admins; }
-    std::vector<Admin> & getMutableAdmins() { return admins; }
-    void setAdmins(const std::vector<Admin> & value) { this->admins = value; }
+        const std::vector<std::string> & getClientGatewayIpWhitelist() const { return clientGatewayIpWhitelist; }
+        std::vector<std::string> & getMutableClientGatewayIpWhitelist() { return clientGatewayIpWhitelist; }
+        void setClientGatewayIpWhitelist(const std::vector<std::string> & value) { this->clientGatewayIpWhitelist = value; }
 
+        const std::vector<Client> & getClients() const { return clients; }
+        std::vector<Client> & getMutableClients() { return clients; }
+        void setClients(const std::vector<Client> & value) { this->clients = value; }
 
-    const std::vector<BusSlot> & getBusSlots() const { return busSlots; }
-    std::vector<BusSlot> & getMutableBusSlots() { return busSlots; }
-    void setBusSlots(const std::vector<BusSlot> & value) { this->busSlots = value; }
+        const std::string & getAdminGatewayProtocol() const { return adminGatewayProtocol; }
+        std::string & getMutableAdminGatewayProtocol() { return adminGatewayProtocol; }
+        void setAdminGatewayProtocol(const std::string & value) { this->adminGatewayProtocol = value; }
 
-    const std::vector<Pusher> & getPushers() const { return pushers; }
-    std::vector<Pusher> & getMutablePushers() { return pushers; }
-    void setPushers(const std::vector<Pusher> & value) { this->pushers = value; }
-};
+        const int64_t & getAdminGatewayPort() const { return adminGatewayPort; }
+        int64_t & getMutableAdminGatewayPort() { return adminGatewayPort; }
+        void setAdminGatewayPort(const int64_t & value) { this->adminGatewayPort = value; }
 
+        const std::string & getAdminGatewayKeyFileName() const { return adminGatewayKeyFileName; }
+        std::string & getMutableAdminGatewayKeyFileName() { return adminGatewayKeyFileName; }
+        void setAdminGatewayKeyFileName(const std::string & value) { this->adminGatewayKeyFileName = value; }
+
+        const std::string & getAdminGatewayCertFileName() const { return adminGatewayCertFileName; }
+        std::string & getMutableAdminGatewayCertFileName() { return adminGatewayCertFileName; }
+        void setAdminGatewayCertFileName(const std::string & value) { this->adminGatewayCertFileName = value; }
+
+        const std::string & getAdminGatewayPassphrase() const { return adminGatewayPassphrase; }
+        std::string & getMutableAdminGatewayPassphrase() { return adminGatewayPassphrase; }
+        void setAdminGatewayPassphrase(const std::string & value) { this->adminGatewayPassphrase = value; }
+
+        const std::vector<std::string> & getAdminGatewayIpWhitelist() const { return adminGatewayIpWhitelist; }
+        std::vector<std::string> & getMutableAdminGatewayIpWhitelist() { return adminGatewayIpWhitelist; }
+        void setAdminGatewayIpWhitelist(const std::vector<std::string> & value) { this->adminGatewayIpWhitelist = value; }
+
+        const std::vector<Admin> & getAdmins() const { return admins; }
+        std::vector<Admin> & getMutableAdmins() { return admins; }
+        void setAdmins(const std::vector<Admin> & value) { this->admins = value; }
+
+        const std::string & getPusherGatewayProtocol() const { return pusherGatewayProtocol; }
+        std::string & getMutablePusherGatewayProtocol() { return pusherGatewayProtocol; }
+        void setPusherGatewayProtocol(const std::string & value) { this->pusherGatewayProtocol = value; }
+
+        const int64_t & getPusherGatewayPort() const { return pusherGatewayPort; }
+        int64_t & getMutablePusherGatewayPort() { return pusherGatewayPort; }
+        void setPusherGatewayPort(const int64_t & value) { this->pusherGatewayPort = value; }
+
+        const std::string & getPusherGatewayKeyFileName() const { return pusherGatewayKeyFileName; }
+        std::string & getMutablePusherGatewayKeyFileName() { return pusherGatewayKeyFileName; }
+        void setPusherGatewayKeyFileName(const std::string & value) { this->pusherGatewayKeyFileName = value; }
+
+        const std::string & getPusherGatewayCertFileName() const { return pusherGatewayCertFileName; }
+        std::string & getMutablePusherGatewayCertFileName() { return pusherGatewayCertFileName; }
+        void setPusherGatewayCertFileName(const std::string & value) { this->pusherGatewayCertFileName = value; }
+
+        const std::string & getPusherGatewayPassphrase() const { return pusherGatewayPassphrase; }
+        std::string & getMutablePusherGatewayPassphrase() { return pusherGatewayPassphrase; }
+        void setPusherGatewayPassphrase(const std::string & value) { this->pusherGatewayPassphrase = value; }
+
+        const std::vector<std::string> & getPusherGatewayIpWhitelist() const { return pusherGatewayIpWhitelist; }
+        std::vector<std::string> & getMutablePusherGatewayIpWhitelist() { return pusherGatewayIpWhitelist; }
+        void setPusherGatewayIpWhitelist(const std::vector<std::string> & value) { this->pusherGatewayIpWhitelist = value; }
+
+        const std::vector<Pusher> & getPushers() const { return pushers; }
+        std::vector<Pusher> & getMutablePushers() { return pushers; }
+        void setPushers(const std::vector<Pusher> & value) { this->pushers = value; }
+
+        const std::string & getSlotGatewayProtocol() const { return slotGatewayProtocol; }
+        std::string & getMutableSlotGatewayProtocol() { return slotGatewayProtocol; }
+        void setSlotGatewayProtocol(const std::string & value) { this->slotGatewayProtocol = value; }
+
+        const int64_t & getSlotGatewayPort() const { return slotGatewayPort; }
+        int64_t & getMutableSlotGatewayPort() { return slotGatewayPort; }
+        void setSlotGatewayPort(const int64_t & value) { this->slotGatewayPort = value; }
+
+        const std::string & getSlotGatewayKeyFileName() const { return slotGatewayKeyFileName; }
+        std::string & getMutableSlotGatewayKeyFileName() { return slotGatewayKeyFileName; }
+        void setSlotGatewayKeyFileName(const std::string & value) { this->slotGatewayKeyFileName = value; }
+
+        const std::string & getSlotGatewayCertFileName() const { return slotGatewayCertFileName; }
+        std::string & getMutableSlotGatewayCertFileName() { return slotGatewayCertFileName; }
+        void setSlotGatewayCertFileName(const std::string & value) { this->slotGatewayCertFileName = value; }
+
+        const std::string & getSlotGatewayPassphrase() const { return slotGatewayPassphrase; }
+        std::string & getMutableSlotGatewayPassphrase() { return slotGatewayPassphrase; }
+        void setSlotGatewayPassphrase(const std::string & value) { this->slotGatewayPassphrase = value; }
+
+        const std::vector<std::string> & getSlotGatewayIpWhitelist() const { return slotGatewayIpWhitelist; }
+        std::vector<std::string> & getMutableSlotGatewayIpWhitelist() { return slotGatewayIpWhitelist; }
+        void setSlotGatewayIpWhitelist(const std::vector<std::string> & value) { this->slotGatewayIpWhitelist = value; }
+
+        const std::vector<Slot> & getSlots() const { return slots; }
+        std::vector<Slot> & getMutableSlots() { return slots; }
+        void setSlots(const std::vector<Slot> & value) { this->slots = value; }
+    };
 }
 }
 

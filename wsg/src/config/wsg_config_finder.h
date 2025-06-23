@@ -27,7 +27,7 @@ namespace wsg {
             std::unordered_map<std::string, wsg::config::Admin> appIdAdminsMap;
         
             //server routerAppId and router
-            std::unordered_map<std::string, wsg::config::BusSlot> appIdBusSlotsMap;
+            std::unordered_map<std::string, wsg::config::Slot> appIdBusSlotsMap;
 
             //pusher pusherAppId and pusher
             std::unordered_map<std::string, wsg::config::Pusher> appIdPushersMap;
