@@ -5,30 +5,51 @@
 #include <string>
 #include <map>
 #include <memory>
+#include <string_view>
 
 
 class ShortStringPool {
     public:
-        ShortStringPool(int maxSize_):maxSize(maxSize_) {};
+        ShortStringPool(int maxSize_):maxSize(maxSize_) {
+            shortStrings = new std::shared_ptr<std::string>[maxSize];
+        };
+
+        ~ShortStringPool() {
+            if (shortStrings != nullptr) {
+                delete [] shortStrings;
+                shortStrings = nullptr;
+            }
+        }
+
         ShortStringPool(const ShortStringPool&) = delete;
         ShortStringPool& operator=(const ShortStringPool&) = delete;
     
     public:
         std::shared_ptr<std::string> getString(const std::string& key) {
-            if (shortStringMaps.size() > maxSize) {
-                shortStringMaps.clear();
+            std::string_view view(key.data(), key.size());
+            return getString(view);
+        }
+    
+        std::shared_ptr<std::string> getString(const char* data, size_t length) {
+            std::string_view view(data, length);
+            return getString(view);
+        }
+       
+        std::shared_ptr<std::string> getString(std::string_view& view) {
+            size_t index = hash(view) % maxSize;
+            std::shared_ptr<std::string> it = shortStrings[index];
+            if (it) {
+                return it;
             }
-            auto it = shortStringMaps.find(key);
-            if (it != shortStringMaps.end()) {
-                return it->second;
-            }
-            shortStringMaps[key] = std::make_shared<std::string>(key);
-            return shortStringMaps.at(key);
+            it = std::make_shared<std::string>(view);
+            shortStrings[index] = it;
+            return it;
         }
     
     private:
-        std::unordered_map<std::string, std::shared_ptr<std::string>> shortStringMaps;
         size_t maxSize;
+        std::shared_ptr<std::string>* shortStrings;
+        std::hash<std::string_view> hash;
 };
 
 #endif

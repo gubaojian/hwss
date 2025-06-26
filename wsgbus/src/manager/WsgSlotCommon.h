@@ -147,8 +147,7 @@ class JsonProtocolParser {
                         char* from = (char*)message.data() + order_json_prefix.size();
                         size_t length = pos - order_json_prefix.size();
                         if (length < 64) {
-                           std::string shortWsgId(from, length);
-                            return pool.getString(shortWsgId);
+                            return pool.getString(from, length);
                         } else {
                             return std::make_shared<std::string>(from, length);
                         }
