@@ -39,7 +39,11 @@ class ShortStringPool {
             size_t index = hash(view) % maxSize;
             std::shared_ptr<std::string> it = shortStrings[index];
             if (it) {
-                return it;
+                if (it->size() == view.length()) {
+                    if (std::memcmp(it->data(), view.data(), view.length()) == 0) {
+                       return it;
+                    }
+                }
             }
             it = std::make_shared<std::string>(view);
             shortStrings[index] = it;
