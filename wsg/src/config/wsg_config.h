@@ -19,8 +19,8 @@
 #pragma once
 
 #include <optional>
-#include <stdexcept>
-#include <regex>
+#include <string>
+#include <memory>
 
 
 namespace wsg {
@@ -33,12 +33,18 @@ class Client {
 
         private:
         std::string appId;
+        std::shared_ptr<std::string> shareAppId;
         std::string appSecret;
-        bool disableAppSecretAuth;
         std::string jwtSecret;
         int64_t limitRatePerSecond;
 
         public:
+        const std::shared_ptr<std::string>& getShareAppId() { 
+            if (!shareAppId) {
+                shareAppId = std::make_shared<std::string>(appId);
+            }
+            return shareAppId; 
+        }
         const std::string & getAppId() const { return appId; }
         std::string & getMutableAppId() { return appId; }
         void setAppId(const std::string & value) { this->appId = value; }
@@ -47,9 +53,6 @@ class Client {
         std::string & getMutableAppSecret() { return appSecret; }
         void setAppSecret(const std::string & value) { this->appSecret = value; }
 
-        const bool & getDisableAppSecretAuth() const { return disableAppSecretAuth; }
-        bool & getMutableDisableAppSecretAuth() { return disableAppSecretAuth; }
-        void setDisableAppSecretAuth(const bool & value) { this->disableAppSecretAuth = value; }
 
         const std::string & getJwtSecret() const { return jwtSecret; }
         std::string & getMutableJwtSecret() { return jwtSecret; }
@@ -129,9 +132,9 @@ class Config {
 
         private:
         std::string wsgId;
-        std::string diagnosticPwd;
+        std::string diagnosticToolPwd;
         std::string clientGatewayProtocol;
-        int64_t clientGatewayPort;
+        int32_t clientGatewayPort;
         std::string clientGatewayKeyFileName;
         std::string clientGatewayCertFileName;
         std::string clientGatewayPassphrase;
@@ -165,17 +168,18 @@ class Config {
         std::string & getMutableWsgId() { return wsgId; }
         void setWsgId(const std::string & value) { this->wsgId = value; }
 
-        const std::string & getDiagnosticPwd() const { return diagnosticPwd; }
-        std::string & getMutableDiagnosticPwd() { return diagnosticPwd; }
-        void setDiagnosticPwd(const std::string & value) { this->diagnosticPwd = value; }
+       const std::string & getDiagnosticToolPwd() const { return diagnosticToolPwd; }
+       std::string & getMutableDiagnosticToolPwd() { return diagnosticToolPwd; }
+       void setDiagnosticToolPwd(const std::string & value) { this->diagnosticToolPwd = value; }
+
 
         const std::string & getClientGatewayProtocol() const { return clientGatewayProtocol; }
         std::string & getMutableClientGatewayProtocol() { return clientGatewayProtocol; }
         void setClientGatewayProtocol(const std::string & value) { this->clientGatewayProtocol = value; }
 
-        const int64_t & getClientGatewayPort() const { return clientGatewayPort; }
-        int64_t & getMutableClientGatewayPort() { return clientGatewayPort; }
-        void setClientGatewayPort(const int64_t & value) { this->clientGatewayPort = value; }
+        const int32_t & getClientGatewayPort() const { return clientGatewayPort; }
+        int32_t & getMutableClientGatewayPort() { return clientGatewayPort; }
+        void setClientGatewayPort(const int32_t & value) { this->clientGatewayPort = value; }
 
         const std::string & getClientGatewayKeyFileName() const { return clientGatewayKeyFileName; }
         std::string & getMutableClientGatewayKeyFileName() { return clientGatewayKeyFileName; }

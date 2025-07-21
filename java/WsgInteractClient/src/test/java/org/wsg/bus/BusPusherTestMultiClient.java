@@ -4,9 +4,9 @@ import com.alibaba.fastjson2.JSON;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
-import org.wsg.admin.manager.MessageListener;
-import org.wsg.admin.manager.ProtocolKeys;
-import org.wsg.admin.manager.WsgInteractClient;
+import com.wsg.admin.manager.MessageListener;
+import com.wsg.admin.manager.ProtocolConst;
+import com.wsg.admin.manager.WsgInteractClient;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -134,10 +134,10 @@ public class BusPusherTestMultiClient {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String client1WsgId = (String) oneClientConnectInfo.get(ProtocolKeys.WSGID);
-        String client1ConnId = (String) oneClientConnectInfo.get(ProtocolKeys.CONNID);
-        String client2WsgId = (String) twoClientConnectInfo.get(ProtocolKeys.WSGID);
-        String client2ConnId = (String) twoClientConnectInfo.get(ProtocolKeys.CONNID);
+        String client1WsgId = (String) oneClientConnectInfo.get(ProtocolConst.WSGID);
+        String client1ConnId = (String) oneClientConnectInfo.get(ProtocolConst.CONNID);
+        String client2WsgId = (String) twoClientConnectInfo.get(ProtocolConst.WSGID);
+        String client2ConnId = (String) twoClientConnectInfo.get(ProtocolConst.CONNID);
         System.out.println("wsgId " + client1WsgId+ " connId " + client1ConnId);
         wsgInteractClient.sendTextMessage(client1ConnId, client1ConnId , "#start_");
         wsgInteractClient.sendTextMessage(client2ConnId, client2ConnId , "#start_");

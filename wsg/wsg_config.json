@@ -1,6 +1,6 @@
 {
    "wsgId" : "ws_685208380980",
-   "diagnosticPwd" : "admin1234",
+   "diagnosticToolPwd" : "admin1234",
    "clientGatewayProtocol" : "ws",
    "clientGatewayPort" : 9001,
    "clientGatewayKeyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
@@ -12,14 +12,12 @@
        {
          "appId" : "434608808308",
          "appSecret" : "mtnXNik41BYaUSNgLDxWmxoDCmUyl9El",
-         "disableAppSecretAuth" : false, 
          "jwtSecret" : "i8zIHoTLy2t4uMIztIUi3vA129xYVKAE",
          "limitRatePerSecond" : 1000
        },
         {
          "appId" : "223680657222",
          "appSecret" : "yWz2NzVdMQdavlAcYle5849Pl4DNcrc4",
-         "disableAppSecretAuth" : false, 
          "jwtSecret" : "i8zIHoTLy2t4uMIztIUi3vA129xYVKAE",
          "limitRatePerSecond" : 1000
        }

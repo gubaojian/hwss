@@ -2,9 +2,9 @@ package org.wsg.bus;
 
 import com.alibaba.fastjson2.JSON;
 import org.apache.commons.lang3.RandomStringUtils;
-import org.wsg.admin.manager.MessageListener;
-import org.wsg.admin.manager.ProtocolKeys;
-import org.wsg.admin.manager.WsgInteractClient;
+import com.wsg.admin.manager.MessageListener;
+import com.wsg.admin.manager.ProtocolConst;
+import com.wsg.admin.manager.WsgInteractClient;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
@@ -88,8 +88,8 @@ public class BusPusherTest2 {
         client.send("connInfo");
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
-        String wsgId2 = (String) connectInfo.get(ProtocolKeys.WSGID);
-        String connId = (String) connectInfo.get(ProtocolKeys.CONNID);
+        String wsgId2 = (String) connectInfo.get(ProtocolConst.WSGID);
+        String connId = (String) connectInfo.get(ProtocolConst.CONNID);
         String message = RandomStringUtils.randomAlphanumeric(1024);
         System.out.println("wsgId " + wsgId2 + " connId " + connId);
         wsgInteractClient.sendTextMessage(wsgId2, connId, "#start_");

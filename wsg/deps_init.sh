@@ -1,6 +1,17 @@
-## git clone git@github.com:gubaojian/uWebSockets.git
+cd third_party/
 
-cd third_party/uWebSockets
+if [[ ! -d "uWebSockets" ]]; then
+    echo "clone code"
+    rm -rf uWebSockets
+    git clone -b bugfix git@github.com:gubaojian/uWebSockets.git
+else
+    echo "code has clone"
+fi
+
+
+echo "init git submodule"
+
+cd  uWebSockets
 git submodule init
 git submodule update
 

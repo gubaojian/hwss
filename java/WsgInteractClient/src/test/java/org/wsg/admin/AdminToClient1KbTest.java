@@ -4,12 +4,14 @@ import com.alibaba.fastjson2.JSON;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
-import org.wsg.admin.manager.MessageListener;
-import org.wsg.admin.manager.ProtocolKeys;
-import org.wsg.admin.manager.WsgInteractClient;
+import com.wsg.admin.manager.MessageListener;
+import com.wsg.admin.manager.ProtocolConst;
+import com.wsg.admin.manager.WsgInteractClient;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -28,7 +30,7 @@ public class AdminToClient1KbTest {
     static Map<String,Object> connectInfo = new HashMap<>();
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
-        URI serverUri = new URI("ws://127.0.0.1:9001/wsg?role=admin&adminAppId=081713074824&adminAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
+        URI serverUri = new URI("ws://127.0.0.1:9002/admin?role=admin&adminAppId=081713074824&adminAppSecret=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
         String wsgId = "ws_685208380980";
         WsgInteractClient wsgInteractClient = new WsgInteractClient();
         wsgInteractClient.addWsgAdmin(wsgId, serverUri);
@@ -44,7 +46,7 @@ public class AdminToClient1KbTest {
             }
         });
         wsgInteractClient.connect();
-        URI clientUri = new URI("ws://127.0.0.1:9001/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
+        URI clientUri = new URI("ws://127.0.0.1:9001/client?role=client&appId=434608808308&appSecret=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El&jwtToken=eyJhbGciOiJIUzI1NiJ9.eyJjb25uSWQiOiI3ZDIyOTZjZi1hMzFlLTQ5YjctYWQwZi1hOGRhODlhOWI4NjkiLCJpYXQiOjE3NDc4ODEwODl9.bY72ZsXHB4KjnsJTFyyXV0ygZznmAuf4H51MSYGqjZU");
         WebSocketClient client = new WebSocketClient(clientUri) {
             @Override
             public void onOpen(ServerHandshake serverHandshake) {
@@ -73,6 +75,15 @@ public class AdminToClient1KbTest {
             }
 
             @Override
+            public void onMessage(ByteBuffer bytes) {
+                if (clientReceiveMessageCount.get() % 10000 == 0) {
+                    System.out.println("client receive messageCount  " + clientReceiveMessageCount
+                            + " " + (System.currentTimeMillis() - clientHandlerMessageStart));
+                }
+                clientReceiveMessageCount.incrementAndGet();
+            }
+
+            @Override
             public void onClose(int i, String s, boolean b) {
 
             }
@@ -83,14 +94,16 @@ public class AdminToClient1KbTest {
             }
         };
         client.connectBlocking();
-        client.send("connInfo");
+        Thread.sleep(1000);
+        client.send("cmdQueryConnInfo");
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String connectWsgId = (String) connectInfo.get(ProtocolKeys.WSGID);
-        String connectConnId = (String) connectInfo.get(ProtocolKeys.CONNID);
+        String connectWsgId = (String) connectInfo.get(ProtocolConst.WSGID);
+        String connectConnId = (String) connectInfo.get(ProtocolConst.CONNID);
         System.out.println("wsgId " + wsgId + " connId " + connectConnId);
         wsgInteractClient.sendTextMessage(connectWsgId, connectConnId, "#start_");
+        byte[] bts = message.getBytes(StandardCharsets.UTF_8);
         for(int i=0; i < 10000*200; i++) {
             wsgInteractClient.sendTextMessage(connectWsgId, connectConnId, message);
         }

@@ -4,16 +4,21 @@ import com.alibaba.fastjson2.JSON;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
-import org.wsg.admin.manager.MessageListener;
-import org.wsg.admin.manager.ProtocolKeys;
-import org.wsg.admin.manager.WsgInteractClient;
+import com.wsg.admin.manager.MessageListener;
+import com.wsg.admin.manager.ProtocolConst;
+import com.wsg.admin.manager.WsgInteractClient;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * 15万左右
+ * */
 public class BusPressTest {
     static  boolean showLog = false;
     static volatile long clientHandlerMessageStart = System.currentTimeMillis();
@@ -76,6 +81,15 @@ public class BusPressTest {
             }
 
             @Override
+            public void onMessage(ByteBuffer bytes) {
+                if (clientReceiveMessageCount.get() % 10000 == 0) {
+                    System.out.println("client receive messageCount  " + clientReceiveMessageCount
+                            + " " + (System.currentTimeMillis() - clientHandlerMessageStart));
+                }
+                clientReceiveMessageCount.incrementAndGet();
+            }
+
+            @Override
             public void onClose(int i, String s, boolean b) {
 
             }
@@ -90,21 +104,23 @@ public class BusPressTest {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String wsgId2 = (String) connectInfo.get(ProtocolKeys.WSGID);
-        String connId = (String) connectInfo.get(ProtocolKeys.CONNID);
+        String wsgId2 = (String) connectInfo.get(ProtocolConst.WSGID);
+        String connId = (String) connectInfo.get(ProtocolConst.CONNID);
         System.out.println("wsgId " + wsgId2 + " connId " + connId);
+        byte[] bts = message.getBytes(StandardCharsets.UTF_8);
         Thread sendThread = new Thread(new Runnable() {
             @Override
             public void run() {
                 for(int i=0; i < 10000*200; i++) {
-                    wsgInteractClient2.sendTextMessage(wsgId2, connId, message);
+                    wsgInteractClient2.sendBinaryMessage(wsgId2, connId, bts);
                 }
             }
         });
         sendThread.start();
         wsgInteractClient.sendTextMessage(wsgId2, connId, "#start_");
+
         for(int i=0; i < 10000*200; i++) {
-            wsgInteractClient.sendTextMessage(wsgId2, connId, message);
+            wsgInteractClient.sendBinaryMessage(wsgId2, connId,  bts);
         }
         sendThread.join();
         wsgInteractClient.sendTextMessage(wsgId2, connId, "#end_");

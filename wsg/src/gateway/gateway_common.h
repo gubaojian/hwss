@@ -3,6 +3,9 @@
 #ifndef gateway_common_h
 #define gateway_common_h
 
+
+#include "config/app_config.h"
+
 #include <string>
 #include <string_view>
 #include <vector>
@@ -30,14 +33,17 @@
 #include "config/wsg_config.h"
 #include "config/wsg_config_finder.h"
 #include "config/wsg_config_parser.h"
+#include "pack_unpack_protocol.h"
 
-#ifdef __GLIBC__
-  #include <malloc.h>
+#ifndef _WIN32
+   #include <sys/socket.h>
 #endif
+
 
 
 extern std::shared_ptr<wsg::config::Config> globalConfig;
 extern std::shared_ptr<wsg::config::ConfigFinder> configFinder;
+
 
 
 namespace wsg {
@@ -53,165 +59,26 @@ namespace wsg {
             uWS::OpCode opCode; //消息格式
         };
 
-        /**
-         * custom socket data on per socket
-         */
-        struct WsgSocketData {
-            uint8_t role;
-            uint8_t proto_version; //自定义通信协议版本，默认json，admin 和router才生效。
-            int64_t inMessageCount = 0;
-            int64_t outMessageCount = 0;
-            int64_t connectTime = 0; //连接时间
-            int32_t inMessageCountPerSeconds = 0; //每秒钟消息数量
-            int64_t inMessageCountClockTime = 0; //每秒钟消息数量
-            int64_t receivePingTime = 0;
-            std::string appId;
-            std::string connId;
-            std::string serverConnId;
-            std::shared_ptr<std::queue<WsgMessage>> messageQueue = nullptr;
+        struct ForwardToAdminMessage {
+            std::shared_ptr<std::string> message;
+            std::shared_ptr<std::string> appId;
+            size_t connIdHash;
+        };
+
+         struct ForwardToClientMessage {
+            std::shared_ptr<std::string> message;
         };
 
 
-         struct ClientFinderService {
-            //only client connId ws map,
-            //tsl::robin_map fasted than std when data set largre
-            tsl::robin_map<std::string,void*> clientConnIdWsMap;
-            
-            
-            //only server connId ws map
-            std::unordered_map<std::string, void*> serverConnIdWsMap;
-            
-            //only router connId ws map
-            std::unordered_map<std::string, void*> slotConnIdWsMap;
-
-              //only pusher connId ws map
-            std::unordered_map<std::string, void*> pusherConnIdWsMap;
-            
-            std::shared_ptr<std::vector<std::string>> slotConnIds;
-            
-            
-            //client addId to servicing servers connIds
-            std::unordered_map<std::string, std::shared_ptr<std::vector<std::string>>> appIdHandleServersMap;
-            
-            //server connId with load
-            std::unordered_map<std::string, int32_t> serverLoadsMap;
-            
-            
-            //清理无效无消息的连接，仅针对appId和appToken能频繁创建连接，需要发消一个息认证的连接。
-            // jwt指定conId方式通过服务端颁发jwtToken无需处理。
-            std::queue<std::string> checkBadClientConnsQueue;
-            
-            //clock time
-            int64_t clockTime;
-        
-        };  
+        namespace forward {
+            void forwardMessageToAdmin(std::shared_ptr<wsg::gateway::ForwardToAdminMessage>& forwardMessage);
+            void forwardMessageToClient(std::shared_ptr<wsg::gateway::ForwardToClientMessage>& forwardToClientMessag);
+        }
 
 
-        struct AdminFinderService {
-            //only client connId ws map,
-            //tsl::robin_map fasted than std when data set largre
-            tsl::robin_map<std::string,void*> clientConnIdWsMap;
-            
-            
-            //only server connId ws map
-            std::unordered_map<std::string, void*> serverConnIdWsMap;
-            
-            //only router connId ws map
-            std::unordered_map<std::string, void*> slotConnIdWsMap;
-
-              //only pusher connId ws map
-            std::unordered_map<std::string, void*> pusherConnIdWsMap;
-            
-            std::shared_ptr<std::vector<std::string>> slotConnIds;
-            
-            
-            //client addId to servicing servers connIds
-            std::unordered_map<std::string, std::shared_ptr<std::vector<std::string>>> appIdHandleServersMap;
-            
-            //server connId with load
-            std::unordered_map<std::string, int32_t> serverLoadsMap;
-            
-            
-            //清理无效无消息的连接，仅针对appId和appToken能频繁创建连接，需要发消一个息认证的连接。
-            // jwt指定conId方式通过服务端颁发jwtToken无需处理。
-            std::queue<std::string> checkBadClientConnsQueue;
-            
-            //clock time
-            int64_t clockTime;
-        
-        }; 
 
 
-        struct PusherFinderService {
-            //only client connId ws map,
-            //tsl::robin_map fasted than std when data set largre
-            tsl::robin_map<std::string,void*> clientConnIdWsMap;
-            
-            
-            //only server connId ws map
-            std::unordered_map<std::string, void*> serverConnIdWsMap;
-            
-            //only router connId ws map
-            std::unordered_map<std::string, void*> slotConnIdWsMap;
 
-              //only pusher connId ws map
-            std::unordered_map<std::string, void*> pusherConnIdWsMap;
-            
-            std::shared_ptr<std::vector<std::string>> slotConnIds;
-            
-            
-            //client addId to servicing servers connIds
-            std::unordered_map<std::string, std::shared_ptr<std::vector<std::string>>> appIdHandleServersMap;
-            
-            //server connId with load
-            std::unordered_map<std::string, int32_t> serverLoadsMap;
-            
-            
-            //清理无效无消息的连接，仅针对appId和appToken能频繁创建连接，需要发消一个息认证的连接。
-            // jwt指定conId方式通过服务端颁发jwtToken无需处理。
-            std::queue<std::string> checkBadClientConnsQueue;
-            
-            //clock time
-            int64_t clockTime;
-        
-        }; 
-
-        struct SlotFinderService {
-            //only client connId ws map,
-            //tsl::robin_map fasted than std when data set largre
-            tsl::robin_map<std::string,void*> clientConnIdWsMap;
-            
-            
-            //only server connId ws map
-            std::unordered_map<std::string, void*> serverConnIdWsMap;
-            
-            //only router connId ws map
-            std::unordered_map<std::string, void*> slotConnIdWsMap;
-
-              //only pusher connId ws map
-            std::unordered_map<std::string, void*> pusherConnIdWsMap;
-            
-            std::shared_ptr<std::vector<std::string>> slotConnIds;
-            
-            
-            //client addId to servicing servers connIds
-            std::unordered_map<std::string, std::shared_ptr<std::vector<std::string>>> appIdHandleServersMap;
-            
-            //server connId with load
-            std::unordered_map<std::string, int32_t> serverLoadsMap;
-            
-            
-            //清理无效无消息的连接，仅针对appId和appToken能频繁创建连接，需要发消一个息认证的连接。
-            // jwt指定conId方式通过服务端颁发jwtToken无需处理。
-            std::queue<std::string> checkBadClientConnsQueue;
-            
-            //clock time
-            int64_t clockTime;
-        
-        }; 
-
-        //second clock time
-        int64_t gatewaySecondClockTime; //will update by client gateway every second.
 
 
         inline std::string role_to_string(uint8_t role) {
@@ -226,6 +93,7 @@ namespace wsg {
             }
             return "unknown";
         }
+
     }
 }
 

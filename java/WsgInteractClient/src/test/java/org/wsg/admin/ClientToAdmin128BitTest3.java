@@ -3,8 +3,8 @@ package org.wsg.admin;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
-import org.wsg.admin.manager.MessageListener;
-import org.wsg.admin.manager.WsgInteractClient;
+import com.wsg.admin.manager.MessageListener;
+import com.wsg.admin.manager.WsgInteractClient;
 
 import java.net.URI;
 import java.net.URISyntaxException;

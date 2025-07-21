@@ -110,13 +110,21 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
         if(wsgId.empty()) {
             return false;
         }
-        config->setWsgId(wsgId);
-
-        std::string diagnosticPwd = wsg_parse_json_get_string(configJson, "diagnosticPwd");
-        if (diagnosticPwd.empty()) {
+        if (wsgId.find('"') != std::string::npos) {
+            std::cout << "wsgId syntax error, should only contains number and ascii char" << std::endl;
             return false;
         }
-        config->setDiagnosticPwd(diagnosticPwd);
+        if (wsgId.size() > 128) {
+            std::cout << "wsgId max length is 128" << std::endl;
+            return false;
+        }
+        config->setWsgId(wsgId);
+
+        std::string diagnosticToolPwd = wsg_parse_json_get_string(configJson, "diagnosticToolPwd");
+        if (diagnosticToolPwd.empty()) {
+            return false;
+        }
+        config->setDiagnosticToolPwd(diagnosticToolPwd);
        
     }
 
@@ -199,13 +207,10 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
             if (appId.empty() || appSecret.empty()) {
                 return false;
             }
-            std::string jwtSecret;
-            if (clientJson.contains("jwtSecret")) {
-                clientJson["jwtSecret"].get_to(jwtSecret);
-                if (jwtSecret.size() < 32) {
-                    std::cout <<"jwtSecret length at least be 32 byte" << std::endl;
-                    return false;
-                }
+            std::string jwtSecret = wsg_parse_json_get_string_or_number(clientJson, "jwtSecret");
+            if (jwtSecret.size() < 32) {
+                std::cout <<"jwtSecret length at least be 32 byte" << std::endl;
+                return false;
             }
             int64_t limitRatePerSecond = 0;
             if (clientJson.contains("limitRatePerSecond")) {
@@ -217,21 +222,13 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
                 fieldValue.get_to(limitRatePerSecond);
             }
 
-            bool disableAppSecretAuth = false;
-            if (clientJson.contains("disableAppSecretAuth")) {
-                if (!clientJson["disableAppSecretAuth"].is_boolean()) {
-                    std::cout <<"disableAppSecretAuth should be boolean type" << std::endl;
-                    return false;
-                }
-                clientJson["disableAppSecretAuth"].get_to(disableAppSecretAuth);
-            }
+            
             
             //FIXME 增加每分钟连接格式
             wsg::config::Client client;
             client.setAppId(appId);
             client.setAppSecret(appSecret);
             client.setJwtSecret(jwtSecret);
-            client.setDisableAppSecretAuth(disableAppSecretAuth);
             client.setLimitRatePerSecond(limitRatePerSecond);
             
             clients.emplace_back(client);
