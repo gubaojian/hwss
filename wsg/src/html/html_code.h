@@ -16,7 +16,7 @@ namespace wsg {
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>连接查询</title>
+        <title>client连接查询</title>
         <style>
             body {
                 font-family: Arial,sans-serif;
@@ -40,7 +40,7 @@ namespace wsg {
                 margin-top:8px;
             }
 
-            input[type=text] {
+            input {
                 flex: 1;
                 padding: 10px;
                 border: 1px solid #ddd;
@@ -73,28 +73,28 @@ namespace wsg {
 
             .json {
                 display: block;
-               width: 600px;
-               max-width: 100%;
-               text-align: left;
-               tab-size: 4;
-               white-space: pre; /* 保留所有空格和换行 */
-              padding: 1em;
-              background: #f5f5f5;
-              border-radius: 4px;
-               overflow-x: auto; /* 处理长内容横向滚动 */
+                width: 600px;
+                max-width: 100%;
+                text-align: left;
+                tab-size: 4;
+                white-space: pre; /* 保留所有空格和换行 */
+                padding: 1em;
+                background: #f5f5f5;
+                border-radius: 4px;
+                overflow-x: auto; /* 处理长内容横向滚动 */
             }
             .
         </style>
 <body>
 <div class="search-container">
-    <h2>连接查询</h2>
+    <h2>client连接查询</h2>
     <div class="search-box">
         <input type="text" id="search-input"
                value=""
                placeholder="输入连接标识符connId">
     </div>
     <div class="search-box">
-        <input type="text" id="pwd-input"
+        <input type="password" id="pwd-input"
                value=""
                placeholder="输入查询密码">
     </div>

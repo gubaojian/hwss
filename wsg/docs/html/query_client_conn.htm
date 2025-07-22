@@ -7,7 +7,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>连接查询</title>
+        <title>client连接查询</title>
         <style>
             body {
                 font-family: Arial,sans-serif;
@@ -31,7 +31,7 @@
                 margin-top:8px;
             }
 
-            input[type=text] {
+            input {
                 flex: 1;
                 padding: 10px;
                 border: 1px solid #ddd;
@@ -78,14 +78,14 @@
         </style>
 <body>
 <div class="search-container">
-    <h2>连接查询</h2>
+    <h2>client连接查询</h2>
     <div class="search-box">
         <input type="text" id="search-input"
                value=""
                placeholder="输入连接标识符connId">
     </div>
     <div class="search-box">
-        <input type="text" id="pwd-input"
+        <input type="password" id="pwd-input"
                value=""
                placeholder="输入查询密码">
     </div>
@@ -136,4 +136,3 @@
 </body>
 </html>
 
-        
