@@ -49,6 +49,9 @@ namespace wsg {
                 }
 
                 std::string formatDateTime(int64_t timeSinceEpo) {
+                    if (timeSinceEpo <= 0) {
+                        return "0";
+                    }
                     auto timePoint = std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>(std::chrono::milliseconds(timeSinceEpo + 28800000L));
                     auto time =  std::chrono::system_clock::to_time_t(timePoint);
                     std::tm tm = *std::localtime(&time);

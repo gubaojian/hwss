@@ -96,7 +96,8 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/stduuid/include)
 include_directories(${CMAKE_SOURCE_DIR}/third_party/fast-hex/src)
 
 
-include_directories(${CMAKE_BINARY_DIR}/third_party/gflags/include)  
+include_directories(${CMAKE_BINARY_DIR}/third_party/gflags/include)
+include_directories(${CMAKE_BINARY_DIR}/third_party/pcre2-10.45)
 
 
 include_directories(${CMAKE_SOURCE_DIR}/third_party/jwt)  
@@ -197,6 +198,8 @@ add_executable(wsg
        src/wsg.h
        src/wsg.cc
        src/gateway/pack_unpack_protocol.h
+       src/html/html_code.h
+       src/gateway/ip_matcher_pcre2.h
 )
 
 
@@ -210,6 +213,7 @@ target_link_libraries(
   yyjson
   base64
   gflags::gflags
+  pcre2-8-static
 )
 
 

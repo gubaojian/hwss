@@ -20,5 +20,7 @@ add_subdirectory(Turbo-Base64-master)
 
 add_subdirectory(cppcodec-master)
 
+add_subdirectory(pcre2-10.45)
+
 
 

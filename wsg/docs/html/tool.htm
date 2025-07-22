@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>连接工具</title>
+        <style>
+            body {
+                font-family: Arial,sans-serif;
+                padding: 20px;
+                text-align: center
+            }
+
+            .search-container {
+                max-width: 600px;
+                margin: 20px auto
+            }
+
+            h1 {
+                color: #333;
+                margin-bottom: 20px
+            }
+
+            .search-box {
+                display: flex;
+                width: 100%
+            }
+
+            input[type=text] {
+                flex: 1;
+                padding: 10px;
+                border: 1px solid #ddd;
+                border-radius: 4px 0 0 4px;
+                font-size: 16px
+            }
+
+            button {
+                padding: 10px 20px;
+                background-color: #4caf50;
+                color: #fff;
+                border: none;
+                border-radius: 0 4px 4px 0;
+                cursor: pointer;
+                font-size: 16px
+            }
+
+            button:hover {
+                background-color: #45a049
+            }
+
+            .results {
+                margin-top: 30px;
+                text-align: left
+            }
+
+            .result-item {
+                padding: 10px;
+                border-bottom: 1px solid #eee
+            }
+
+            .result-item:last-child {
+                border-bottom: none
+            }
+
+            .no-results {
+                color: #666;
+                font-style: italic
+            }
+        </style>
+<body>
+<div class="search-container">
+    <h1>连接查询</h1>
+    <div class="search-box">
+        <input type="text" id="search-input"
+               value=""
+               placeholder="输入连接标识符connId">
+    </div>
+    <br/>
+    <div class="search-box">
+        <input type="text" id="pwd-input"
+               value=""
+               placeholder="输入查询密码">
+        <button id="search-button">查询</button>
+    </div>
+    <div class="results" id="search-results">
+        <div class="no-result">
+            请输入查询密码<br/>
+        </div>
+    </div>
+</div>
+<script>
+    function sendAjax(url, callback) {
+        // 创建 XMLHttpRequest 对象
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', url, true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.onreadystatechange = function() {
+            // readyState 4 表示请求完成，status 200 表示成功
+            if (xhr.readyState === 4 && xhr.status === 200) {
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    if (callback) {
+                        callback(JSON.stringify(response, null, 4))
+                    }
+                } catch (e) {
+                    alert('parse json error:' + e.toString());
+                }
+            } else if (xhr.readyState === 4) {
+                alert('request status error:' + xhr.status);
+            }
+        };
+        xhr.onerror = function() {
+            alert('request onerror:' + xhr.status);
+        };
+        xhr.send();
+    }
+    document.getElementById('search-button').addEventListener('click', function() {
+        var searchTerm = document.getElementById('search-input').value.trim();
+        var pwd = document.getElementById('pwd-input').value.trim();
+        var href = window.location.href.split("?")[0];
+        if (href.endsWith(".htm")) {
+            href = href.substring(0, href.length - 4) + ".json";
+        }
+        var url = href + "?connId=" +  searchTerm + "&diagnosticToolPwd=" + pwd;
+        sendAjax(url, function (response) {
+            document.getElementById("search-results").textContent = response;
+        });
+    });
+</script>
+</body>
+</html>

@@ -34,6 +34,7 @@
 #include "config/wsg_config_finder.h"
 #include "config/wsg_config_parser.h"
 #include "pack_unpack_protocol.h"
+#include "html/html_code.h"
 
 #ifndef _WIN32
    #include <sys/socket.h>

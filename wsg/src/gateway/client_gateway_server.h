@@ -3,6 +3,7 @@
 #define client_gateway_server_h
 
 #include "gateway_common.h"
+#include "ip_matcher_pcre2.h"
 #include "string_view_in_block.h"
 
 #ifdef __GLIBC__
@@ -70,6 +71,9 @@ namespace wsg {
                 }
 
                 std::string formatDateTime(int64_t timeSinceEpo) {
+                    if (timeSinceEpo <= 0) {
+                        return "0";
+                    }
                     auto timePoint = std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>(std::chrono::milliseconds(timeSinceEpo + 28800000L));
                     auto time =  std::chrono::system_clock::to_time_t(timePoint);
                     std::tm tm = *std::localtime(&time);
@@ -518,11 +522,12 @@ namespace wsg {
                     if (perSocketData->role == wsg::gateway::Role_Client) {
                         forwardMessageToAdmin(ws, message, opCode);
                     }
+                    /**
                     if (message.at(0) == '#') {
                         auto now = std::chrono::system_clock::now();
                         std::cout <<"time ms " << now.time_since_epoch().count() << std::endl;
                         std::cout <<"time " << std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() << std::endl;
-                    }
+                    } */
                 }
 
                 /**
@@ -609,138 +614,97 @@ namespace wsg {
                             std::cout << "client gateway server unknown role handleClose" << connId << std::endl;
                         }
                     }
+              }
+
+                template <bool SSL> std::string getRemoteIp(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
+                    auto ip = res->getRemoteAddressAsText();
+                    if (ip.starts_with("127.0.0")) {
+                       auto headerIp =  req->getHeader("X-Real-IP");
+                       if (!headerIp.empty()) {
+                           return std::string(headerIp);
+                       }
+                    }
+                    return std::string(ip);
                 }
 
-                template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
+
+               template <bool SSL, typename UserData> void handleQueryConnHtml(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
+                    auto ip = getRemoteIp(res, req);
+                    if (ipMatcher.hasWhiteList()) {
+                        if (!ipMatcher.inWhiteList(ip)) {
+                            res->writeHeader("content-type", "application/json; charset=utf-8");
+                            auto& html = wsg::html::errorIpPageJson;
+                            res->end({html.data(), html.size()});
+                            return;
+                        }
+                    }
+                    res->writeHeader("content-type", "text/html; charset=utf-8");
+                    auto& html = wsg::html::clientQueryConnPageHtml;
+                    res->end({html.data(), html.size()});
+                }
+
+                template <bool SSL, typename UserData> void handleQueryConnJson(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
+                    auto ip = getRemoteIp(res, req);
+                    if (ipMatcher.hasWhiteList()) {
+                        if (!ipMatcher.inWhiteList(ip)) {
+                            res->writeHeader("content-type", "application/json; charset=utf-8");
+                            auto& html = wsg::html::errorIpPageJson;
+                            res->end({html.data(), html.size()});
+                            return;
+                        }
+                    }
+
                     std::string connId = to_string(req->getQuery("connId"));
                     std::string diagnosticToolPwd = to_string(req->getQuery("diagnosticToolPwd"));
 
-                    bool authSuccess = false;
-
-                    if(diagnosticToolPwd == globalConfig->getDiagnosticToolPwd()){
-                        authSuccess = true;
+                    if(diagnosticToolPwd != globalConfig->getDiagnosticToolPwd()) {
+                        res->writeHeader("content-type", "application/json; charset=utf-8");
+                        res->end("{\"success\":false,\"code\":-10,\"msg\":\"diagnosticToolPwd not right\"}");
+                        return;
                     }
+
 
                     //支持查询client等角色端连接信息
                     uWS::WebSocket<SSL, true, wsg::gateway::WsgClientSocketData> *wsConn = nullptr;
-
-                    if (authSuccess) {
-                        auto clientIt = clientFinderService->clientConnIdWsMap.find(connId);
-                        if (clientIt != clientFinderService->clientConnIdWsMap.end()) {
-                            wsConn = (uWS::WebSocket<SSL, true, wsg::gateway::WsgClientSocketData>*)clientIt->second;
-                        }
+                    auto clientIt = clientFinderService->clientConnIdWsMap.find(connId);
+                    if (clientIt != clientFinderService->clientConnIdWsMap.end()) {
+                        wsConn = (uWS::WebSocket<SSL, true, wsg::gateway::WsgClientSocketData>*)clientIt->second;
                     }
 
-
-                    std::stringstream os;
-                    os << "<!DOCTYPE html>" << std::endl;
-                    os << "<html lang=\"zh-CN\">" << std::endl;
-                    os << "<head>" << std::endl;
-                    os << "<head>" << std::endl;
-                    os << "<meta charset=\"UTF-8\">" << std::endl;
-                    os << "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">" << std::endl;
-                    os << "<title>连接查询</title>" << std::endl;
-                    os << "<style>" << std::endl;
-                    os << "body{font-family:Arial,sans-serif;padding:20px;text-align:center}.search-container{max-width:600px;margin:50px auto}h1{color:#333;margin-bottom:20px}.search-box{display:flex;width:100%}input[type=text]{flex:1;padding:10px;border:1px solid #ddd;border-radius:4px 0 0 4px;font-size:16px}button{padding:10px 20px;background-color:#4caf50;color:#fff;border:none;border-radius:0 4px 4px 0;cursor:pointer;font-size:16px}button:hover{background-color:#45a049}.results{margin-top:30px;text-align:left}.result-item{padding:10px;border-bottom:1px solid #eee}.result-item:last-child{border-bottom:none}.no-results{color:#666;font-style:italic}" << std::endl;
-                    os << "</style>" << std::endl;
-                    os << "<body>" << std::endl;
-
-
-                    os << " <div class=\"search-container\">" << std::endl;
-
-                    os << "<h1>连接查询</h1>" << std::endl;
-
-                    os << "<div class=\"search-box\">" << std::endl;
-                    os << "<input type=\"text\" id=\"search-input\"" << std::endl;
-                    os << "value=\""<<  connId << "\"" << std::endl;
-                    os << "placeholder=\"输入连接标识符connId\">" << std::endl;
-                    os << "</div>" << std::endl;
-                    os << "<br/>" << std::endl;
-                    os << "<div class=\"search-box\">" << std::endl;
-                    os << "<input type=\"text\" id=\"pwd-input\"" << std::endl;
-                    os << "value=\""<<  diagnosticToolPwd << "\"" << std::endl;
-                    os << "placeholder=\"输入查询密码\">" << std::endl;
-                    os << "<button id=\"search-button\">查询</button>" << std::endl;
-                    os << "</div>" << std::endl;
-
-                    os << "<div class=\"results\" id=\"search-results\">" << std::endl;
-
-
-                    os << "<div class=\"no-result\">" << std::endl;
-                    if(wsConn != nullptr) {
-                        wsg::gateway::WsgClientSocketData* wsgData = (wsg::gateway::WsgClientSocketData*)wsConn->getUserData();
-                        os << "连接详细信息<br/>" << std::endl;
-                        os << "角色: " << role_to_string(wsgData->role) << "<br/>"<< std::endl;
-                        os << "appId: " << wsgData->appId << "<br/>"<< std::endl;
-                        os << "connId: " << wsgData->connId << "<br/>"<< std::endl;
-                        os << "发送数量: " << wsgData->inMessageCount << "<br/>"<< std::endl;
-                        os << "接收数量: " << wsgData->outMessageCount << "<br/>"<< std::endl;
-                        os << "连接时长: " << ((gatewayClientSecondClockTime - wsgData->connectTime)/1000)
-                                        << "s" << "<br/>"<< std::endl;
-                        os << "连接时间since_epoch: " << wsgData->connectTime << "<br/>"<< std::endl;
-                        os << "连接时间: " << formatDateTime(wsgData->connectTime) << "<br/>"<< std::endl;
-                        os << "client最近每秒消息数: " << wsgData->inMessageCountPerSeconds << "<br/>"<< std::endl;
-                        if (wsgData->inMessageCountClockTime > 0 ){
-                            os << "client最近消息时间: " << formatDateTime(wsgData->inMessageCountClockTime) << "<br/>"<< std::endl;
-                        } else {
-                            os << "client无任息发送 " << "<br/>"<< std::endl;
-                        }
-                        if (wsgData->receivePingTime > 0 ) {
-                            os << "收到ping时间: " << formatDateTime(wsgData->receivePingTime) << "<br/>"<< std::endl;
-                        } else {
-                            os << "收到ping时间: 无" << "<br/>"<< std::endl;
-                        }
-                        os << "连接Ip: " << wsConn->getRemoteAddressAsText() << "<br/>"<< std::endl;
-                        os << "处理服务器: " <<  stringHash(wsgData->connId) << "<br/>"<< std::endl;
-                        if (wsgData->messageQueue) {
-                            os << "消息队列: " << wsgData->messageQueue->size() << "<br/>"<< std::endl;
-                        }
+                    if (wsConn == nullptr) {
+                        res->writeHeader("content-type", "application/json; charset=utf-8");
+                        res->end("{\"success\":false,\"code\":-10,\"msg\":\"conn not found\"}");
+                        return;
                     }
+                    wsg::gateway::WsgClientSocketData* wsgData = (wsg::gateway::WsgClientSocketData*)wsConn->getUserData();
+                    nlohmann::ordered_json json;
+                    json["connId"] = connId;
+                    json["connIdHash"] = stringHash(wsgData->connId);
+                    json["role"] = role_to_string(wsgData->role);
+                    json["appId"] = *(wsgData->appId);
+                    json["inMessageCount"] = wsgData->inMessageCount;
+                    json["outMessageCount"] = wsgData->outMessageCount;
+                    json["connectionDurationSec"] =  ((gatewayClientSecondClockTime - wsgData->connectTime)/1000);
+                    json["connectTimeSinceEpoch"] =  wsgData->connectTime;
+                    json["formatConnectTime"] =  formatDateTime(wsgData->connectTime);
+                    json["inMessageCountPerSeconds"] = wsgData->inMessageCountPerSeconds;
+                    json["inMessageCountClockTime"] =  formatDateTime(wsgData->inMessageCountClockTime);
 
-                    if (authSuccess) {
-                        if (wsConn == nullptr) {
-                            os << "未找到连接信息<br/>" << std::endl;
-                        }
+                    if (wsgData->messageQueue) {
+                        json["messageQueueSize"] = wsgData->messageQueue->size();
                     } else {
-                        if (diagnosticToolPwd.empty()) {
-                            os << "请输入查询密码<br/>" << std::endl;
-                        } else {
-                            os << "查询密码错误<br/>" << std::endl;
-                        }
+                        json["messageQueueSize"] = 0;
                     }
-
-                    if (authSuccess) {
-                        os << " <br/>" << std::endl;
-                        os << "clients连接数量: " << clientFinderService->clientConnIdWsMap.size() << " <br/>" << std::endl;
-                    }
-
-                    os << "</div>" << std::endl;
-
-                    os << "</div>" << std::endl;
-
-                    os << "</div>" << std::endl;
-
-
-                    os << " <script>" << std::endl;
-                    os << " document.getElementById('search-button').addEventListener('click', function() {" << std::endl;
-                    os << " var searchTerm = document.getElementById('search-input').value.trim();" << std::endl;
-                    os << " var pwd = document.getElementById('pwd-input').value.trim();" << std::endl;
-                    os << " var href = window.location.href.split(\"?\")[0];" << std::endl;
-                    os << " var url = href + \"?connId=\" +  searchTerm + \"&diagnosticToolPwd=\" + pwd;" << std::endl;
-                    os << " window.location.href = url;" << std::endl;
-                    os << "});" << std::endl;
-                    os << "</script>" << std::endl;
-
-                    os << "</body>" << std::endl;
-                    os << "</html>" << std::endl;
-
-
-                    res->writeHeader("Connection", "keep-alive");
-                    res->end(os.str());
-                    res->onAborted([]() {});
+                    json["totalConn"] = clientFinderService->clientConnIdWsMap.size();
+                    json["receivePingTime"] = formatDateTime(wsgData->receivePingTime);
+                    json["connIp"] = wsConn->getRemoteAddressAsText();
+                    json["bufferedAmount"] = wsConn->getBufferedAmount();
+                     std::string response = json.dump(0);
+                     res->writeHeader("content-type", "application/json; charset=utf-8");
+                     res->end(response);
                 }
 
-               
+
                 /**
                 * @brief  更新timer信息
                 * @tparam SSL
@@ -819,8 +783,11 @@ namespace wsg {
                         res->writeStatus("404 File Not Found");
                         res->end("<html><body><h1>File Not Found</h1><hr><i> wsg/0.0.1 Server</i></body></html>");
                     });
+                    app.get("/diagnosticClientConn.json", [this](uWS::HttpResponse<true> *res, uWS::HttpRequest* req) {
+                        handleQueryConnJson<true, WsgClientSocketData>(res, req);
+                    });
                     app.get("/diagnosticClientConn.htm", [this](uWS::HttpResponse<true> *res, uWS::HttpRequest* req) {
-                        handleQueryConn<true, WsgClientSocketData>(res, req);
+                        handleQueryConnHtml<true, WsgClientSocketData>(res, req);
                     });
                     app.ws<WsgClientSocketData>("/client", {
                         .compression = uWS::DISABLED,
@@ -878,8 +845,11 @@ namespace wsg {
                         res->writeStatus("404 File Not Found");
                         res->end("<html><body><h1>File Not Found</h1><hr><i> client_gateway/0.0.1 Server</i></body></html>");
                     });
+                    app.get("/diagnosticClientConn.json", [this](uWS::HttpResponse<false> *res, uWS::HttpRequest* req) {
+                       handleQueryConnJson<false, WsgClientSocketData>(res, req);
+                   });
                     app.get("/diagnosticClientConn.htm", [this](uWS::HttpResponse<false> *res, uWS::HttpRequest* req) {
-                        handleQueryConn<false, WsgClientSocketData>(res, req);
+                        handleQueryConnHtml<false, WsgClientSocketData>(res, req);
                     });
                     app.ws<WsgClientSocketData>("/client", {
                         /* Settings */
@@ -922,10 +892,16 @@ namespace wsg {
             public:
                 void runApp() {
                     wsg::gateway::gatewayClientSecondClockTime =  std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+                    if (!globalConfig->getClientGatewayIpWhitelist().empty()) {
+                        auto&  patterns = globalConfig->getClientGatewayIpWhitelist();
+                        for (auto pattern : patterns) {
+                            ipMatcher.addPattern(pattern);
+                        }
+                        ipMatcher.addPattern("127.0.0.*");
+                    }
                     std::cout << "client gateway server use protocol " 
                         << globalConfig->getClientGatewayProtocol() 
                         << " at port " << globalConfig->getClientGatewayPort() << std::endl;
-
                     if (globalConfig->getClientGatewayProtocol() == "wss") {
                         runWssProtocol = true;
                         std::cout << "you can connect by path: wss://127.0.0.1:"
@@ -1033,6 +1009,7 @@ namespace wsg {
                uWS::Loop *loop = nullptr;
                uWS::SSLApp* sslApp = nullptr;
                uWS::App* app = nullptr;
+               IpMatcherPcre2 ipMatcher;
         };
     }
     
