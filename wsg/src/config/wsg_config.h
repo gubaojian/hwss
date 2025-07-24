@@ -133,6 +133,7 @@ class Config {
         private:
         std::string wsgId;
         std::string diagnosticToolPwd;
+        std::vector<std::string> diagnosticToolIpWhitelist;
         std::string clientGatewayProtocol;
         int32_t clientGatewayPort;
         std::string clientGatewayKeyFileName;
@@ -200,6 +201,10 @@ class Config {
         const std::vector<std::string> & getClientGatewayIpWhitelist() const { return clientGatewayIpWhitelist; }
         std::vector<std::string> & getMutableClientGatewayIpWhitelist() { return clientGatewayIpWhitelist; }
         void setClientGatewayIpWhitelist(const std::vector<std::string> & value) { this->clientGatewayIpWhitelist = value; }
+
+        const std::vector<std::string> & getDiagnosticToolIpWhitelist() const { return diagnosticToolIpWhitelist; }
+        std::vector<std::string> & getMutableDiagnosticToolIpWhitelist() { return diagnosticToolIpWhitelist; }
+        void setDiagnosticToolIpWhitelist(const std::vector<std::string> & value) { this->diagnosticToolIpWhitelist = value; }
 
         const std::vector<Client> & getClients() const { return clients; }
         std::vector<Client> & getMutableClients() { return clients; }

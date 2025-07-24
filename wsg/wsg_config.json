@@ -1,6 +1,7 @@
 {
    "wsgId" : "ws_685208380980",
    "diagnosticToolPwd" : "admin1234",
+   "diagnosticToolIpWhitelist" : ["", ""],
    "clientGatewayProtocol" : "ws",
    "clientGatewayPort" : 9001,
    "clientGatewayKeyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",

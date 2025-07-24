@@ -125,6 +125,20 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
             return false;
         }
         config->setDiagnosticToolPwd(diagnosticToolPwd);
+
+        auto diagnosticToolIpWhitelist = configJson["diagnosticToolIpWhitelist"];
+        if (!diagnosticToolIpWhitelist.is_null()) {
+            if (diagnosticToolIpWhitelist.is_array()) {
+                auto& ipWhitelists = config->getMutableDiagnosticToolIpWhitelist();
+                ipWhitelists.clear();
+                for(size_t i=0; i<diagnosticToolIpWhitelist.size(); i++) {
+                    ipWhitelists.push_back(nlohmann::to_string(diagnosticToolIpWhitelist[i]));
+                }
+            } else {
+                std::cout << "diagnosticToolIpWhitelist should be string array" << std::endl;
+                return false;
+            }
+        }
        
     }
 
@@ -171,7 +185,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
         config->setClientGatewayMaxConnNum(clientGatewayMaxConnNum);
 
         auto clientGatewayIpWhitelist = configJson["clientGatewayIpWhitelist"];
-        if (clientGatewayIpWhitelist.is_null()) {
+        if (!clientGatewayIpWhitelist.is_null()) {
             if (clientGatewayIpWhitelist.is_array()) {
                 auto& ipWhitelists = config->getMutableClientGatewayIpWhitelist();
                 ipWhitelists.clear();
@@ -274,7 +288,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
         
 
         auto adminGatewayIpWhitelist = configJson["adminGatewayIpWhitelist"];
-        if (adminGatewayIpWhitelist.is_null()) {
+        if (!adminGatewayIpWhitelist.is_null()) {
             if (adminGatewayIpWhitelist.is_array()) {
                 auto& ipWhitelists = config->getMutableAdminGatewayIpWhitelist();
                 ipWhitelists.clear();
@@ -380,7 +394,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
         
 
         auto pusherGatewayIpWhitelist = configJson["pusherGatewayIpWhitelist"];
-        if (pusherGatewayIpWhitelist.is_null()) {
+        if (!pusherGatewayIpWhitelist.is_null()) {
             if (pusherGatewayIpWhitelist.is_array()) {
                 auto& ipWhitelists = config->getMutablePusherGatewayIpWhitelist();
                 ipWhitelists.clear();
@@ -459,7 +473,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
         
 
         auto slotGatewayIpWhitelist = configJson["slotGatewayIpWhitelist"];
-        if (slotGatewayIpWhitelist.is_null()) {
+        if (!slotGatewayIpWhitelist.is_null()) {
             if (slotGatewayIpWhitelist.is_array()) {
                 auto& ipWhitelists = config->getMutableSlotGatewayIpWhitelist();
                 ipWhitelists.clear();

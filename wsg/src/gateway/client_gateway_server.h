@@ -630,8 +630,8 @@ namespace wsg {
 
                template <bool SSL, typename UserData> void handleQueryConnHtml(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
                     auto ip = getRemoteIp(res, req);
-                    if (ipMatcher.hasWhiteList()) {
-                        if (!ipMatcher.inWhiteList(ip)) {
+                    if (diagnosticToolIpWhitelist.hasWhiteList()) {
+                        if (!diagnosticToolIpWhitelist.inWhiteList(ip)) {
                             res->writeHeader("content-type", "application/json; charset=utf-8");
                             auto& html = wsg::html::errorIpPageJson;
                             res->end({html.data(), html.size()});
@@ -645,8 +645,8 @@ namespace wsg {
 
                 template <bool SSL, typename UserData> void handleQueryConnJson(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
                     auto ip = getRemoteIp(res, req);
-                    if (ipMatcher.hasWhiteList()) {
-                        if (!ipMatcher.inWhiteList(ip)) {
+                    if (diagnosticToolIpWhitelist.hasWhiteList()) {
+                        if (!diagnosticToolIpWhitelist.inWhiteList(ip)) {
                             res->writeHeader("content-type", "application/json; charset=utf-8");
                             auto& html = wsg::html::errorIpPageJson;
                             res->end({html.data(), html.size()});
@@ -892,12 +892,20 @@ namespace wsg {
             public:
                 void runApp() {
                     wsg::gateway::gatewayClientSecondClockTime =  std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+
                     if (!globalConfig->getClientGatewayIpWhitelist().empty()) {
                         auto&  patterns = globalConfig->getClientGatewayIpWhitelist();
                         for (auto pattern : patterns) {
-                            ipMatcher.addPattern(pattern);
+                            clientIpWhitelist.addPattern(pattern);
                         }
-                        ipMatcher.addPattern("127.0.0.*");
+                        clientIpWhitelist.addPattern("127.0.0.*");
+                    }
+                    if (!globalConfig->getDiagnosticToolIpWhitelist().empty()) {
+                        auto&  patterns = globalConfig->getDiagnosticToolIpWhitelist();
+                        for (auto pattern : patterns) {
+                            diagnosticToolIpWhitelist.addPattern(pattern);
+                        }
+                        diagnosticToolIpWhitelist.addPattern("127.0.0.*");
                     }
                     std::cout << "client gateway server use protocol " 
                         << globalConfig->getClientGatewayProtocol() 
@@ -1009,7 +1017,8 @@ namespace wsg {
                uWS::Loop *loop = nullptr;
                uWS::SSLApp* sslApp = nullptr;
                uWS::App* app = nullptr;
-               IpMatcherPcre2 ipMatcher;
+               IpMatcherPcre2 clientIpWhitelist;
+               IpMatcherPcre2 diagnosticToolIpWhitelist;
         };
     }
     
