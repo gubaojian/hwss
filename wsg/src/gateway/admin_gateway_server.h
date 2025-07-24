@@ -12,7 +12,7 @@ namespace wsg {
      namespace gateway {
 
         //second clock time
-        int64_t gatewayAdminSecondClockTime; //will update by client gateway every second.
+        int64_t gatewayAdminSecondClockTime; //will update by admin gateway every second.
 
          /**
          * custom socket data on per socket
@@ -374,135 +374,191 @@ namespace wsg {
                     }
                 }
 
-               
-                template <bool SSL, typename UserData> void handleQueryConn(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
-                    std::string connId = to_string(req->getQuery("connId"));
-                    std::string queryConnPwd = to_string(req->getQuery("queryConnPwd"));
-
-                    bool authSuccess = false;
-
-                    if(queryConnPwd == globalConfig->getDiagnosticToolPwd()){
-                        authSuccess = true;
-                    }
-
-                    //支持查询client等角色端连接信息
-                    uWS::WebSocket<SSL, true, wsg::gateway::WsgAdminSocketData> *wsConn = nullptr;
-
-                    if (authSuccess) {
-                        auto serverIt = adminFinderService->serverConnIdWsMap.find(connId);
-
-                        if (serverIt != adminFinderService->serverConnIdWsMap.end()) {
-                            wsConn = (uWS::WebSocket<SSL, true, wsg::gateway::WsgAdminSocketData>*)serverIt->second;
+               template <bool SSL> std::string getRemoteIp(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
+                    auto ip = res->getRemoteAddressAsText();
+                    if (ip.starts_with("127.0.0")) {
+                        auto headerIp =  req->getHeader("X-Real-IP");
+                        if (!headerIp.empty()) {
+                            return std::string(headerIp);
                         }
                     }
+                    return std::string(ip);
+                }
 
-
-                    std::stringstream os;
-                    os << "<!DOCTYPE html>" << std::endl;
-                    os << "<html lang=\"zh-CN\">" << std::endl;
-                    os << "<head>" << std::endl;
-                    os << "<head>" << std::endl;
-                    os << "<meta charset=\"UTF-8\">" << std::endl;
-                    os << "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">" << std::endl;
-                    os << "<title>连接查询</title>" << std::endl;
-                    os << "<style>" << std::endl;
-                    os << "body{font-family:Arial,sans-serif;padding:20px;text-align:center}.search-container{max-width:600px;margin:50px auto}h1{color:#333;margin-bottom:20px}.search-box{display:flex;width:100%}input[type=text]{flex:1;padding:10px;border:1px solid #ddd;border-radius:4px 0 0 4px;font-size:16px}button{padding:10px 20px;background-color:#4caf50;color:#fff;border:none;border-radius:0 4px 4px 0;cursor:pointer;font-size:16px}button:hover{background-color:#45a049}.results{margin-top:30px;text-align:left}.result-item{padding:10px;border-bottom:1px solid #eee}.result-item:last-child{border-bottom:none}.no-results{color:#666;font-style:italic}" << std::endl;
-                    os << "</style>" << std::endl;
-                    os << "<body>" << std::endl;
-
-
-                    os << " <div class=\"search-container\">" << std::endl;
-
-                    os << "<h1>连接查询</h1>" << std::endl;
-
-                    os << "<div class=\"search-box\">" << std::endl;
-                    os << "<input type=\"text\" id=\"search-input\"" << std::endl;
-                    os << "value=\""<<  connId << "\"" << std::endl;
-                    os << "placeholder=\"输入连接标识符connId\">" << std::endl;
-                    os << "</div>" << std::endl;
-                    os << "<br/>" << std::endl;
-                    os << "<div class=\"search-box\">" << std::endl;
-                    os << "<input type=\"text\" id=\"pwd-input\"" << std::endl;
-                    os << "value=\""<<  queryConnPwd << "\"" << std::endl;
-                    os << "placeholder=\"输入查询密码\">" << std::endl;
-                    os << "<button id=\"search-button\">查询</button>" << std::endl;
-                    os << "</div>" << std::endl;
-
-                    os << "<div class=\"results\" id=\"search-results\">" << std::endl;
-
-
-                    os << "<div class=\"no-result\">" << std::endl;
-                    if(wsConn != nullptr) {
+                 template <bool SSL, typename UserData> void handleQueryAllConnJson(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
+                    auto serverIt = adminFinderService->serverConnIdWsMap.begin();
+                    nlohmann::ordered_json array;
+                    size_t maxCount = 32;
+                    for (; serverIt != adminFinderService->serverConnIdWsMap.end(); ++serverIt) {
+                        if (maxCount <= 0) {
+                            nlohmann::ordered_json json;
+                            json["error"] = "over max query count. max query count is 32";
+                            array.push_back(json);
+                            break;
+                        }
+                        --maxCount;
+                        uWS::WebSocket<SSL, true, wsg::gateway::WsgAdminSocketData> *wsConn = nullptr;
+                        wsConn = (uWS::WebSocket<SSL, true, wsg::gateway::WsgAdminSocketData>*)serverIt->second;
                         wsg::gateway::WsgAdminSocketData* wsgData = (wsg::gateway::WsgAdminSocketData*)wsConn->getUserData();
-                        os << "连接详细信息<br/>" << std::endl;
-                        os << "角色: " << role_to_string(wsgData->role) << "<br/>"<< std::endl;
-                        os << "appId: " << wsgData->appId << "<br/>"<< std::endl;
-                        os << "connId: " << wsgData->connId << "<br/>"<< std::endl;
-                        os << "发送数量: " << wsgData->inMessageCount << "<br/>"<< std::endl;
-                        os << "接收数量: " << wsgData->outMessageCount << "<br/>"<< std::endl;
-                        os << "连接时长: " << ((wsg::gateway::gatewayAdminSecondClockTime - wsgData->connectTime)/1000)
-                                        << "s" << "<br/>"<< std::endl;
-                        os << "连接时间since_epoch: " << wsgData->connectTime << "<br/>"<< std::endl;
-                        os << "连接时间: " << formatDateTime(wsgData->connectTime) << "<br/>"<< std::endl;
-                        os << "client最近每秒消息数: " << wsgData->inMessageCountPerSeconds << "<br/>"<< std::endl;
-                        if (wsgData->inMessageCountClockTime > 0 ){
-                            os << "client最近消息时间: " << formatDateTime(wsgData->inMessageCountClockTime) << "<br/>"<< std::endl;
-                        } else {
-                            os << "client无任息发送 " << "<br/>"<< std::endl;
-                        }
-                        if (wsgData->receivePingTime > 0 ) {
-                            os << "收到ping时间: " << formatDateTime(wsgData->receivePingTime) << "<br/>"<< std::endl;
-                        } else {
-                            os << "收到ping时间: 无" << "<br/>"<< std::endl;
-                        }
-                        os << "连接Ip: " << wsConn->getRemoteAddressAsText() << "<br/>"<< std::endl;
-                        //os << "处理服务器: " << wsgData->serverConnId << "<br/>"<< std::endl;
-                        if (wsgData->messageQueue) {
-                            os << "消息队列: " << wsgData->messageQueue->size() << "<br/>"<< std::endl;
+                        {
+                            nlohmann::ordered_json json;
+                            json["connId"] = wsgData->connId;
+                            json["connIdHash"] = stringHash(wsgData->connId);
+                            json["role"] = role_to_string(wsgData->role);
+                            json["appId"] = (wsgData->appId);
+                            json["inMessageCount"] = wsgData->inMessageCount;
+                            json["outMessageCount"] = wsgData->outMessageCount;
+                            json["connectionDurationSec"] =  ((gatewayAdminSecondClockTime - wsgData->connectTime)/1000);
+                            json["connectTimeSinceEpoch"] =  wsgData->connectTime;
+                            json["formatConnectTime"] =  formatDateTime(wsgData->connectTime);
+                            json["inMessageCountPerSeconds"] = wsgData->inMessageCountPerSeconds;
+                            json["inMessageCountClockTime"] =  formatDateTime(wsgData->inMessageCountClockTime);
+
+                            if (wsgData->messageQueue) {
+                                json["messageQueueSize"] = wsgData->messageQueue->size();
+                            } else {
+                                json["messageQueueSize"] = 0;
+                            }
+                            json["totalConn"] = adminFinderService->serverConnIdWsMap.size();
+                            json["receivePingTime"] = formatDateTime(wsgData->receivePingTime);
+                            json["connIp"] = wsConn->getRemoteAddressAsText();
+                            json["bufferedAmount"] = wsConn->getBufferedAmount();
+                            array.push_back(json);
                         }
                     }
+                    if (adminFinderService->serverConnIdWsMap.empty()) {
+                        nlohmann::ordered_json json;
+                        json["msg"] = "none admin connect";
+                        array.push_back(json);
+                    }
+                    std::string response = array.dump(0);
+                    res->writeHeader("content-type", "application/json; charset=utf-8");
+                    res->end(response);
+                }
 
-                    if (authSuccess) {
-                        if (wsConn == nullptr) {
-                            os << "未找到连接信息<br/>" << std::endl;
-                        }
+                template <bool SSL, typename UserData> void handleQueryDispatchConnJson(const std::string& appId, const std::string& connId, uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
+                    uWS::WebSocket<SSL, true, wsg::gateway::WsgAdminSocketData> *wsConn = nullptr;
+                     wsConn = (uWS::WebSocket<SSL, true, wsg::gateway::WsgAdminSocketData>*) findHandleAdmin< SSL, UserData>(appId, stringHash(appId));
+                    if (wsConn == nullptr) {
+                        res->writeHeader("content-type", "application/json; charset=utf-8");
+                        res->end("{\"msg\":\"none admin conn found, may be appId not right\"}");
+                        return;
+                    }
+                    wsg::gateway::WsgAdminSocketData* wsgData = (wsg::gateway::WsgAdminSocketData*)wsConn->getUserData();
+                    nlohmann::ordered_json json;
+                    json["connId"] = connId;
+                    json["connIdHash"] = stringHash(wsgData->connId);
+                    json["role"] = role_to_string(wsgData->role);
+                    json["appId"] = (wsgData->appId);
+                    json["inMessageCount"] = wsgData->inMessageCount;
+                    json["outMessageCount"] = wsgData->outMessageCount;
+                    json["connectionDurationSec"] =  ((gatewayAdminSecondClockTime - wsgData->connectTime)/1000);
+                    json["connectTimeSinceEpoch"] =  wsgData->connectTime;
+                    json["formatConnectTime"] =  formatDateTime(wsgData->connectTime);
+                    json["inMessageCountPerSeconds"] = wsgData->inMessageCountPerSeconds;
+                    json["inMessageCountClockTime"] =  formatDateTime(wsgData->inMessageCountClockTime);
+
+                    if (wsgData->messageQueue) {
+                        json["messageQueueSize"] = wsgData->messageQueue->size();
                     } else {
-                        if (queryConnPwd.empty()) {
-                            os << "请输入查询密码<br/>" << std::endl;
-                        } else {
-                            os << "查询密码错误<br/>" << std::endl;
+                        json["messageQueueSize"] = 0;
+                    }
+                    json["totalConn"] = adminFinderService->serverConnIdWsMap.size();
+                    json["receivePingTime"] = formatDateTime(wsgData->receivePingTime);
+                    json["connIp"] = wsConn->getRemoteAddressAsText();
+                    json["bufferedAmount"] = wsConn->getBufferedAmount();
+                    std::string response = json.dump(0);
+                    res->writeHeader("content-type", "application/json; charset=utf-8");
+                    res->end(response);
+                }
+
+                template <bool SSL, typename UserData> void handleQueryOneConnJson(const std::string& connId, uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
+                    uWS::WebSocket<SSL, true, wsg::gateway::WsgAdminSocketData> *wsConn = nullptr;
+                    auto serverIt = adminFinderService->serverConnIdWsMap.find(connId);
+
+                    if (serverIt != adminFinderService->serverConnIdWsMap.end()) {
+                        wsConn = (uWS::WebSocket<SSL, true, wsg::gateway::WsgAdminSocketData>*)serverIt->second;
+                    }
+
+                    if (wsConn == nullptr) {
+                        res->writeHeader("content-type", "application/json; charset=utf-8");
+                        res->end("{\"success\":false,\"code\":-10,\"msg\":\"conn not found\"}");
+                        return;
+                    }
+                    wsg::gateway::WsgAdminSocketData* wsgData = (wsg::gateway::WsgAdminSocketData*)wsConn->getUserData();
+                    nlohmann::ordered_json json;
+                    json["connId"] = connId;
+                    json["connIdHash"] = stringHash(wsgData->connId);
+                    json["role"] = role_to_string(wsgData->role);
+                    json["appId"] = (wsgData->appId);
+                    json["inMessageCount"] = wsgData->inMessageCount;
+                    json["outMessageCount"] = wsgData->outMessageCount;
+                    json["connectionDurationSec"] =  ((gatewayAdminSecondClockTime - wsgData->connectTime)/1000);
+                    json["connectTimeSinceEpoch"] =  wsgData->connectTime;
+                    json["formatConnectTime"] =  formatDateTime(wsgData->connectTime);
+                    json["inMessageCountPerSeconds"] = wsgData->inMessageCountPerSeconds;
+                    json["inMessageCountClockTime"] =  formatDateTime(wsgData->inMessageCountClockTime);
+
+                    if (wsgData->messageQueue) {
+                        json["messageQueueSize"] = wsgData->messageQueue->size();
+                    } else {
+                        json["messageQueueSize"] = 0;
+                    }
+                    json["totalConn"] = adminFinderService->serverConnIdWsMap.size();
+                    json["receivePingTime"] = formatDateTime(wsgData->receivePingTime);
+                    json["connIp"] = wsConn->getRemoteAddressAsText();
+                    json["bufferedAmount"] = wsConn->getBufferedAmount();
+                    std::string response = json.dump(0);
+                    res->writeHeader("content-type", "application/json; charset=utf-8");
+                    res->end(response);
+                }
+
+                template <bool SSL, typename UserData> void handleQueryConnJson(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
+                    auto ip = getRemoteIp(res, req);
+                    if (diagnosticToolIpWhitelist.hasWhiteList()) {
+                        if (!diagnosticToolIpWhitelist.inWhiteList(ip)) {
+                            res->writeHeader("content-type", "application/json; charset=utf-8");
+                            auto& html = wsg::html::errorIpPageJson;
+                            res->end({html.data(), html.size()});
+                            return;
                         }
                     }
 
-                    if (authSuccess) {
-                        os << " <br/>" << std::endl;
-                        os << "server连接数量: " << adminFinderService->serverConnIdWsMap.size() << " <br/>" << std::endl;
+                    std::string type= to_string(req->getQuery("type"));
+                    std::string connId = to_string(req->getQuery("connId"));
+                    std::string appId = to_string(req->getQuery("appId"));
+                    std::string diagnosticToolPwd = to_string(req->getQuery("diagnosticToolPwd"));
+
+                    if(diagnosticToolPwd != globalConfig->getDiagnosticToolPwd()) {
+                        res->writeHeader("content-type", "application/json; charset=utf-8");
+                        res->end("{\"success\":false,\"code\":-10,\"msg\":\"diagnosticToolPwd not right\"}");
+                        return;
                     }
 
-                    os << "</div>" << std::endl;
-
-                    os << "</div>" << std::endl;
-
-                    os << "</div>" << std::endl;
-
-
-                    os << " <script>" << std::endl;
-                    os << " document.getElementById('search-button').addEventListener('click', function() {" << std::endl;
-                    os << " var searchTerm = document.getElementById('search-input').value.trim();" << std::endl;
-                    os << " var pwd = document.getElementById('pwd-input').value.trim();" << std::endl;
-                    os << " var href = window.location.href.split(\"?\")[0];" << std::endl;
-                    os << " var url = href + \"?connId=\" +  searchTerm + \"&queryConnPwd=\" + pwd;" << std::endl;
-                    os << " window.location.href = url;" << std::endl;
-                    os << "});" << std::endl;
-                    os << "</script>" << std::endl;
-
-                    os << "</body>" << std::endl;
-                    os << "</html>" << std::endl;
+                    if ("queryAll" == type) {
+                        handleQueryAllConnJson<SSL, UserData>(res, req);
+                        return;
+                    } else if ("queryDispatchAdmin" == type) {
+                        handleQueryDispatchConnJson<SSL, UserData>(appId, connId, res, req);
+                    }
+                    handleQueryOneConnJson<SSL, UserData>(connId, res, req);
+                }
 
 
-                    res->writeHeader("Connection", "keep-alive");
-                    res->end(os.str());
-                    res->onAborted([]() {});
+               
+                template <bool SSL, typename UserData> void handleQueryConnHtml(uWS::HttpResponse<SSL> *res, uWS::HttpRequest* req) {
+                    auto ip = getRemoteIp(res, req);
+                    if (diagnosticToolIpWhitelist.hasWhiteList()) {
+                        if (!diagnosticToolIpWhitelist.inWhiteList(ip)) {
+                            res->writeHeader("content-type", "application/json; charset=utf-8");
+                            auto& html = wsg::html::errorIpPageJson;
+                            res->end({html.data(), html.size()});
+                            return;
+                        }
+                    }
+                    res->writeHeader("content-type", "text/html; charset=utf-8");
+                    auto& html = wsg::html::adminQueryConnPageHtml;
+                    res->end({html.data(), html.size()});
                 }
 
                 /**
@@ -572,12 +628,30 @@ namespace wsg {
                         .cert_file_name = globalConfig->getAdminGatewayCertFileName().c_str(),
                         .passphrase = globalConfig->getAdminGatewayPassphrase().c_str()
                     });
+#ifndef _WIN32
+                    //admin 连接数量不会太多，主要追求吞吐量，大buffer适合高频率消息。
+                    app.preOpen([](struct us_socket_context_t *context, LIBUS_SOCKET_DESCRIPTOR fd) -> LIBUS_SOCKET_DESCRIPTOR {
+                        int send_buf_size = 2*1024*1024;
+                        int recv_buf_size = 2*1024*1024;
+                        if (setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &send_buf_size, sizeof(send_buf_size)) == -1) {
+                            std::cout << fd << "admin gateway send_buf_size error " << send_buf_size << std::endl;
+                        }
+                        // 设置接收缓冲区
+                        if (setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &recv_buf_size, sizeof(recv_buf_size)) == -1) {
+                            std::cout << fd << "admin gateway receive_buf_size error " << send_buf_size << std::endl;
+                        }
+                        return fd;
+                    });
+#endif
                     app.any("/*", [](auto *res, auto */*req*/) {
                         res->writeStatus("404 File Not Found");
                         res->end("<html><body><h1>File Not Found</h1><hr><i> wsg/0.0.1 Server</i></body></html>");
                     });
+                    app.get("/diagnosticAdminConn.json", [this](uWS::HttpResponse<true> *res, uWS::HttpRequest* req) {
+                       handleQueryConnJson<true, WsgAdminSocketData>(res, req);
+                    });
                     app.get("/diagnosticAdminConn.htm", [this](uWS::HttpResponse<true> *res, uWS::HttpRequest* req) {
-                        handleQueryConn<true, WsgAdminSocketData>(res, req);
+                        handleQueryConnHtml<true, WsgAdminSocketData>(res, req);
                     });
                     app.ws<WsgAdminSocketData>("/admin", {
                         .compression = uWS::DISABLED,
@@ -627,11 +701,6 @@ namespace wsg {
                         .passphrase = ""
                     });
 
-                    app.any("/*", [](auto *res, auto */*req*/) {
-                        res->writeStatus("404 File Not Found");
-                        res->end("<html><body><h1>File Not Found</h1><hr><i> wsg/0.0.1 Server</i></body></html>");
-                    });
-
 #ifndef _WIN32
                     //admin 连接数量不会太多，主要追求吞吐量，大buffer适合高频率消息。
                     app.preOpen([](struct us_socket_context_t *context, LIBUS_SOCKET_DESCRIPTOR fd) -> LIBUS_SOCKET_DESCRIPTOR {
@@ -647,9 +716,15 @@ namespace wsg {
                         return fd;
                     });
 #endif
-
+                    app.any("/*", [](auto *res, auto */*req*/) {
+                        res->writeStatus("404 File Not Found");
+                        res->end("<html><body><h1>File Not Found</h1><hr><i> wsg/0.0.1 Server</i></body></html>");
+                    });
+                    app.get("/diagnosticAdminConn.json", [this](uWS::HttpResponse<false> *res, uWS::HttpRequest* req) {
+                        handleQueryConnJson<false, WsgAdminSocketData>(res, req);
+                    });
                     app.get("/diagnosticAdminConn.htm", [this](uWS::HttpResponse<false> *res, uWS::HttpRequest* req) {
-                        handleQueryConn<false, WsgAdminSocketData>(res, req);
+                        handleQueryConnHtml<false, WsgAdminSocketData>(res, req);
                     });
                     app.ws<WsgAdminSocketData>("/admin", {
                         /* Settings */
@@ -692,6 +767,21 @@ namespace wsg {
                  void runApp() {
                     wsg::gateway::gatewayAdminSecondClockTime =  std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
                     adminFinderService = std::make_shared<wsg::gateway::AdminFinderService>();
+                     if (!globalConfig->getAdminGatewayIpWhitelist().empty()) {
+                         auto&  patterns = globalConfig->getAdminGatewayIpWhitelist();
+                         for (auto pattern : patterns) {
+                             adminIpWhitelist.addPattern(pattern);
+                         }
+                         adminIpWhitelist.addPattern("127.0.0.*");
+                     }
+                     if (!globalConfig->getDiagnosticToolIpWhitelist().empty()) {
+                         auto&  patterns = globalConfig->getDiagnosticToolIpWhitelist();
+                         for (auto pattern : patterns) {
+                             diagnosticToolIpWhitelist.addPattern(pattern);
+                         }
+                         diagnosticToolIpWhitelist.addPattern("127.0.0.*");
+                     }
+
                     std::cout << "admin gateway server use protocol "
                         << globalConfig->getAdminGatewayProtocol()
                         << " at port " << globalConfig->getAdminGatewayPort() << std::endl;
@@ -716,24 +806,30 @@ namespace wsg {
                     }
                 }
             private:
-               template <bool SSL, typename UserData> void handlePostMessage(const std::shared_ptr<wsg::gateway::ForwardToAdminMessage>& forwardToAdminMessage) {
-                    auto& appId = *(forwardToAdminMessage->appId);
+                template <bool SSL, typename UserData> void* findHandleAdmin(const std::string& appId, size_t connIdHash) {
                     auto findServerIt = adminFinderService->appIdHandleServersMap.find(appId);
                     if (findServerIt == adminFinderService->appIdHandleServersMap.end()) {
-                        return;
+                        return nullptr;
                     }
                     auto& handleServerConnIds = findServerIt->second;
                     if (handleServerConnIds->empty()) {
-                        return;
+                        return nullptr;
                     }
                     //暂时按取模来处理。
-                    size_t index = forwardToAdminMessage->connIdHash % handleServerConnIds->size();
+                    size_t index = connIdHash % handleServerConnIds->size();
                     const std::string& adminConnId = handleServerConnIds->at(index);
                     const auto it = adminFinderService->serverConnIdWsMap.find(adminConnId);
                     if (it == adminFinderService->serverConnIdWsMap.end()) {
-                        return;
+                        return nullptr;
                     }
                     auto* adminWs = (uWS::WebSocket<SSL, true, UserData> *)it->second;
+                    return adminWs;
+               }
+               template <bool SSL, typename UserData> void handlePostMessage(const std::shared_ptr<wsg::gateway::ForwardToAdminMessage>& forwardToAdminMessage) {
+                    auto* adminWs = (uWS::WebSocket<SSL, true, UserData> *)findHandleAdmin< SSL, UserData>(*(forwardToAdminMessage->appId), forwardToAdminMessage->connIdHash);
+                    if (adminWs == nullptr) {
+                        return;
+                    }
                     sendMessageByQueue(adminWs, forwardToAdminMessage->message, uWS::OpCode::BINARY);
                }
             public:
@@ -757,6 +853,8 @@ namespace wsg {
                std::hash<std::string> stringHash;
                std::shared_ptr<wsg::gateway::AdminFinderService> adminFinderService;
                uWS::Loop *loop = nullptr;
+               IpMatcherPcre2 adminIpWhitelist;
+               IpMatcherPcre2 diagnosticToolIpWhitelist;
         };
 
   }
