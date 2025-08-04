@@ -84,6 +84,15 @@ namespace wsg {
                             failedUpgrade(res, "400 Bad Request missing adminAppId or adminAppSecret for server role");
                             return;
                         }
+
+                        if (adminIpWhitelist.hasWhiteList()) {
+                            auto ip = getRemoteIp(res, req);
+                            if (!adminIpWhitelist.inWhiteList(ip)) {
+                                failedUpgrade(res, "400 Bad Request ip not in whitelist");
+                                return;
+                            }
+                        }
+
                         auto it = configFinder->appIdAdminsMap.find(adminAppId);
                         if (it == configFinder->appIdAdminsMap.end()) {
                             failedUpgrade(res, "400 Bad Request not exist adminAppId for admin role");
@@ -392,7 +401,7 @@ namespace wsg {
                     for (; serverIt != adminFinderService->serverConnIdWsMap.end(); ++serverIt) {
                         if (maxCount <= 0) {
                             nlohmann::ordered_json json;
-                            json["error"] = "over max query count. max query count is 32";
+                            json["tip"] = "over max query count. max query count is 32";
                             array.push_back(json);
                             break;
                         }

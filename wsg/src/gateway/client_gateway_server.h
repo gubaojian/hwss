@@ -176,6 +176,15 @@ namespace wsg {
                         auto appId = to_string(req->getQuery("appId"));
                         auto appSecret = to_string(req->getQuery("appSecret"));
                         auto jwtToken = to_string(req->getQuery("jwtToken"));
+
+                        if (clientIpWhitelist.hasWhiteList()) {
+                            auto ip = getRemoteIp(res, req);
+                            if (!clientIpWhitelist.inWhiteList(ip)) {
+                                failedUpgrade(res, "400 Bad Request ip not in whitelist");
+                                return;
+                            }
+                        }
+
                         if (appId.empty()) {
                             failedUpgrade(res, "400 Bad Request missing appId or appSecret for client role");
                             return;
@@ -935,14 +944,14 @@ namespace wsg {
                 }
             private:
                template <bool SSL, typename UserData> void handlePostMessage(const std::shared_ptr<wsg::gateway::ForwardToClientMessage>& forwardToClientMessage) {
-                     UnPackProtocol jsonProtocolUnPacker(*(forwardToClientMessage->message));
-                     if (jsonProtocolUnPacker.connId.empty()) {
+                     UnPackProtocol unPacker(*(forwardToClientMessage->message));
+                     if (unPacker.connId.empty()) {
                          //广播消息
-                         if (jsonProtocolUnPacker.action == "publish") {
-                             std::string_view message = jsonProtocolUnPacker.message;
-                             std::string_view topic = jsonProtocolUnPacker.topic;
+                         if (unPacker.action == "publish") {
+                             std::string_view message = unPacker.message;
+                             std::string_view topic = unPacker.topic;
                              auto code = uWS::OpCode::TEXT;
-                             if (jsonProtocolUnPacker.publishMsgType == "binary") {
+                             if (unPacker.publishMsgType == "binary") {
                                  code = uWS::OpCode::BINARY;
                              }
                              if (runWssProtocol) {
@@ -958,39 +967,39 @@ namespace wsg {
                          return;
                      }
                      //TODO use string pool to improve 
-                     std::string connId(jsonProtocolUnPacker.connId);
+                     std::string connId(unPacker.connId);
                      auto *clientWs = (uWS::WebSocket<SSL, true, UserData> *)findClientWs(connId);
                      if (clientWs == nullptr) {
                         return;
                      }
-                     if (jsonProtocolUnPacker.action == "text") {
+                     if (unPacker.action == "text") {
                          if (enableBinaryKV) {
                              //use string_view in packed message block to reduce memory alloc
-                             StringViewInBlock messageInBlock(forwardToClientMessage->message, jsonProtocolUnPacker.message);
+                             StringViewInBlock messageInBlock(forwardToClientMessage->message, unPacker.message);
                              sendStringViewMessageByQueue(clientWs, messageInBlock, uWS::OpCode::TEXT);
                          } else { //json转义字符，不确定message指向哪儿
-                             sendJsonStringViewMessageByQueue(clientWs, jsonProtocolUnPacker.message, uWS::OpCode::TEXT);
+                             sendJsonStringViewMessageByQueue(clientWs, unPacker.message, uWS::OpCode::TEXT);
                          }
-                     } else if (jsonProtocolUnPacker.action == "binary") {
+                     } else if (unPacker.action == "binary") {
                          if (enableBinaryKV) {
                              //use string_view in packed message block to reduce memory alloc
-                             StringViewInBlock messageInBlock(forwardToClientMessage->message, jsonProtocolUnPacker.message);
+                             StringViewInBlock messageInBlock(forwardToClientMessage->message, unPacker.message);
                              sendStringViewMessageByQueue(clientWs, messageInBlock, uWS::OpCode::BINARY);
                          } else { //json转义字符，不确定message指向哪儿
-                             sendJsonStringViewMessageByQueue(clientWs, jsonProtocolUnPacker.message, uWS::OpCode::BINARY);
+                             sendJsonStringViewMessageByQueue(clientWs, unPacker.message, uWS::OpCode::BINARY);
                          }
-                     } else if (jsonProtocolUnPacker.action == "subscribe") {
-                         std::string_view topic = jsonProtocolUnPacker.topic;
+                     } else if (unPacker.action == "subscribe") {
+                         std::string_view topic = unPacker.topic;
                          if (!topic.empty()) {
                              clientWs->subscribe(topic);
                          }
-                     } else if (jsonProtocolUnPacker.action == "unsubscribe") {
-                         std::string_view topic = jsonProtocolUnPacker.topic;
+                     } else if (unPacker.action == "unsubscribe") {
+                         std::string_view topic = unPacker.topic;
                          if (!topic.empty()) {
                              clientWs->unsubscribe(topic);
                          }
-                     } else if (jsonProtocolUnPacker.action == "close") {
-                        clientWs->end(1000, jsonProtocolUnPacker.message);
+                     } else if (unPacker.action == "close") {
+                        clientWs->end(1000, unPacker.message);
                      }
                }
             public:
