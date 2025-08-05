@@ -199,6 +199,7 @@ add_executable(wsg
        src/wsg.cc
        src/gateway/pack_unpack_protocol.h
        src/html/html_code.h
+       src/html/html_code.cpp
        src/gateway/ip_matcher_pcre2.h
 )
 

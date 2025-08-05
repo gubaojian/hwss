@@ -7,7 +7,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>admin连接查询</title>
+        <title>pusher连接查询</title>
         <style>
             body {
                 font-family: Arial,sans-serif;
@@ -78,16 +78,16 @@
         </style>
 <body>
 <div class="search-container">
-    <h2>admin连接查询</h2>
+    <h2>pusher连接查询</h2>
     <div class="search-box">
         <input type="text" id="search-input"
                value=""
-               placeholder="输入连接标识符connId（admin/client）">
+               placeholder="输入连接标识符connId（pusher）">
     </div>
     <div class="search-box">
         <input type="text" id="app-id-input"
                value=""
-               placeholder="输入client的appId">
+               placeholder="输入pusher的appId">
     </div>
     <div class="search-box">
         <input type="password" id="pwd-input"
@@ -97,7 +97,6 @@
     <div class="button-container">
         <button id="search-button">查询</button>
         <button id="search-button-all">查询所有</button>
-        <button id="search-client-server-all">查询转发admin连接</button>
     </div>
     <pre>
    <code id="search-results" class="json">
@@ -147,20 +146,6 @@
             href = href.substring(0, href.length - 4) + ".json";
         }
         var url = href + "?type=queryAll&connId=" +  searchTerm + "&diagnosticToolPwd=" + pwd;
-        sendAjax(url, function (response) {
-            document.getElementById("search-results").textContent = response;
-        });
-    });
-    document.getElementById('search-client-server-all').addEventListener('click', function() {
-        var searchTerm = document.getElementById('search-input').value.trim();
-        var appId = document.getElementById('app-id-input').value.trim();
-        var pwd = document.getElementById('pwd-input').value.trim();
-
-        var href = window.location.href.split("?")[0];
-        if (href.endsWith(".htm")) {
-            href = href.substring(0, href.length - 4) + ".json";
-        }
-        var url = href + "?type=queryDispatchAdmin&connId=" +  searchTerm + "&diagnosticToolPwd=" + pwd + "&appId=" + appId;
         sendAjax(url, function (response) {
             document.getElementById("search-results").textContent = response;
         });

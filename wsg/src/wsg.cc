@@ -81,6 +81,7 @@ int main(int argc, const char * argv[]) {
         return 0;
     }
 
+
     clientGatewayServer = std::make_shared<ClientGatewayServer>();
     adminGatewayServer = std::make_shared<AdminGatewayServer>();
     pusherGatewayServer = std::make_shared<PusherGatewayServer>();

@@ -648,7 +648,7 @@ namespace wsg {
                         }
                     }
                     res->writeHeader("content-type", "text/html; charset=utf-8");
-                    auto& html = wsg::html::clientQueryConnPageHtml;
+                    auto& html = wsg::html::clientQueryConnPageHtml();
                     res->end({html.data(), html.size()});
                 }
 
