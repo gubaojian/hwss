@@ -61,3 +61,8 @@ wsgbus/third_party/build/boost/**
 wsgbus/third_party/build/openssl/**
 
 wsgbus/third_party/uWebsockets/*
+
+
+wsg/third_party/pcre2-10.45/doc/*
+
+wsg/third_party/pcre2-10.45/testdata/*

@@ -617,12 +617,12 @@ namespace wsg {
                         AdminGatewayServer* target;
                         memcpy(&target, us_timer_ext(t), sizeof(AdminGatewayServer*));
                         auto clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-                        if (wsgDebug) {
-                            std::cout << "update admin gateway system clock time " << clockTime << std::endl;
+                        if (wsgSystemClockDebug) {
+                            std::cout << "admin gateway update system clock time " << clockTime << std::endl;
                         }
                         wsg::gateway::gatewayAdminSecondClockTime =  clockTime;
                     },
-                    50 + std::rand()%950, 1*1000);  //1s更新一次。
+                    1000, 1*1000);  //1s更新一次。
                 }
 
 

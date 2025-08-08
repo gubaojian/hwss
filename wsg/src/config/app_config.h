@@ -12,7 +12,10 @@
  * 采用传入config配置文件。
  */
 #define useDebugConfig true
-#define wsgDebug false
+
+#define wsgDebug true
+
+#define wsgSystemClockDebug false
 
 #define enableClientRateLimitCheck false
 

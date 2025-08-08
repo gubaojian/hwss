@@ -65,6 +65,9 @@ public:
 private:
     // 实现添加模式的共同逻辑
     bool addPatternImpl(std::string pattern) {
+        if (pattern.empty()) {
+            return  false;
+        }
         if (regexPatternMap.find(pattern) != regexPatternMap.end()) {
             return false; // 模式已存在
         }

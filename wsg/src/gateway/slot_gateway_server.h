@@ -490,12 +490,12 @@ namespace wsg {
                     SlotGatewayServer* target;
                     memcpy(&target, us_timer_ext(t), sizeof(SlotGatewayServer*));
                     auto clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-                    if (wsgDebug) {
-                        std::cout << "update slot gateway system clock time " << clockTime << std::endl;
+                    if (wsgSystemClockDebug) {
+                        std::cout << "slot gateway update system clock time " << clockTime << std::endl;
                     }
                     wsg::gateway::gatewaySlotSecondClockTime =  clockTime;
                 },
-                700, 1*1000);  //1s更新一次,前面一次随机，防止都在同一时刻，打印log错乱。
+                1000, 1*1000);  //1s更新一次,前面一次随机，防止都在同一时刻，打印log错乱。
             }
 
 

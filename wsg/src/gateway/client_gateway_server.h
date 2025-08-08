@@ -562,7 +562,7 @@ namespace wsg {
                         return;
                     }
                     if (wsgDebug) {
-                        std::cout << "queue size " << messages->size() << " connId " << perSocketData->connId
+                        std::cout << "start drain queue size " << messages->size() << " connId " << perSocketData->connId
                         << " role " << role_to_string(perSocketData->role) << std::endl;
                     }
 
@@ -589,7 +589,7 @@ namespace wsg {
                     }
 
                     if (wsgDebug) {
-                        std::cout << "client queue size drain " << messages->size() << std::endl;
+                        std::cout << "client queue size end drain " << messages->size() << std::endl;
                     }
                     if (messages->empty()) {
                         messages->shrink_to_fit();
@@ -729,12 +729,12 @@ namespace wsg {
                         ClientGatewayServer* target;
                         memcpy(&target, us_timer_ext(t), sizeof(ClientGatewayServer*));
                         auto clockTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-                        if (wsgDebug) {
+                        if (wsgSystemClockDebug) {
                             std::cout << "client gateway update system clock time " << clockTime  << std::endl;
                         }
                         wsg::gateway::gatewayClientSecondClockTime = clockTime;
                     },
-                    300, 1*1000);  //1s更新一次。
+                    1000, 1*1000);  //1s更新一次。
                 }
 
 
@@ -754,7 +754,7 @@ namespace wsg {
                         memcpy(&target, us_timer_ext(t), sizeof(ClientGatewayServer*));
                         target->wsgTrimHeapMemory();
                     },
-                    1000, 5*60*1000);  //5分钟清理一次。
+                    5*60*1000, 5*60*1000);  //5分钟清理一次。
                 }
 
                 /**

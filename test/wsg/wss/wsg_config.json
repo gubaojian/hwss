@@ -1,0 +1,72 @@
+{
+   "wsgId" : "ws_685208380980",
+   "diagnosticToolPwd" : "admin1234",
+   "diagnosticToolIpWhitelist" : ["", ""],
+   "clientGatewayProtocol" : "wss",
+   "clientGatewayPort" : 9001,
+   "clientGatewayKeyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
+   "clientGatewayCertFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
+   "clientGatewayPassphrase" : "",
+   "clientGatewayMaxConnNum": 1500000,
+   "clientGatewayIpWhitelist" : ["", ""],
+   "clients" : [
+       {
+         "appId" : "434608808308",
+         "appSecret" : "mtnXNik41BYaUSNgLDxWmxoDCmUyl9El",
+         "jwtSecret" : "i8zIHoTLy2t4uMIztIUi3vA129xYVKAE",
+         "limitRatePerSecond" : 1000
+       },
+        {
+         "appId" : "223680657222",
+         "appSecret" : "yWz2NzVdMQdavlAcYle5849Pl4DNcrc4",
+         "jwtSecret" : "i8zIHoTLy2t4uMIztIUi3vA129xYVKAE",
+         "limitRatePerSecond" : 1000
+       }
+   ],
+   "adminGatewayProtocol" : "ws",
+   "adminGatewayPort" : 9002,
+   "adminGatewayKeyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
+   "adminGatewayCertFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
+   "adminGatewayPassphrase" : "",
+   "adminGatewayIpWhitelist" : ["", ""],
+   "admins" : [
+        {
+           "adminAppId" : "081713074824",
+           "adminAppSecret": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
+           "handleClientAppIds" : ["434608808308", "434608808301"]
+        },
+        {
+           "adminAppId" : "0817130744",
+           "adminAppSecret": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw",
+           "handleClientAppIds" : ["434608808308", "434608808301"]
+        }
+    ],
+   "pusherGatewayProtocol" : "ws",
+   "pusherGatewayPort" : 9003,
+   "pusherGatewayKeyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
+   "pusherGatewayCertFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
+   "pusherGatewayPassphrase" : "",
+   "pusherGatewayIpWhitelist" : ["", ""],
+   "pushers" : [
+      {
+         "pusherAppId" : "181713074824",
+         "pusherAppSecret": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg"
+      },
+      {
+         "pusherAppId" : "281713074824",
+         "pusherAppSecret": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw"
+      }
+   ],
+   "slotGatewayProtocol" : "ws",
+   "slotGatewayPort" : 9004,
+   "slotGatewayKeyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
+   "slotGatewayCertFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
+   "slotGatewayPassphrase" : "",
+   "slotGatewayIpWhitelist" : ["", ""],
+   "slots" : [
+        {
+           "slotAppId" : "162374203942",
+           "slotAppSecret" : "ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
+        }
+   ]
+ }
