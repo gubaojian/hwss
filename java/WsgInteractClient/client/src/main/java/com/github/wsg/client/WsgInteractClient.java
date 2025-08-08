@@ -4,7 +4,6 @@ import com.github.wsg.client.inner.BusPushInteractClient;
 import com.github.wsg.client.inner.PushInteractClient;
 import com.github.wsg.client.inner.AdminInteractClient;
 
-import java.net.URI;
 import java.util.*;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
@@ -23,7 +22,7 @@ public class WsgInteractClient {
     private Map<String, AdminInteractClient> adminClientMap;
     private Map<String, ConnConfig> pusherMap;
     private Map<String, PushInteractClient> pusherClientMap;
-    private Map<String, ConnConfig> busMap;
+    private Map<String, ConnConfig> busPusherMap;
     private List<BusPushInteractClient> busClients;
 
     private int bizMessageExecutorNum;
@@ -35,7 +34,7 @@ public class WsgInteractClient {
         this.adminClientMap = new HashMap<>();
         this.pusherMap = new HashMap<>();
         this.pusherClientMap = new HashMap<>();
-        this.busMap = new HashMap<>();
+        this.busPusherMap = new HashMap<>();
         this.busClients = new ArrayList<>();
         this.bizMessageExecutorNum = Math.max(Runtime.getRuntime().availableProcessors()*4, 64);
     }
@@ -44,10 +43,10 @@ public class WsgInteractClient {
      * add admin for manager receive message and receive message
      * */
     public void addWsgAdmin(ConnConfig connConfig) {
-        if (adminMap.containsKey(connConfig.getWsgId())) {
+        if (adminMap.containsKey(connConfig.getTargetId())) {
             return;
         }
-        if (connConfig.getWsgId() == null) {
+        if (connConfig.getTargetId() == null) {
             throw new IllegalArgumentException("admin connConfig must specific wsgId");
         }
         if (connConfig.getConnectServerIp() == null) {
@@ -58,17 +57,17 @@ public class WsgInteractClient {
             throw new IllegalArgumentException("admin uri must contains role=admin parameter");
         }
         connConfig.addHttpHeader("wsg-agent", "admin/" + ConfigKeys.INTERACT_CLIENT_VERSION);
-        adminMap.put(connConfig.getWsgId(), connConfig);
+        adminMap.put(connConfig.getTargetId(), connConfig);
     }
 
     /**
      *  add push cluster for sending message to others wsg
      * */
     public void addWsgPusher(ConnConfig connConfig) {
-        if (pusherMap.containsKey(connConfig.getWsgId())) {
+        if (pusherMap.containsKey(connConfig.getTargetId())) {
             return;
         }
-        if (connConfig.getWsgId() == null) {
+        if (connConfig.getTargetId() == null) {
             throw new IllegalArgumentException("pusher connConfig must specific wsgId");
         }
         if (connConfig.getConnectServerIp() == null) {
@@ -78,17 +77,17 @@ public class WsgInteractClient {
         if (!query.contains("role=pusher")) {
             throw new IllegalArgumentException("push uri must contains role=pusher parameter");
         }
-        pusherMap.put(connConfig.getWsgId(), connConfig);
+        pusherMap.put(connConfig.getTargetId(), connConfig);
     }
 
     /**
      *  add bus push for sending message to others wsgbus
      * */
     public void addWsgBusPusher(ConnConfig connConfig) {
-        if (busMap.containsKey(connConfig.getWsgId())) {
+        if (busPusherMap.containsKey(connConfig.getTargetId())) {
             return;
         }
-        if (connConfig.getWsgId() == null) {
+        if (connConfig.getTargetId() == null) {
             throw new IllegalArgumentException("pusher connConfig must specific wsgId");
         }
         if (connConfig.getConnectServerIp() == null) {
@@ -98,14 +97,14 @@ public class WsgInteractClient {
         if (!query.contains("role=pusher")) {
             throw new IllegalArgumentException("push uri must contains role=pusher parameter");
         }
-        busMap.put(connConfig.getWsgId(), connConfig);
+        busPusherMap.put(connConfig.getTargetId(), connConfig);
     }
 
 
     public void connect() {
         if (adminMap.isEmpty()
             && pusherMap.isEmpty()
-            && busMap.isEmpty()) {
+            && busPusherMap.isEmpty()) {
             throw new IllegalStateException("WsgService please config admin or pusher");
         }
 
@@ -142,7 +141,7 @@ public class WsgInteractClient {
         }
 
         //connect wsgbus push client
-        Set<Map.Entry<String, ConnConfig>> busEntries =  busMap.entrySet();
+        Set<Map.Entry<String, ConnConfig>> busEntries =  busPusherMap.entrySet();
         for(Map.Entry<String, ConnConfig> busEntry : busEntries) {
             BusPushInteractClient busPushInteractClient = new BusPushInteractClient(busEntry.getValue());
             busPushInteractClient.connect();

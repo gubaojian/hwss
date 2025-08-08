@@ -11,7 +11,7 @@ public class SSLUtilTest {
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         ConnConfig connConfig = new ConnConfig();
-        connConfig.setWsgId("122222");
+        connConfig.setTargetId("122222");
         connConfig.setConnectServerUri("ws://baidu.com:9002/admin?role=admin&adminAppId=081713074824&adminAppSecret=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
         connConfig.setConnectServerIp("127.0.0.1");
         connConfig.setCertFileUrl("/test.pem");

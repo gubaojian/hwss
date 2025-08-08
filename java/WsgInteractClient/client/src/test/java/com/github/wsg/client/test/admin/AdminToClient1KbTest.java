@@ -102,7 +102,7 @@ public class AdminToClient1KbTest {
         String message = RandomStringUtils.randomAlphanumeric(1024);
         String connectWsgId = (String) connectInfo.get(ConfigKeys.WSGID);
         String connectConnId = (String) connectInfo.get(ConfigKeys.CONNID);
-        System.out.println("wsgId " + connConfig.getWsgId() + " connId " + connectConnId);
+        System.out.println("wsgId " + connConfig.getTargetId() + " connId " + connectConnId);
         wsgInteractClient.sendTextMessage(connectWsgId, connectConnId, "#start_");
         byte[] bts = message.getBytes(StandardCharsets.UTF_8);
         for(int i=0; i < 10000*200; i++) {

@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class ConnConfig {
-    private String wsgId;
+    private String targetId;
     private URI connectServerUri;
     private String connectServerIp;
     private URL certFileUrl;
@@ -18,18 +18,18 @@ public class ConnConfig {
 
     }
 
-    public ConnConfig(String wsgId, URI connectServerUri, String connectIp) {
-        this.wsgId = wsgId;
+    public ConnConfig(String targetId, URI connectServerUri, String connectIp) {
+        this.targetId = targetId;
         this.connectServerUri = connectServerUri;
         this.connectServerIp = connectIp;
     }
 
-    public String getWsgId() {
-        return wsgId;
+    public String getTargetId() {
+        return targetId;
     }
 
-    public void setWsgId(String wsgId) {
-        this.wsgId = wsgId;
+    public void setTargetId(String targetId) {
+        this.targetId = targetId;
     }
 
     public URI getConnectServerUri() {
