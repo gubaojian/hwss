@@ -6,7 +6,7 @@ import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ConfigKeys;
+import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 
 import java.net.URI;
@@ -135,10 +135,10 @@ public class BusPusherTestMultiClient {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String client1WsgId = (String) oneClientConnectInfo.get(ConfigKeys.WSGID);
-        String client1ConnId = (String) oneClientConnectInfo.get(ConfigKeys.CONNID);
-        String client2WsgId = (String) twoClientConnectInfo.get(ConfigKeys.WSGID);
-        String client2ConnId = (String) twoClientConnectInfo.get(ConfigKeys.CONNID);
+        String client1WsgId = (String) oneClientConnectInfo.get(ProtocolConstant.WSGID);
+        String client1ConnId = (String) oneClientConnectInfo.get(ProtocolConstant.CONNID);
+        String client2WsgId = (String) twoClientConnectInfo.get(ProtocolConstant.WSGID);
+        String client2ConnId = (String) twoClientConnectInfo.get(ProtocolConstant.CONNID);
         System.out.println("wsgId " + client1WsgId+ " connId " + client1ConnId);
         wsgInteractClient.sendTextMessage(client1ConnId, client1ConnId , "#start_");
         wsgInteractClient.sendTextMessage(client2ConnId, client2ConnId , "#start_");

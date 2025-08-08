@@ -7,7 +7,7 @@ import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ConfigKeys;
+import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 
 import java.net.URI;
@@ -104,8 +104,8 @@ public class BusPressTest {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String wsgId2 = (String) connectInfo.get(ConfigKeys.WSGID);
-        String connId = (String) connectInfo.get(ConfigKeys.CONNID);
+        String wsgId2 = (String) connectInfo.get(ProtocolConstant.WSGID);
+        String connId = (String) connectInfo.get(ProtocolConstant.CONNID);
         System.out.println("wsgId " + wsgId2 + " connId " + connId);
         byte[] bts = message.getBytes(StandardCharsets.UTF_8);
         Thread sendThread = new Thread(new Runnable() {

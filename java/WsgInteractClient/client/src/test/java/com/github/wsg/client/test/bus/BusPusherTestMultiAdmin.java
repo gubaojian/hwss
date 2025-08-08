@@ -4,7 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import com.github.wsg.client.test.config.ConnCreator;
 import org.apache.commons.lang3.RandomStringUtils;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ConfigKeys;
+import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
@@ -96,8 +96,8 @@ public class BusPusherTestMultiAdmin {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String wsgId2 = (String) connectInfo.get(ConfigKeys.WSGID);
-        String connId = (String) connectInfo.get(ConfigKeys.CONNID);
+        String wsgId2 = (String) connectInfo.get(ProtocolConstant.WSGID);
+        String connId = (String) connectInfo.get(ProtocolConstant.CONNID);
         System.out.println("wsgId " + wsgId2 + " connId " + connId);
         wsgInteractClient.sendTextMessage(wsgId2, connId, "#start_");
         for(int i=0; i < 10000*200; i++) {

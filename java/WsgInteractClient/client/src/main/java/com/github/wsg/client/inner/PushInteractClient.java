@@ -1,18 +1,15 @@
 package com.github.wsg.client.inner;
 
-import com.github.wsg.client.ConfigKeys;
+import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.ConnConfig;
 import com.github.wsg.client.inner.protocol.PackerProtocol;
 import com.github.wsg.client.inner.protocol.UnPackerProtocol;
 import com.github.wsg.client.inner.protocol.io.ThreadLocalSharedBuffer;
 import org.java_websocket.WebSocket;
 import org.java_websocket.WebSocketImpl;
-import org.java_websocket.client.DnsResolver;
-import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.SocketException;
-import java.net.URI;
 import java.nio.ByteBuffer;
 import java.util.*;
 
@@ -142,16 +139,16 @@ public class PushInteractClient extends WebSocketConnClient {
     }
 
     private void checkSource(Map<String,String> source) {
-        if (source.get(ConfigKeys.WSGID) == null) {
+        if (source.get(ProtocolConstant.WSGID) == null) {
             throw new IllegalArgumentException("wsgId should be in source map");
         }
-        if (source.get(ConfigKeys.CONNID) == null) {
+        if (source.get(ProtocolConstant.CONNID) == null) {
             throw new IllegalArgumentException("connId should be in source map");
         }
-        if (source.get(ConfigKeys.ACTION) == null) {
+        if (source.get(ProtocolConstant.ACTION) == null) {
             throw new IllegalArgumentException("action should be in source map");
         }
-        if (source.get(ConfigKeys.MSG) == null) {
+        if (source.get(ProtocolConstant.MSG) == null) {
             throw new IllegalArgumentException("msg should be in source map");
         }
     }

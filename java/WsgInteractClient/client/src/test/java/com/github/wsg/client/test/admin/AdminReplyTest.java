@@ -7,10 +7,9 @@ import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ConfigKeys;
+import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 
-import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -47,8 +46,8 @@ public class AdminReplyTest {
                     );
                 }
                 wsgInteractClient.sendTextMessage(
-                        (String) source.get(ConfigKeys.WSGID),
-                        (String) source.get(ConfigKeys.CONNID),
+                        (String) source.get(ProtocolConstant.WSGID),
+                        (String) source.get(ProtocolConstant.CONNID),
                         message
                );
             }
@@ -57,8 +56,8 @@ public class AdminReplyTest {
             public void onBinaryMessage(byte[] binary, Map<String, Object> source) {
                 serverReceiveMessageCount.incrementAndGet();
                 wsgInteractClient.sendBinaryMessage(
-                        (String) source.get(ConfigKeys.WSGID),
-                        (String) source.get(ConfigKeys.CONNID),
+                        (String) source.get(ProtocolConstant.WSGID),
+                        (String) source.get(ProtocolConstant.CONNID),
                         binary
                 );
             }

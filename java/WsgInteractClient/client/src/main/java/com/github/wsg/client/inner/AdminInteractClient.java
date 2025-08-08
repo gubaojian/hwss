@@ -1,6 +1,6 @@
 package com.github.wsg.client.inner;
 
-import com.github.wsg.client.ConfigKeys;
+import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.ConnConfig;
 import com.github.wsg.client.inner.protocol.PackerProtocol;
 import com.github.wsg.client.inner.protocol.UnPackerProtocol;
@@ -8,14 +8,8 @@ import com.github.wsg.client.inner.protocol.io.ThreadLocalSharedBuffer;
 import org.java_websocket.WebSocket;
 import org.java_websocket.WebSocketImpl;
 import com.github.wsg.client.OnMessageListener;
-import org.java_websocket.client.DnsResolver;
-import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
-import javax.net.ssl.SSLSocketFactory;
-import java.net.InetAddress;
-import java.net.URI;
-import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.*;
@@ -135,19 +129,19 @@ public class AdminInteractClient extends WebSocketConnClient {
         if (isShutdown()) {
             return;
         }
-        String action = (String) source.get(ConfigKeys.ACTION);
-        if (ConfigKeys.ACTION_TEXT_MSG.equals(action)) {
-            String message = (String) source.get(ConfigKeys.MSG);
+        String action = (String) source.get(ProtocolConstant.ACTION);
+        if (ProtocolConstant.ACTION_TEXT_MSG.equals(action)) {
+            String message = (String) source.get(ProtocolConstant.MSG);
             innerOnMessageListener.onTextMessage(message, source);
-        } else if (ConfigKeys.ACTION_BINARY_MSG.equals(action)) {
-            byte[] binaryMessage = (byte[]) source.get(ConfigKeys.MSG);
+        } else if (ProtocolConstant.ACTION_BINARY_MSG.equals(action)) {
+            byte[] binaryMessage = (byte[]) source.get(ProtocolConstant.MSG);
             innerOnMessageListener.onBinaryMessage(binaryMessage, source);
         }
     }
 
 
     private Executor getExecutorForMessage(Map<String,Object> source) {
-        String connId = (String) source.get(ConfigKeys.CONNID);
+        String connId = (String) source.get(ProtocolConstant.CONNID);
         if (connId != null) {
             int index = Math.abs(connId.hashCode()% bizMessageExecutor.size());
             Executor executor = bizMessageExecutor.get(index);

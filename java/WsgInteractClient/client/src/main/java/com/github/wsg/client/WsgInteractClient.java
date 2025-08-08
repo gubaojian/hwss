@@ -56,7 +56,7 @@ public class WsgInteractClient {
         if (!query.contains("role=admin")) {
             throw new IllegalArgumentException("admin uri must contains role=admin parameter");
         }
-        connConfig.addHttpHeader("wsg-agent", "admin/" + ConfigKeys.INTERACT_CLIENT_VERSION);
+        connConfig.addHttpHeader(ProtocolConstant.AGENT_NAME, ProtocolConstant.ADMIN_CLIENT_AGENT_VALUE);
         adminMap.put(connConfig.getTargetId(), connConfig);
     }
 
@@ -77,6 +77,7 @@ public class WsgInteractClient {
         if (!query.contains("role=pusher")) {
             throw new IllegalArgumentException("push uri must contains role=pusher parameter");
         }
+        connConfig.addHttpHeader(ProtocolConstant.AGENT_NAME, ProtocolConstant.PUSHER_CLIENT_AGENT_VALUE);
         pusherMap.put(connConfig.getTargetId(), connConfig);
     }
 
@@ -97,6 +98,7 @@ public class WsgInteractClient {
         if (!query.contains("role=pusher")) {
             throw new IllegalArgumentException("push uri must contains role=pusher parameter");
         }
+        connConfig.addHttpHeader(ProtocolConstant.AGENT_NAME, ProtocolConstant.BUS_PUSHER_CLIENT_AGENT_VALUE);
         busPusherMap.put(connConfig.getTargetId(), connConfig);
     }
 
@@ -186,7 +188,7 @@ public class WsgInteractClient {
         }
 
         if (!busClients.isEmpty()) {
-            int index = Math.abs(connId.hashCode()% busClients.size());
+            int index = Math.abs(connId.hashCode())% busClients.size();
             BusPushInteractClient busPushInteractClient = busClients.get(index);
             busPushInteractClient.sendTextMessage(wsgId, connId, message);
             return;
@@ -209,7 +211,7 @@ public class WsgInteractClient {
         }
 
         if (!busClients.isEmpty()) {
-            int index = Math.abs(connId.hashCode()% busClients.size());
+            int index = Math.abs(connId.hashCode())% busClients.size();
             BusPushInteractClient busPushInteractClient = busClients.get(index);
             busPushInteractClient.sendPackBinaryMessage(wsgId, connId, message);
             return;
@@ -232,7 +234,7 @@ public class WsgInteractClient {
         }
 
         if (!busClients.isEmpty()) {
-            int index = Math.abs(connId.hashCode()% busClients.size());
+            int index = Math.abs(connId.hashCode()) % busClients.size();
             BusPushInteractClient busPushInteractClient = busClients.get(index);
             busPushInteractClient.closeWsgClientConn(wsgId, connId, reason);
             return;

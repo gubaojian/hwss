@@ -7,7 +7,7 @@ import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ConfigKeys;
+import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 
 import java.net.URI;
@@ -100,8 +100,8 @@ public class AdminToClient1KbTest {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String connectWsgId = (String) connectInfo.get(ConfigKeys.WSGID);
-        String connectConnId = (String) connectInfo.get(ConfigKeys.CONNID);
+        String connectWsgId = (String) connectInfo.get(ProtocolConstant.WSGID);
+        String connectConnId = (String) connectInfo.get(ProtocolConstant.CONNID);
         System.out.println("wsgId " + connConfig.getTargetId() + " connId " + connectConnId);
         wsgInteractClient.sendTextMessage(connectWsgId, connectConnId, "#start_");
         byte[] bts = message.getBytes(StandardCharsets.UTF_8);

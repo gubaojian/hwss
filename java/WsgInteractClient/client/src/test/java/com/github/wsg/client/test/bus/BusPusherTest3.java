@@ -5,7 +5,7 @@ import com.github.wsg.client.ConnConfig;
 import com.github.wsg.client.test.config.ConnCreator;
 import org.apache.commons.lang3.RandomStringUtils;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ConfigKeys;
+import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
@@ -94,8 +94,8 @@ public class BusPusherTest3 {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String hwssId = (String) connectInfo.get(ConfigKeys.WSGID);
-        String connId = (String) connectInfo.get(ConfigKeys.CONNID);
+        String hwssId = (String) connectInfo.get(ProtocolConstant.WSGID);
+        String connId = (String) connectInfo.get(ProtocolConstant.CONNID);
         System.out.println("hwssId " + hwssId + " connId " + connId);
         wsgInteractClient.sendTextMessage(hwssId, connId, "#start_");
         for(int i=0; i < 10000*200; i++) {

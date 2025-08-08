@@ -1,7 +1,7 @@
 package com.github.wsg.client.inner.protocol;
 
 import com.alibaba.fastjson2.JSON;
-import com.github.wsg.client.ConfigKeys;
+import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.inner.protocol.io.ThreadLocalSharedBuffer;
 import com.github.wsg.client.inner.protocol.io.Output;
 import com.github.wsg.client.inner.protocol.io.StringExt;
@@ -43,10 +43,10 @@ public class PackerProtocol {
     public byte[] packJsonClose(String wsgId, String connId, String reason) {
         //wsgId放到前面，提升网关解析转发效率和可读性。
         Map<String,String> source = new LinkedHashMap<>();
-        source.put(ConfigKeys.WSGID, wsgId);
-        source.put(ConfigKeys.CONNID, connId);
-        source.put(ConfigKeys.ACTION, ConfigKeys.ACTION_CLOSE);
-        source.put(ConfigKeys.MSG, reason);
+        source.put(ProtocolConstant.WSGID, wsgId);
+        source.put(ProtocolConstant.CONNID, connId);
+        source.put(ProtocolConstant.ACTION, ProtocolConstant.ACTION_CLOSE);
+        source.put(ProtocolConstant.MSG, reason);
         checkSource(source);
         String packMessage = JSON.toJSONString(source);
         return  packMessage.getBytes(StandardCharsets.UTF_8);
@@ -98,10 +98,10 @@ public class PackerProtocol {
     public byte[] packJsonText(String wsgId, String connId, String message) {
         //wsgId放到前面，提升网关解析转发效率和可读性。
         Map<String,String> source = new LinkedHashMap<>();
-        source.put(ConfigKeys.WSGID, wsgId);
-        source.put(ConfigKeys.CONNID, connId);
-        source.put(ConfigKeys.ACTION, ConfigKeys.ACTION_TEXT_MSG);
-        source.put(ConfigKeys.MSG, message);
+        source.put(ProtocolConstant.WSGID, wsgId);
+        source.put(ProtocolConstant.CONNID, connId);
+        source.put(ProtocolConstant.ACTION, ProtocolConstant.ACTION_TEXT_MSG);
+        source.put(ProtocolConstant.MSG, message);
         checkSource(source);
         String packMessage = JSON.toJSONString(source);
         return  packMessage.getBytes(StandardCharsets.UTF_8);
@@ -111,26 +111,26 @@ public class PackerProtocol {
         String base64Message = Base64.getEncoder().encodeToString(message);
         //wsgId放到前面，提升网关解析转发效率和可读性。
         Map<String,String> source = new LinkedHashMap<>();
-        source.put(ConfigKeys.WSGID, wsgId);
-        source.put(ConfigKeys.CONNID, connId);
-        source.put(ConfigKeys.ACTION, ConfigKeys.ACTION_TEXT_MSG);
-        source.put(ConfigKeys.MSG, base64Message);
+        source.put(ProtocolConstant.WSGID, wsgId);
+        source.put(ProtocolConstant.CONNID, connId);
+        source.put(ProtocolConstant.ACTION, ProtocolConstant.ACTION_TEXT_MSG);
+        source.put(ProtocolConstant.MSG, base64Message);
         checkSource(source);
         String packMessage = JSON.toJSONString(source);
         return  packMessage.getBytes(StandardCharsets.UTF_8);
     }
 
     private void checkSource(Map<String,String> source) {
-        if (source.get(ConfigKeys.WSGID) == null) {
+        if (source.get(ProtocolConstant.WSGID) == null) {
             throw new IllegalArgumentException("wsgId should be in source map");
         }
-        if (source.get(ConfigKeys.CONNID) == null) {
+        if (source.get(ProtocolConstant.CONNID) == null) {
             throw new IllegalArgumentException("connId should be in source map");
         }
-        if (source.get(ConfigKeys.ACTION) == null) {
+        if (source.get(ProtocolConstant.ACTION) == null) {
             throw new IllegalArgumentException("action should be in source map");
         }
-        if (source.get(ConfigKeys.MSG) == null) {
+        if (source.get(ProtocolConstant.MSG) == null) {
             throw new IllegalArgumentException("msg should be in source map");
         }
     }
