@@ -1,4 +1,4 @@
-package com.github.wsg.client.test.admin;
+package com.github.wsg.client.test.ratetest;
 
 import com.github.wsg.client.ConnConfig;
 import com.github.wsg.client.inner.WebSocketConnClient;
@@ -10,7 +10,6 @@ import com.github.wsg.client.OnMessageListener;
 import com.github.wsg.client.ConfigKeys;
 import com.github.wsg.client.WsgInteractClient;
 
-import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -20,7 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * client->server->client
  * */
-public class AdminReplyTest2 {
+public class AdminReplyRateLimitTest {
 
     static  boolean showLog = false;
     static volatile long serverHandlerMessageStart = System.currentTimeMillis();
@@ -112,9 +111,8 @@ public class AdminReplyTest2 {
          byte[] bts = message.getBytes(StandardCharsets.UTF_8);
         System.out.println("client send start " + System.currentTimeMillis());
          client.send("#start_");
-        RateLimit rateLimit = new RateLimit(10000*20l);
+        RateLimit rateLimit = new RateLimit(10000*10l);
          for(int i=0; i < 10000*200; i++) {
-             //client.sendFrame(FastUtf8TextFrame.createUtf8TextFrame(message));
              client.send(bts);
              rateLimit.limit();
         }

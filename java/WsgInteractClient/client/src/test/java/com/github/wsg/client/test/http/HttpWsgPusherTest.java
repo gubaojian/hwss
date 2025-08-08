@@ -12,7 +12,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public class HttpWsgBusTest2 {
+public class HttpWsgPusherTest {
 
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
 
@@ -28,7 +28,7 @@ public class HttpWsgBusTest2 {
         builder.protocols(Arrays.asList(Protocol.HTTP_2, Protocol.HTTP_1_1));
 
         OkHttpClient client = builder.build();
-        String url  = "http://127.0.0.1:6001/sendMsg?role=pusher&pusherAppId=181713074824&pusherAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg";
+        String url  = "https://127.0.0.1:8002/sendMsg?role=pusher&pusherAppId=181713074824&pusherAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg";
         String json = RandomStringUtils.randomAlphanumeric(256);
         final AtomicInteger count = new AtomicInteger(0);
         int times = 100000;

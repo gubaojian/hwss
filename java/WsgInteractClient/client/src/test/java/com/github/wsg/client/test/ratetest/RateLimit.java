@@ -1,4 +1,4 @@
-package com.github.wsg.client.test.admin;
+package com.github.wsg.client.test.ratetest;
 
 public class RateLimit {
     private final long limitRate;
@@ -26,7 +26,9 @@ public class RateLimit {
                 currentRate = 0;
                 lastTime = System.currentTimeMillis();
             }
-            Thread.sleep(1);
+            if (currentRate > limitRate) {
+                Thread.sleep(1);
+            }
         }
     }
 }
