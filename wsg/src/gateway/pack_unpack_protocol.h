@@ -4,7 +4,8 @@
 
 #ifndef PACK_UNPACK_PROTOCOL_H
 #define PACK_UNPACK_PROTOCOL_H
-#include "yyjson.h"
+#include "../config/app_config.h"
+#include "io_output_input.h"
 #include <string>
 #include <string_view>
 #include <vector>
@@ -24,7 +25,7 @@
 #include <thread>
 #include <stack>
 #include "turbob64.h"
-#include "io_output_input.h"
+#include "yyjson.h"
 
 namespace wsg {
     namespace gateway {

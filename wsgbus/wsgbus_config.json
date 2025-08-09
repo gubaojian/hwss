@@ -1,37 +1,48 @@
 {
-   "busId" : "wsgBusId_685208380980",
-   "protocol" : "ws",
-   "port" : 6001,
-   "keyFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com-key.pem",
-   "certFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem",
-   "passphrase" : "",
-   "queryConnPwd" : "admin1234",
-   "pushers" : [
-      {
-         "pusherAppId" : "181713074824",
-         "pusherAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg"
-      },
-      {
-         "pusherAppId" : "281713074824",
-         "pusherAppToken": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw"
-      }
-   ],
-   "connectWsgSlots" : [
-       {
-         "wsgId" : "ws_685208380980",
-         "connectUrl" : "ws://127.0.0.1:9001/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
-       },
-       {
-         "wsgId" : "ws_685208380981",
-         "connectUrl" : "ws://127.0.0.1:9002/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
-       },
-       {
-         "wsgId" : "wss_685208380980",
-         "connectUrl" : "wss://127.0.0.1:8001/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
-       },
-        {
-         "wsgId" : "wss_685208380981",
-         "connectUrl" : "wss://127.0.0.1:8002/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg"
-       }
-   ]
- }
+  "wsgBusId" : "wsgBusId_685208380980",
+  "diagnosticToolPwd" : "admin1234",
+  "diagnosticToolIpWhitelist" : ["", ""],
+  "wsgBusGatewayProtocol" : "ws",
+  "wsgBusGatewayPort" : 6001,
+  "wsgBusGatewayKeyFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com-key.pem",
+  "wsgBusGatewayCertFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem",
+  "wsgBusGatewayPassphrase" : "",
+  "wsgBusGatewayIpWhitelist" : ["", ""],
+  "wsgBusGatewayPushers" : [
+    {
+      "pusherAppId" : "181713074824",
+      "pusherAppSecret": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg"
+    },
+    {
+      "pusherAppId" : "281713074824",
+      "pusherAppSecret": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw"
+    }
+  ],
+  "connectWsgSlotsThreadGroupNum" : 2,
+  "connectWsgSlots" : [
+    {
+      "wsgId" : "ws_685208380981",
+      "connectSlotServerUrl" : "ws://127.0.0.1:9001/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
+      "connectSlotServerIp" : "127.0.0.1",
+      "connectSlotServerCertFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem"
+    },
+    {
+      "wsgId" : "ws_685208380983",
+      "connectSlotServerUrl" : "ws://127.0.0.1:9001/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
+      "connectSlotServerIp" : "127.0.0.1",
+      "connectSlotServerCertFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem"
+    },
+    {
+      "wsgId" : "ws_685208380985",
+      "connectSlotServerUrl" : "ws://127.0.0.1:9001/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
+      "connectSlotServerIp" : "127.0.0.1",
+      "connectSlotServerCertFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem"
+    },
+    {
+      "wsgId" : "ws_685208380989",
+      "connectSlotServerUrl" : "ws://127.0.0.1:9001/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
+      "connectSlotServerIp" : "127.0.0.1",
+      "connectSlotServerCertFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem"
+    }
+  ]
+}

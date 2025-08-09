@@ -11,9 +11,9 @@
 /**
  * 采用传入config配置文件。
  */
-#define useDebugConfig true
+#define useDebugConfig false
 
-#define wsgDebug true
+#define wsgDebug false
 
 #define wsgSystemClockDebug false
 

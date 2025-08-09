@@ -24,7 +24,7 @@ namespace wsg {
             std::string appId;
             std::string connId;
             std::shared_ptr<std::string> serverConnId;
-            std::shared_ptr<std::queue<WsgMessage> > messageQueue = nullptr;
+            std::shared_ptr<std::deque<WsgMessage> > messageQueue = nullptr;
         };
 
 
@@ -144,17 +144,16 @@ namespace wsg {
                 }
             }
 
-            std::shared_ptr<std::queue<WsgMessage> > queueStringViewMessage(WsgSlotSocketData *perSocketData,
+            std::shared_ptr<std::deque<WsgMessage> > queueStringViewMessage(WsgSlotSocketData *perSocketData,
                                                                   const std::string_view &message,
                                                                   const uWS::OpCode &opCode) {
-                std::shared_ptr<std::queue<WsgMessage> > messageQueue = perSocketData->messageQueue;
-                auto msg = std::make_shared<std::string>(message);
-                wsg::gateway::WsgMessage wsgMessage = {msg, opCode};
+                std::shared_ptr<std::deque<WsgMessage> > messageQueue = perSocketData->messageQueue;
+                WsgMessage wsgMessage = {std::make_shared<std::string>(message), opCode};
                 if (messageQueue == nullptr) {
-                    messageQueue = std::make_shared<std::queue<wsg::gateway::WsgMessage> >();
+                    messageQueue = std::make_shared<std::deque<wsg::gateway::WsgMessage> >();
                     perSocketData->messageQueue = messageQueue;
                 }
-                messageQueue->push(wsgMessage);
+                messageQueue->push_back(wsgMessage);
                 return messageQueue;
             }
 
@@ -241,31 +240,39 @@ namespace wsg {
             template<bool SSL, typename UserData>
             void handleDrain(uWS::WebSocket<SSL, true, UserData> *ws) {
                 WsgSlotSocketData *perSocketData = ws->getUserData();
-                std::shared_ptr<std::queue<WsgMessage> > messages = perSocketData->messageQueue;
+                std::shared_ptr<std::deque<WsgMessage> > messages = perSocketData->messageQueue;
                 if (messages == nullptr) {
                     return;
                 }
                 if (wsgDebug) {
-                    std::cout << "queue size " << messages->size() << " connId " << perSocketData->connId
+                    std::cout << "slot queue size " << messages->size() << " connId " << perSocketData->connId
                             << " role " << role_to_string(perSocketData->role) << std::endl;
                 }
 
+                std::vector<uWS::uWSMessage> batchMessages;
+                batchMessages.reserve(SEND_BATCH_MESSAGE_SIZE);
                 while (!messages->empty()) {
-                    const WsgMessage &message = messages->front();
-                    auto status = ws->send(*message.msg, message.opCode);
-                    if (status == uWS::WebSocket<SSL, true, UserData>::SendStatus::BACKPRESSURE) {
-                        ++perSocketData->outMessageCount;
-                        messages->pop();
+                    if (!ws->hasSendBufferSpace()) {
                         break;
-                    } else if (status == uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
-                        break;
-                    } else {
-                        ++perSocketData->outMessageCount;
-                        messages->pop();
+                    }
+                    size_t batchSize = SEND_BATCH_MESSAGE_SIZE;
+                    if (messages->size() < batchSize) {
+                        batchSize = messages->size();
+                    }
+                    for (int i=0; i<batchSize; i++) {
+                        uWS::uWSMessage uMessage{*(messages->at(i).msg), messages->at(i).opCode};
+                        batchMessages.push_back(uMessage);
+                    }
+                    ws->sendBatch(batchMessages);
+                    perSocketData->outMessageCount += batchSize;
+                    batchMessages.clear();
+                    for (int i=0; i<batchSize; i++) {
+                        messages->pop_front();
                     }
                 }
+
                 if (wsgDebug) {
-                    std::cout << "queue size drain " << messages->size() << std::endl;
+                    std::cout << "slot queue size drain " << messages->size() << std::endl;
                 }
                 if (messages->empty()) {
                     perSocketData->messageQueue = nullptr;

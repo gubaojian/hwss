@@ -332,7 +332,6 @@ namespace wsg {
                         std::cout << "admin queue size drain " << messages->size() << std::endl;
                     }
                     if (messages->empty()) {
-                        messages->shrink_to_fit();
                         perSocketData->messageQueue = nullptr;
                     }
                 }
@@ -571,7 +570,7 @@ namespace wsg {
                 }
 
                 /**
-                * @brief  bus slot 会有时会自动断开，增加ping机制进行保活。 建议小于30秒
+                * @brief  admin连接，数据大时，pong响应不及时。 会有时会自动断开，增加ping机制进行保活。 建议小于30秒
                 * @tparam SSL
                 * @tparam UserData
                 */
@@ -740,7 +739,7 @@ namespace wsg {
                         .compression = uWS::DISABLED,
                         .idleTimeout = 60,
                         .maxPayloadLength = 32 * 1024,
-                        .maxBackpressure = 4*1024 * 1024,
+                        .maxBackpressure = 4*1024* 1024,
                         .closeOnBackpressureLimit = false,
                         .resetIdleTimeoutOnSend = true,
                         .sendPingsAutomatically = true,

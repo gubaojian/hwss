@@ -13,9 +13,9 @@ namespace wsg {
             std::map<std::string,std::string> params;
             size_t  pos = 0;
             do {
-                size_t end = query.find('&', pos);
+                auto end = query.find('&', pos);
                 std::string kv;
-                if (end >= 0) {
+                if (end != std::string::npos) {
                     kv = query.substr(pos, end - pos);
                     pos = end + 1;
                 } else {

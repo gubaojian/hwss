@@ -14,6 +14,7 @@ public class ConnConfig {
     private boolean trustSystemCert = true;
     private Map<String, String> httpHeaders;
 
+
     public ConnConfig() {
 
     }
@@ -98,6 +99,20 @@ public class ConnConfig {
             this.httpHeaders = new HashMap<>();
         }
         httpHeaders.put(name, value);
+    }
+
+    public boolean isWssProtocol() {
+        if (connectServerUri == null) {
+            return false;
+        }
+        String scheme = connectServerUri.getScheme();
+        if (scheme == null) {
+            return false;
+        }
+        if ("wss".equals(scheme.toLowerCase()) || "https".equals(scheme.toLowerCase())) {
+            return true;
+        }
+        return false;
     }
 
 }

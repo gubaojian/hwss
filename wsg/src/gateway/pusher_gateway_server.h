@@ -28,7 +28,7 @@ namespace wsg {
             int64_t receivePingTime = 0;
             std::string appId;
             std::string connId;
-            std::shared_ptr<std::queue<WsgMessage>> messageQueue = nullptr;
+            std::shared_ptr<std::deque<WsgMessage>> messageQueue = nullptr;
         };
 
         struct PusherFinderService {
@@ -134,17 +134,17 @@ namespace wsg {
                     }
                 }
 
-                std::shared_ptr<std::queue<WsgMessage>> queueStringViewMessage(WsgPusherSocketData* perSocketData,
+                std::shared_ptr<std::deque<WsgMessage>> queueStringViewMessage(WsgPusherSocketData* perSocketData,
                     const std::string_view& message,
                     const uWS::OpCode& opCode) {
-                    std::shared_ptr<std::queue<WsgMessage>> messageQueue = perSocketData->messageQueue;
+                    std::shared_ptr<std::deque<WsgMessage>> messageQueue = perSocketData->messageQueue;
                     auto msg = std::make_shared<std::string>(message);
                     wsg::gateway::WsgMessage wsgMessage = {msg, opCode};
                     if (messageQueue == nullptr) {
-                        messageQueue = std::make_shared<std::queue<wsg::gateway::WsgMessage>>();
+                        messageQueue = std::make_shared<std::deque<wsg::gateway::WsgMessage>>();
                         perSocketData->messageQueue = messageQueue;
                     }
-                    messageQueue->push(wsgMessage);
+                    messageQueue->push_back(wsgMessage);
                     return messageQueue;
                 }
 
@@ -228,7 +228,7 @@ namespace wsg {
 
                 template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true, UserData> *ws) {
                     WsgPusherSocketData* perSocketData = ws->getUserData();
-                    std::shared_ptr<std::queue<WsgMessage>> messages = perSocketData->messageQueue;
+                    std::shared_ptr<std::deque<WsgMessage>> messages = perSocketData->messageQueue;
                     if (messages == nullptr) {
                         return;
                     }
@@ -237,22 +237,30 @@ namespace wsg {
                         << " role " << role_to_string(perSocketData->role) << std::endl;
                     }
 
+                    std::vector<uWS::uWSMessage> batchMessages;
+                    batchMessages.reserve(SEND_BATCH_MESSAGE_SIZE);
                     while (!messages->empty()) {
-                        const WsgMessage&  message = messages->front();
-                        auto status = ws->send(*message.msg, message.opCode);
-                        if (status ==  uWS::WebSocket<SSL, true, UserData>::SendStatus::BACKPRESSURE) {
-                            ++perSocketData->outMessageCount;
-                            messages->pop();
+                        if (!ws->hasSendBufferSpace()) {
                             break;
-                        } else if (status ==  uWS::WebSocket<SSL, true, UserData>::SendStatus::DROPPED) {
-                            break;
-                        } else {
-                            ++perSocketData->outMessageCount;
-                            messages->pop();
+                        }
+                        size_t batchSize = SEND_BATCH_MESSAGE_SIZE;
+                        if (messages->size() < batchSize) {
+                            batchSize = messages->size();
+                        }
+                        for (int i=0; i<batchSize; i++) {
+                            uWS::uWSMessage uMessage{*(messages->at(i).msg), messages->at(i).opCode};
+                            batchMessages.push_back(uMessage);
+                        }
+                        ws->sendBatch(batchMessages);
+                        perSocketData->outMessageCount += batchSize;
+                        batchMessages.clear();
+                        for (int i=0; i<batchSize; i++) {
+                            messages->pop_front();
                         }
                     }
+
                     if (wsgDebug) {
-                        std::cout << "queue size drain " << messages->size() << std::endl;
+                        std::cout << "pusher queue size drain " << messages->size() << std::endl;
                     }
                     if (messages->empty()) {
                         perSocketData->messageQueue = nullptr;
@@ -286,8 +294,15 @@ namespace wsg {
                         const std::string contentType(req->getHeader("content-type"));
                         if (contentType.empty() || contentType.find("application/json") < 0) {
                             res->writeHeader("Connection", "keep-alive");
-                            res->end("{\"success\":false,\"code\":-1,\"msg\":\"please pass content-type with applicaiton/json\"}");
+                            res->end("{\"success\":false,\"code\":-1,\"msg\":\"please pass content-type with application/json\"}");
                             return;
+                        }
+                        if (pusherIpWhitelist.hasWhiteList()) {
+                            auto ip = getRemoteIp(res, req);
+                            if (!pusherIpWhitelist.inWhiteList(ip)) {
+                                failedUpgrade(res, "400 Bad Request ip not in whitelist");
+                                return;
+                            }
                         }
                         const std::string query(req->getQuery());
                         const auto queryParameters = wsg::util::Uri::parseQuery(query);

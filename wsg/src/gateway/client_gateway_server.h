@@ -3,7 +3,6 @@
 #define client_gateway_server_h
 
 #include "gateway_common.h"
-#include "ip_matcher_pcre2.h"
 #include "string_view_in_block.h"
 
 #ifdef __GLIBC__
@@ -592,7 +591,6 @@ namespace wsg {
                         std::cout << "client queue size end drain " << messages->size() << std::endl;
                     }
                     if (messages->empty()) {
-                        messages->shrink_to_fit();
                         perSocketData->messageQueue = nullptr;
                     }
                 }

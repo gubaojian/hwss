@@ -1,7 +1,7 @@
 #ifndef wsg_bus_h
 #define wsg_bus_h
-
-
+#include "config/app_config.h"
+#include "gateway/unpack_pack_protocol_parser.h"
 #include <string>
 #include <iostream>
 #include <uuid/uuid.h>
@@ -19,59 +19,19 @@
 #include <cstdlib>
 #include <thread>
 #include <unistd.h>
-#include "gflags/gflags.h"
-#include "json.hpp"
-#include "yyjson.h"
-#include "App.h"
-#include "manager/WsgSlotCommon.h"
-#include "manager/WsSlotManager.hpp"
-#include "manager/WssSlotManager.hpp"
+#include "slot/WsgSlotClientCommon.h"
+#include "slot/WsSlotConnClientManager.hpp"
+#include "slot/WssSlotConnClientManager.hpp"
 #include "config/wsg_bus_config.h"
 #include "config/wsg_bus_config_finder.h"
 #include "config/wsg_bus_config_parser.h"
 #include "util/file_util.h"
 #include "util/uuid_util.h"
 #include "util/query_parse.h"
-
-#ifdef __GLIBC__
- #include <malloc.h>
-#endif
-
-
-
-#ifdef NDEBUG
-   #define wsgBusDebug false
-#else
-   #define wsgBusDebug true
-#endif
-
-/**
- * 采用传入config配置文件。
- */
-#define useDebugConfig false
-
-
-const uint8_t Role_Pusher = 3;
-
-
-inline std::string role_to_string(uint8_t role) {
-    if (role == Role_Pusher) {
-        return "pusher";
-    }
-    return "unknown";
-}
-
-
-/**
- * glic内存分配有缓存，程序释放了内存，但glibc缓存了，未归还给系统，
- * 定期trim一次，把缓存内存归还给系统。
- **/
-void wsgTrimHeapMemory() {
-    #ifdef __GLIBC__
-        malloc_trim(0)
-    #endif
-}
-
+#include "gflags/gflags.h"
+#include "json.hpp"
+#include "yyjson.h"
+#include "App.h"
 
 
 #endif /* wsg_bus.h */

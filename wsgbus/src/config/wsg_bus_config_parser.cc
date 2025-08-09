@@ -106,74 +106,102 @@ bool wsgBusParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::bu
     }
     //parse config
     {
-        auto busId = wsg_parse_json_get_string_or_number(configJson, "busId");
-        if(busId.empty()) {
+        auto wsgBusId = wsg_parse_json_get_string_or_number(configJson, "wsgBusId");
+        if(wsgBusId.empty()) {
             return false;
         }
-        config->setBusId(busId);
-        
-        int64_t port = wsg_parse_json_get_int64(configJson, "port");
-        if (port <= 0) {
+        config->setWsgBusId(wsgBusId);
+
+        std::string diagnosticToolPwd = wsg_parse_json_get_string(configJson, "diagnosticToolPwd");
+        if (diagnosticToolPwd.empty()) {
             return false;
         }
-        config->setPort(port);
-        
-        auto protocol = wsg_parse_json_get_string(configJson, "protocol");
-        if(protocol.empty()) {
-            return false;
-        }
-        if (!(protocol == "wss" || protocol == "ws")) {
-            std::cout << "protocol " << protocol << " is not supported, protocol only support wss or ws"  << std::endl;
-            return false;
-        }
-        config->setProtocol(protocol);
-        if (protocol == "wss") {
-            auto keyFileName = wsg_parse_json_get_string(configJson, "keyFileName");
-            auto certFileName = wsg_parse_json_get_string(configJson, "certFileName");
-            if (keyFileName.empty() || certFileName.empty()) {
+        config->setDiagnosticToolPwd(diagnosticToolPwd);
+
+        auto diagnosticToolIpWhitelist = configJson["diagnosticToolIpWhitelist"];
+        if (!diagnosticToolIpWhitelist.is_null()) {
+            if (diagnosticToolIpWhitelist.is_array()) {
+                auto& ipWhitelists = config->getMutableDiagnosticToolIpWhitelist();
+                ipWhitelists.clear();
+                for(size_t i=0; i<diagnosticToolIpWhitelist.size(); i++) {
+                    ipWhitelists.push_back(nlohmann::to_string(diagnosticToolIpWhitelist[i]));
+                }
+            } else {
+                std::cout << "diagnosticToolIpWhitelist should be string array" << std::endl;
                 return false;
             }
-            config->setKeyFileName(keyFileName);
-            config->setCertFileName(certFileName);
-            auto passphrase = configJson["passphrase"];
-            if (!passphrase.is_null()) {
-                if (!passphrase.is_string()) {
+        }
+
+        auto wsgBusGatewayIpWhitelist = configJson["wsgBusGatewayIpWhitelist"];
+        if (!wsgBusGatewayIpWhitelist.is_null()) {
+            if (wsgBusGatewayIpWhitelist.is_array()) {
+                auto& ipWhitelists = config->getMutableWsgBusGatewayIpWhitelist();
+                ipWhitelists.clear();
+                for(size_t i=0; i<wsgBusGatewayIpWhitelist.size(); i++) {
+                    ipWhitelists.push_back(nlohmann::to_string(wsgBusGatewayIpWhitelist[i]));
+                }
+            } else {
+                std::cout << "wsgBusGatewayIpWhitelist should be string array" << std::endl;
+                return false;
+            }
+        }
+
+        int64_t wsgBusGatewayPort = wsg_parse_json_get_int64(configJson, "wsgBusGatewayPort");
+        if (wsgBusGatewayPort <= 0) {
+            return false;
+        }
+        config->setWsgBusGatewayPort(wsgBusGatewayPort);
+        
+        auto wsgBusGatewayProtocol = wsg_parse_json_get_string(configJson, "wsgBusGatewayProtocol");
+        if(wsgBusGatewayProtocol.empty()) {
+            return false;
+        }
+        if (!(wsgBusGatewayProtocol == "wss" || wsgBusGatewayProtocol== "ws")) {
+            std::cout << "protocol " << wsgBusGatewayProtocol << " is not supported, protocol only support wss or ws"  << std::endl;
+            return false;
+        }
+        config->setWsgBusGatewayProtocol(wsgBusGatewayProtocol);
+
+        if (wsgBusGatewayProtocol == "wss") {
+            auto wsgBusGatewayKeyFileName = wsg_parse_json_get_string(configJson, "wsgBusGatewayKeyFileName");
+            auto wsgBusGatewayCertFileName = wsg_parse_json_get_string(configJson, "wsgBusGatewayCertFileName");
+            if (wsgBusGatewayKeyFileName.empty() || wsgBusGatewayCertFileName.empty()) {
+                return false;
+            }
+            config->setWsgBusGatewayKeyFileName(wsgBusGatewayKeyFileName);
+            config->setWsgBusGatewayCertFileName(wsgBusGatewayCertFileName);
+            auto& wsgBusGatewayPassphrase = configJson["wsgBusGatewayPassphrase"];
+            if (!wsgBusGatewayPassphrase.is_null()) {
+                if (!wsgBusGatewayPassphrase.is_string()) {
                     std::cout <<"passphrase should be string type" << std::endl;
                     return false;
                 }
-                config->setPassphrase(nlohmann::to_string(passphrase));
+                config->setWsgBusGatewayPassphrase(nlohmann::to_string(wsgBusGatewayPassphrase));
             }
         }
-        
-        std::string queryConnPwd = wsg_parse_json_get_string(configJson, "queryConnPwd");
-        if (queryConnPwd.empty()) {
-            return false;
-        }
-        
-        config->setQueryConnPwd(queryConnPwd);
     }
     
      //parse pushers
      {
-        if (configJson.contains("pushers")) {
-            auto pushersJson = configJson["pushers"];
+        if (configJson.contains("wsgBusGatewayPushers")) {
+            auto pushersJson = configJson["wsgBusGatewayPushers"];
             if (!pushersJson.is_array()) {
-                std::cout << "pushers should be array element" << std::endl;
+                std::cout << "wsgBusGatewayPushers should be array element" << std::endl;
                 return false;
             }
-            auto& pushers = config->getMutablePushers();
+            auto& pushers = config->getMutableWsgBusGatewayPushers();
             pushers.clear();
             for(int i=0; i<pushersJson.size(); i++) {
                 auto& pusherJson = pushersJson[i];
                 auto pusherAppId = wsg_parse_json_get_string_or_number(pusherJson, "pusherAppId");
-                auto pusherAppToken = wsg_parse_json_get_string_or_number(pusherJson, "pusherAppToken");
-                if (pusherAppId.empty() || pusherAppToken.empty()) {
+                auto pusherAppSecret = wsg_parse_json_get_string_or_number(pusherJson, "pusherAppSecret");
+                if (pusherAppId.empty() || pusherAppSecret.empty()) {
                     return false;
                 }
                 
-                wsg::bus::config::Pusher pusher;
+                wsg::bus::config::WsgBusGatewayPusher pusher;
                 pusher.setPusherAppId(pusherAppId);
-                pusher.setPusherAppToken(pusherAppToken);
+                pusher.setPusherAppSecret(pusherAppSecret);
                 
                 pushers.emplace_back(pusher);
                 configFinder->appIdPushersMap[pusherAppId] = pusher;
@@ -186,37 +214,50 @@ bool wsgBusParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::bu
     {
         auto connectWsgSlotsJson = configJson["connectWsgSlots"];
         if (connectWsgSlotsJson.is_null()) {
-            std::cout << "waring connectWsgSlots not config for wsgbus, message will not be router to other wsg via wsgbus" << std::endl;
+            std::cout << "waring connectWsgSlots not config for wsgbus, message will not be forward to other wsg via wsgbus" << std::endl;
             return true;
         }
         if (!connectWsgSlotsJson.is_array()) {
             std::cout << "connectWsgSlots should be array element" << std::endl;
             return false;
         }
+
+        int64_t connectWsgSlotsThreadGroupNum = wsg_parse_json_get_int64(configJson, "connectWsgSlotsThreadGroupNum");
+        if (connectWsgSlotsThreadGroupNum <= 0) {
+            return false;
+        }
+        connectWsgSlotsThreadGroupNum = std::max<int64_t>(2, connectWsgSlotsThreadGroupNum);
+        config->setConnectWsgSlotsThreadGroupNum(connectWsgSlotsThreadGroupNum);
+
         auto& connectWsgSlots = config->getMutableConnectWsgSlots();
         connectWsgSlots.clear();
         for(int i=0; i<connectWsgSlotsJson.size(); i++) {
             auto& connectWsgSlotJson = connectWsgSlotsJson[i];
             auto wsgId = wsg_parse_json_get_string_or_number(connectWsgSlotJson, "wsgId");
-            auto connectUrl = wsg_parse_json_get_string_or_number(connectWsgSlotJson, "connectUrl");
-            if (wsgId.empty() || connectUrl.empty()) {
+            auto connectSlotServerUrl = wsg_parse_json_get_string_or_number(connectWsgSlotJson, "connectSlotServerUrl");
+            auto  connectSlotServerIp = wsg_parse_json_get_string_or_number(connectWsgSlotJson, "connectSlotServerIp");
+            if (wsgId.empty() || connectSlotServerUrl.empty() || connectSlotServerIp.empty()) {
                 return false;
             }
             
-            if (!(connectUrl.starts_with("wss://")
-                || connectUrl.starts_with("ws://"))) {
-                std::cout << "connectUrl should be wss:// or ws:// url" << std::endl;
+            if (!(connectSlotServerUrl.starts_with("wss://")
+                || connectSlotServerUrl.starts_with("ws://"))) {
+                std::cout << "connectSlotServerUrl should be wss:// or ws:// url" << std::endl;
                 return false;
             }
-            if (connectUrl.find("role=slot") < 0) {
-                std::cout << "connectUrl should contains role=slot" << std::endl;
+            if (connectSlotServerUrl.find("role=slot") < 0) {
+                std::cout << "connectSlotServerUrl should contains role=slot" << std::endl;
                 return false;
             }
         
             wsg::bus::config::ConnectWsgSlot connectWsgSlot;
             connectWsgSlot.setWsgId(wsgId);
-            connectWsgSlot.setConnectUrl(connectUrl);
-            if (connectUrl.starts_with("wss")) {
+            connectWsgSlot.setConnectSlotServerUrl(connectSlotServerUrl);
+            connectWsgSlot.setConnectSlotServerIp(connectSlotServerIp);
+            if (connectWsgSlotJson.contains("connectSlotServerCertFileName")) {
+                connectWsgSlot.setConnectSlotServerCertFileName(nlohmann::to_string(connectWsgSlotJson["connectSlotServerCertFileName"]));
+            }
+            if (connectSlotServerUrl.starts_with("wss")) {
                 connectWsgSlot.setWssProtocol(true);
             } else {
                 connectWsgSlot.setWssProtocol(false);

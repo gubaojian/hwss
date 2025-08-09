@@ -27,25 +27,23 @@ namespace wsg {
 namespace bus {  
 namespace config {
 
-
-
-class Pusher {
+class WsgBusGatewayPusher {
     public:
-    Pusher() = default;
-    virtual ~Pusher() = default;
+        WsgBusGatewayPusher() = default;
+        virtual ~WsgBusGatewayPusher() = default;
 
     private:
-    std::string pusherAppId;
-    std::string pusherAppToken;
+        std::string pusherAppId;
+        std::string pusherAppSecret;
 
     public:
-    const std::string & getPusherAppId() const { return pusherAppId; }
-    std::string & getMutablePusherAppId() { return pusherAppId; }
-    void setPusherAppId(const std::string & value) { this->pusherAppId = value; }
+        const std::string & getPusherAppId() const { return pusherAppId; }
+        std::string & getMutablePusherAppId() { return pusherAppId; }
+        void setPusherAppId(const std::string & value) { this->pusherAppId = value; }
 
-    const std::string & getPusherAppToken() const { return pusherAppToken; }
-    std::string & getMutablePusherAppToken() { return pusherAppToken; }
-    void setPusherAppToken(const std::string & value) { this->pusherAppToken = value; }
+        const std::string & getPusherAppSecret() const { return pusherAppSecret; }
+        std::string & getMutablePusherAppSecret() { return pusherAppSecret; }
+        void setPusherAppSecret(const std::string & value) { this->pusherAppSecret = value; }
 };
 
 class ConnectWsgSlot {
@@ -54,25 +52,36 @@ class ConnectWsgSlot {
     virtual ~ConnectWsgSlot() = default;
 
     private:
-    std::string wsgId;
-    std::string connectUrl;
-    bool isWssProtocol;
+        bool isWssProtocol;
+        std::string wsgId;
+        std::string connectSlotServerUrl;
+        std::string connectSlotServerIp;
+        std::string connectSlotServerCertFileName;
 
     public:
-    const std::string & getWsgId() const { return wsgId; }
-    std::string & getMutableWsgId() { return wsgId; }
-    void setWsgId(const std::string & value) { this->wsgId = value; }
+        const std::string & getWsgId() const { return wsgId; }
+        std::string & getMutableWsgId() { return wsgId; }
+        void setWsgId(const std::string & value) { this->wsgId = value; }
 
-    const std::string & getConnectUrl() const { return connectUrl; }
-    std::string & getMutableConnectUrl() { return connectUrl; }
-    void setConnectUrl(const std::string & value) { this->connectUrl = value; }
+        const std::string & getConnectSlotServerUrl() const { return connectSlotServerUrl; }
+        std::string & getMutableConnectSlotServerUrl() { return connectSlotServerUrl; }
+        void setConnectSlotServerUrl(const std::string & value) { this->connectSlotServerUrl = value; }
+
+        const std::string & getConnectSlotServerIp() const { return connectSlotServerIp; }
+        std::string & getMutableConnectSlotServerIp() { return connectSlotServerIp; }
+        void setConnectSlotServerIp(const std::string & value) { this->connectSlotServerIp = value; }
+
+        const std::string & getConnectSlotServerCertFileName() const { return connectSlotServerCertFileName; }
+        std::string & getMutableConnectSlotServerCertFileName() { return connectSlotServerCertFileName; }
+        void setConnectSlotServerCertFileName(const std::string & value) { this->connectSlotServerCertFileName = value; }
+
     
-    void setWssProtocol(const bool value) {
-        isWssProtocol = value;
-    }
-    const bool& getIsWssProtocol() {
-        return isWssProtocol;
-    }
+        void setWssProtocol(const bool value) {
+            isWssProtocol = value;
+        }
+        const bool& getIsWssProtocol() {
+            return isWssProtocol;
+        }
 };
 
 
@@ -82,54 +91,67 @@ class Config {
     virtual ~Config() = default;
 
     private:
-    std::string busId;
-    std::string protocol;
-    int64_t port;
-    std::string keyFileName;
-    std::string certFileName;
-    std::string passphrase;
-    std::string queryConnPwd;
-    std::vector<Pusher> pushers;
+    std::string wsgBusId;
+    std::string diagnosticToolPwd;
+    std::vector<std::string> diagnosticToolIpWhitelist;
+    std::string wsgBusGatewayProtocol;
+    int64_t wsgBusGatewayPort;
+    std::string wsgBusGatewayKeyFileName;
+    std::string wsgBusGatewayCertFileName;
+    std::string wsgBusGatewayPassphrase;
+    std::vector<std::string> wsgBusGatewayIpWhitelist;
+    std::vector<WsgBusGatewayPusher> wsgBusGatewayPushers;
+    int64_t connectWsgSlotsThreadGroupNum;
     std::vector<ConnectWsgSlot> connectWsgSlots;
 
     public:
-    const std::string & getBusId() const { return busId; }
-    std::string & getMutableBusId() { return busId; }
-    void setBusId(const std::string & value) { this->busId = value; }
+    const std::string & getWsgBusId() const { return wsgBusId; }
+    std::string & getMutableWsgBusId() { return wsgBusId; }
+    void setWsgBusId(const std::string & value) { this->wsgBusId = value; }
 
-    const std::string & getProtocol() const { return protocol; }
-    std::string & getMutableProtocol() { return protocol; }
-    void setProtocol(const std::string & value) { this->protocol = value; }
+    const std::string & getDiagnosticToolPwd() const { return diagnosticToolPwd; }
+    std::string & getMutableDiagnosticToolPwd() { return diagnosticToolPwd; }
+    void setDiagnosticToolPwd(const std::string & value) { this->diagnosticToolPwd = value; }
 
-    const int64_t & getPort() const { return port; }
-    int64_t & getMutablePort() { return port; }
-    void setPort(const int64_t & value) { this->port = value; }
+    const std::vector<std::string> & getDiagnosticToolIpWhitelist() const { return diagnosticToolIpWhitelist; }
+    std::vector<std::string> & getMutableDiagnosticToolIpWhitelist() { return diagnosticToolIpWhitelist; }
+    void setDiagnosticToolIpWhitelist(const std::vector<std::string> & value) { this->diagnosticToolIpWhitelist = value; }
 
-    const std::string & getKeyFileName() const { return keyFileName; }
-    std::string & getMutableKeyFileName() { return keyFileName; }
-    void setKeyFileName(const std::string & value) { this->keyFileName = value; }
+    const std::string & getWsgBusGatewayProtocol() const { return wsgBusGatewayProtocol; }
+    std::string & getMutableWsgBusGatewayProtocol() { return wsgBusGatewayProtocol; }
+    void setWsgBusGatewayProtocol(const std::string & value) { this->wsgBusGatewayProtocol = value; }
 
-    const std::string & getCertFileName() const { return certFileName; }
-    std::string & getMutableCertFileName() { return certFileName; }
-    void setCertFileName(const std::string & value) { this->certFileName = value; }
+    const int64_t & getWsgBusGatewayPort() const { return wsgBusGatewayPort; }
+    int64_t & getMutableWsgBusGatewayPort() { return wsgBusGatewayPort; }
+    void setWsgBusGatewayPort(const int64_t & value) { this->wsgBusGatewayPort = value; }
 
-    const std::string & getPassphrase() const { return passphrase; }
-    std::string & getMutablePassphrase() { return passphrase; }
-    void setPassphrase(const std::string & value) { this->passphrase = value; }
+    const std::string & getWsgBusGatewayKeyFileName() const { return wsgBusGatewayKeyFileName; }
+    std::string & getMutableWsgBusGatewayKeyFileName() { return wsgBusGatewayKeyFileName; }
+    void setWsgBusGatewayKeyFileName(const std::string & value) { this->wsgBusGatewayKeyFileName = value; }
 
+    const std::string & getWsgBusGatewayCertFileName() const { return wsgBusGatewayCertFileName; }
+    std::string & getMutableWsgBusGatewayCertFileName() { return wsgBusGatewayCertFileName; }
+    void setWsgBusGatewayCertFileName(const std::string & value) { this->wsgBusGatewayCertFileName = value; }
 
-    const std::string & getQueryConnPwd() const { return queryConnPwd; }
-    std::string & getMutableQueryConnPwd() { return queryConnPwd; }
-    void setQueryConnPwd(const std::string & value) { this->queryConnPwd = value; }
+    const std::string & getWsgBusGatewayPassphrase() const { return wsgBusGatewayPassphrase; }
+    std::string & getMutableWsgBusGatewayPassphrase() { return wsgBusGatewayPassphrase; }
+    void setWsgBusGatewayPassphrase(const std::string & value) { this->wsgBusGatewayPassphrase = value; }
 
+    const std::vector<std::string> & getWsgBusGatewayIpWhitelist() const { return wsgBusGatewayIpWhitelist; }
+    std::vector<std::string> & getMutableWsgBusGatewayIpWhitelist() { return wsgBusGatewayIpWhitelist; }
+    void setWsgBusGatewayIpWhitelist(const std::vector<std::string> & value) { this->wsgBusGatewayIpWhitelist = value; }
 
-    const std::vector<Pusher> & getPushers() const { return pushers; }
-    std::vector<Pusher> & getMutablePushers() { return pushers; }
-    void setPushers(const std::vector<Pusher> & value) { this->pushers = value; }
+    const std::vector<WsgBusGatewayPusher> & getWsgBusGatewayPushers() const { return wsgBusGatewayPushers; }
+    std::vector<WsgBusGatewayPusher> & getMutableWsgBusGatewayPushers() { return wsgBusGatewayPushers; }
+    void setWsgBusGatewayPushers(const std::vector<WsgBusGatewayPusher> & value) { this->wsgBusGatewayPushers = value; }
+
+    const int64_t & getConnectWsgSlotsThreadGroupNum() const { return connectWsgSlotsThreadGroupNum; }
+    int64_t & getMutableConnectWsgSlotsThreadGroupNum() { return connectWsgSlotsThreadGroupNum; }
+    void setConnectWsgSlotsThreadGroupNum(const int64_t & value) { this->connectWsgSlotsThreadGroupNum = value; }
 
     const std::vector<ConnectWsgSlot> & getConnectWsgSlots() const { return connectWsgSlots; }
-            std::vector<ConnectWsgSlot> & getMutableConnectWsgSlots() { return connectWsgSlots; }
-            void setConnectWsgSlots(const std::vector<ConnectWsgSlot> & value) { this->connectWsgSlots = value; }
+    std::vector<ConnectWsgSlot> & getMutableConnectWsgSlots() { return connectWsgSlots; }
+    void setConnectWsgSlots(const std::vector<ConnectWsgSlot> & value) { this->connectWsgSlots = value; }
 
 
 };

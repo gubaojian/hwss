@@ -28,7 +28,7 @@ public abstract  class WebSocketConnClient extends WebSocketClient {
                 }
             });
         }
-        if (connConfig.getCertFileUrl() != null) {
+        if (connConfig.getCertFileUrl() != null && connConfig.isWssProtocol()) {
             SSLSocketFactory socketFactory = SSLUtil.createCustomSslSocketFactory(connConfig);
             if (socketFactory != null) {
                 setSocketFactory(socketFactory);

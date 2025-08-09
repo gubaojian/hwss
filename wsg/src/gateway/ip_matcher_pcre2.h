@@ -4,8 +4,8 @@
 
 #ifndef IP_MATCHER_PCRE2_H
 #define IP_MATCHER_PCRE2_H
-#include <unordered_map>
 #define PCRE2_CODE_UNIT_WIDTH 8
+#include <unordered_map>
 #include <pcre2.h>
 #include <string>
 

@@ -66,3 +66,9 @@ wsgbus/third_party/uWebsockets/*
 wsg/third_party/pcre2-10.45/doc/*
 
 wsg/third_party/pcre2-10.45/testdata/*
+
+wsgbus/third_party/pcre2-10.45/doc/*
+
+wsgbus/third_party/pcre2-10.45/testdata/*
+
+

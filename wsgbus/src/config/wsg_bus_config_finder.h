@@ -22,10 +22,12 @@ namespace wsg {
     namespace config {
         struct ConfigFinder {
             //pusher pusherAppId and pusher
-            std::unordered_map<std::string, wsg::bus::config::Pusher> appIdPushersMap;
+            std::unordered_map<std::string, wsg::bus::config::WsgBusGatewayPusher> appIdPushersMap;
             
             // wsgId 和 connect slot映射。
             std::unordered_map<std::string, wsg::bus::config::ConnectWsgSlot> wsgIdSlotsMap;
+
+
         };
     }
 }

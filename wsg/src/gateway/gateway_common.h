@@ -29,7 +29,7 @@
 #include "tsl/robin_map.h"
 #include "turbob64.h"
 #include "jwt-cpp/jwt.h"
-
+#include "ip_matcher_pcre2.h"
 #include "config/wsg_config.h"
 #include "config/wsg_config_finder.h"
 #include "config/wsg_config_parser.h"
