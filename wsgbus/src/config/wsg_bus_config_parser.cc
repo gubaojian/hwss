@@ -10,8 +10,9 @@
 #include <map>
 #include <iostream>
 #include <memory>
-
 #include "wsg_bus_config_parser.h"
+#include <boost/asio/ip/address.hpp>
+
 #include "json.hpp"
 
 std::string wsg_parse_json_get_string(const nlohmann::json& json, const std::string& field) {
@@ -235,7 +236,7 @@ bool wsgBusParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::bu
             auto& connectWsgSlotJson = connectWsgSlotsJson[i];
             auto wsgId = wsg_parse_json_get_string_or_number(connectWsgSlotJson, "wsgId");
             auto connectSlotServerUrl = wsg_parse_json_get_string_or_number(connectWsgSlotJson, "connectSlotServerUrl");
-            auto  connectSlotServerIp = wsg_parse_json_get_string_or_number(connectWsgSlotJson, "connectSlotServerIp");
+            auto connectSlotServerIp = wsg_parse_json_get_string_or_number(connectWsgSlotJson, "connectSlotServerIp");
             if (wsgId.empty() || connectSlotServerUrl.empty() || connectSlotServerIp.empty()) {
                 return false;
             }
@@ -245,8 +246,15 @@ bool wsgBusParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::bu
                 std::cout << "connectSlotServerUrl should be wss:// or ws:// url" << std::endl;
                 return false;
             }
+
             if (connectSlotServerUrl.find("role=slot") < 0) {
                 std::cout << "connectSlotServerUrl should contains role=slot" << std::endl;
+                return false;
+            }
+            boost::system::error_code ec;
+            boost::asio::ip::make_address(connectSlotServerIp, ec);
+            if (ec) {
+                std::cout << "connectSlotServerIp is invalid ip " << connectSlotServerIp << std::endl;
                 return false;
             }
         

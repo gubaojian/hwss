@@ -88,10 +88,13 @@ namespace wsg {
                     return;
                 }
                 tls_client::connection_weak_ptr weakConn = conn;
+                
+                if (!server.getConnectSlotServerIp().empty()) {
+                    conn->set_conn_server_ip(server.getConnectSlotServerIp());
+                }
                 conn->set_open_handshake_timeout(60*1000);
                 conn->set_close_handshake_timeout(120*1000);
                 conn->set_pong_timeout(60*1000);
-                
                 conn->set_socket_init_handler([](websocketpp::connection_hdl hdl, websocketpp::lib::asio::ssl::stream<
                                                  websocketpp::lib::asio::ip::tcp::socket>& stream){
                     websocketpp::lib::asio::ip::tcp::socket& socket = stream.next_layer();

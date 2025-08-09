@@ -79,6 +79,9 @@ namespace wsg {
                 tryConnectGatewaySlotLater(connWsgId);
                 return;
             }
+            if (!server.getConnectSlotServerIp().empty()) {
+                conn->set_conn_server_ip(server.getConnectSlotServerIp());
+            }
             conn->set_open_handshake_timeout(60*1000);
             conn->set_close_handshake_timeout(120*1000);
             conn->set_pong_timeout(60*1000);
@@ -173,6 +176,7 @@ namespace wsg {
                 
             });
             client->connect(conn);
+
         }
     
         void WsSlotConnClientManager::postRouteMessage(const std::shared_ptr<std::string> &msg,

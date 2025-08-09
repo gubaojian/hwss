@@ -174,6 +174,10 @@ public:
         m_tcp_post_init_handler = h;
     }
 
+    void set_conn_server_ip(std::string const & connServerIp) {
+        m_conn_server_ip = connServerIp;
+    }
+
     /// Set the proxy to connect through (exception free)
     /**
      * The URI passed should be a complete URI including scheme. For example:
@@ -193,6 +197,7 @@ public:
         m_proxy_data = lib::make_shared<proxy_data>();
         ec = lib::error_code();
     }
+
 
     /// Set the proxy to connect through (exception)
     void set_proxy(std::string const & uri) {
@@ -266,6 +271,10 @@ public:
 
     std::string const & get_proxy() const {
         return m_proxy;
+    }
+
+    std::string const & get_conn_server_ip() const {
+        return m_conn_server_ip;
     }
 
     /// Get the remote endpoint address
@@ -1184,6 +1193,7 @@ private:
     };
 
     std::string m_proxy;
+    std::string m_conn_server_ip;
     lib::shared_ptr<proxy_data> m_proxy_data;
 
     // transport resources

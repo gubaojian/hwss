@@ -9,6 +9,12 @@
    #define wsgBusDebug true
 #endif
 
+#ifdef NDEBUG
+   #define wsgBusSlotDebug  false
+#else
+   #define wsgBusSlotDebug  true
+#endif
+
 
 /**
  * 采用传入config配置文件。
@@ -18,6 +24,8 @@
 #define wsgDebug true
 
 #define wsgSystemClockDebug false
+
+
 
 
 #ifndef UWS_USE_SIMDUTF

@@ -116,7 +116,7 @@ int main(int argc, const char * argv[]) {
             } else {
                 oneGroupWsSlotsMap[wsgIdSlotIt->first] = wsgIdSlotIt->second;
             }
-            if (oneGroupWsSlotsMap.size() > oneGroupNum) {
+            if (oneGroupWsSlotsMap.size() >= oneGroupNum) {
                 std::shared_ptr<wsg::bus::WsSlotConnClientManager> wsSlotConnManager = std::make_shared<wsg::bus::WsSlotConnClientManager>();
                 wsSlotConnManager->setSlotConnConfigMap(oneGroupWsSlotsMap);
                 wsg::bus::WsSlotConnClientManager* wsSlotConnManagerPtr = wsSlotConnManager.get();
@@ -129,7 +129,7 @@ int main(int argc, const char * argv[]) {
                 oneGroupWsSlotsMap = std::unordered_map<std::string, wsg::bus::config::ConnectWsgSlot>();
             }
 
-            if (oneGroupWssSlotsMap.size() > oneGroupNum) {
+            if (oneGroupWssSlotsMap.size() >= oneGroupNum) {
                 std::shared_ptr<wsg::bus::WssSlotConnClientManager> wssSlotConnManager = std::make_shared<wsg::bus::WssSlotConnClientManager>();
                 wssSlotConnManager->setSlotConnConfigMap(oneGroupWsSlotsMap);
                 wsg::bus::WssSlotConnClientManager* wssSlotConnManagerPtr = wssSlotConnManager.get();

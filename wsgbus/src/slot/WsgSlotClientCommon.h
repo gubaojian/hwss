@@ -6,6 +6,7 @@
 //
 #ifndef WSG_SLOT_COMMON_H
 #define WSG_SLOT_COMMON_H
+#include "../config/app_config.h"
 
 #include <string>
 #include <iostream>
@@ -55,11 +56,6 @@
 // config/core_client.hpp中修改：
 // enable_multithreading should be set to false, 两处
 
-#ifdef NDEBUG
-   #define wsgBusSlotDebug  false
-#else
-   #define wsgBusSlotDebug  true
-#endif
 
 
 typedef websocketpp::client<websocketpp::config::asio_client> plain_client;

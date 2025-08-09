@@ -849,11 +849,6 @@ protected:
     void async_connect(transport_con_ptr tcon, uri_ptr u, connect_handler cb) {
         using namespace lib::asio::ip;
 
-        // Create a resolver
-        if (!m_resolver) {
-            m_resolver.reset(new lib::asio::ip::tcp::resolver(*m_io_service));
-        }
-
         tcon->set_uri(u);
 
         std::string proxy = tcon->get_proxy();
@@ -902,6 +897,36 @@ protected:
                 lib::placeholders::_1
             )
         );
+
+        if (!tcon->get_conn_server_ip().empty()) {
+           lib::asio::ip::address addr = lib::asio::ip::make_address(tcon->get_conn_server_ip());
+           lib::asio::ip::tcp::endpoint endpoint(addr, std::stoi(port));
+
+            auto func = lib::bind(
+                &type::handle_resolve,
+                this,
+                tcon,
+                dns_timer,
+                cb,
+                lib::placeholders::_1,
+                lib::placeholders::_2
+            );
+           lib::asio::ip::tcp::resolver::results_type results = lib::asio::ip::tcp::resolver::results_type::create(
+                 endpoint,
+                  host,
+                  port
+            );
+
+            tcon->post([func, results]() {
+               func(lib::asio::error_code(), results);
+            });
+            return;
+        }
+
+        // Create a resolver
+        if (!m_resolver) {
+            m_resolver.reset(new lib::asio::ip::tcp::resolver(*m_io_service));
+        }
 
         if (config::enable_multithreading) {
             m_resolver->async_resolve(
@@ -1127,6 +1152,7 @@ protected:
 
         return lib::error_code();
     }
+
 private:
     /// Convenience method for logging the code and message for an error_code
     template <typename error_type>
