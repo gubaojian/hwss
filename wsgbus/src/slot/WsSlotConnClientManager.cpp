@@ -202,16 +202,17 @@ namespace wsg {
                 return;
             }
             boost::asio::post(m_frame_encode_io_context, [this, routeMessage] {
-                 handleRouteMessgaeOnEncodeThread(routeMessage);
+                 handleRouteMessageOnEncodeThread(routeMessage);
             });
         }
 
-        void WsSlotConnClientManager::handleRouteMessgaeOnEncodeThread(const std::shared_ptr<RouteMessage>& routeMessage) {
-            message_ptr frameMesage = websocketpp::processor::prepare_data_frame_fast(routeMessage->msg);
+        void WsSlotConnClientManager::handleRouteMessageOnEncodeThread(const std::shared_ptr<RouteMessage>& routeMessage) {
+            message_ptr frameMessage = websocketpp::processor::prepare_data_frame_fast(routeMessage->msg);
             auto encodeFrame = std::make_shared<EncodedFrameMessage>();
-            encodeFrame->encodedFrameMessage = frameMesage;
+            encodeFrame->encodedFrameMessage = frameMessage;
             encodeFrame->toWsgId = routeMessage->toWsgId;
-            batchMessages.add(encodeFrame);
+            batchPostMessages.add(encodeFrame);
+            startFlushBatchPostMessageTimer();
         }
 
       
@@ -491,20 +492,36 @@ namespace wsg {
             });
         }
 
-        void WsSlotConnClientManager::frameEncodeTimeKeepRunningTimer() {
-            batchMessages.flush();
+        void WsSlotConnClientManager::frameEncodeThreadKeepRunningTimer() {
             std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(m_frame_encode_io_context);
-            timer->expires_after(std::chrono::milliseconds(32)); //适当延迟也可以接受。消息多时自动batch
+            timer->expires_after(std::chrono::milliseconds(6000));
             timer->async_wait([this, timer] (const boost::system::error_code& error_code){
                 if (error_code) {
                     return;
                 }
-                frameEncodeTimeKeepRunningTimer();
+                frameEncodeThreadKeepRunningTimer();
             });
         }
 
-        void WsSlotConnClientManager::runFrameEncodeIoContext(){
-            batchMessages.setOnBatchMessageAction([this](std::shared_ptr<std::vector<std::shared_ptr<EncodedFrameMessage>>>& messages) {
+        void WsSlotConnClientManager::startFlushBatchPostMessageTimer() {
+            if (flushBatchMessageTimer != nullptr && flushBatchMessageTimer) {
+                return;
+            }
+            flushBatchMessageTimer = std::make_shared<boost::asio::steady_timer>(m_frame_encode_io_context);
+            flushBatchMessageTimer->expires_after(std::chrono::milliseconds(3)); //最大延迟3ms
+            flushBatchMessageTimer->async_wait([this] (const boost::system::error_code& error_code){
+                if (error_code) {
+                    return;
+                }
+                batchPostMessages.flush();
+                flushBatchMessageTimer = nullptr;
+            });
+        }
+
+
+        void WsSlotConnClientManager::runFrameEncodeIoContext() {
+            flushBatchMessageTimer = nullptr;
+            batchPostMessages.setOnBatchMessageAction([this](std::shared_ptr<std::vector<std::shared_ptr<EncodedFrameMessage>>>& messages) {
                 if (plainClient) {
                     boost::asio::post(plainClient->get_io_service(), [this, messages]() {
                         for(auto& encodeFrame : *messages) {
@@ -513,14 +530,14 @@ namespace wsg {
                     });
                 }
             });
-            frameEncodeTimeKeepRunningTimer();
+            frameEncodeThreadKeepRunningTimer();
             m_frame_encode_io_context.run();
         } 
     
         void WsSlotConnClientManager::tryConnectGatewaySlotLater(const std::shared_ptr<std::string>& wsgId) {
             wsConnMap[*wsgId]->retryConnectTimes++;
             std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(plainClient->get_io_service());
-            timer->expires_after(std::chrono::milliseconds(1000 + std::rand()%3000));
+            timer->expires_after(std::chrono::milliseconds(1500 + std::rand()%3000));
             timer->async_wait([this, timer, wsgId] (const boost::system::error_code& error_code){
                 if (error_code) {
                     std::cout << wsgId << " WsSlotConnClientManager reconnect error code " << error_code.message() << std::endl;

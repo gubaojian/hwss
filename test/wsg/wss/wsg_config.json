@@ -57,7 +57,7 @@
          "pusherAppSecret": "Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw"
       }
    ],
-   "slotGatewayProtocol" : "ws",
+   "slotGatewayProtocol" : "wss",
    "slotGatewayPort" : 9104,
    "slotGatewayKeyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
    "slotGatewayCertFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",

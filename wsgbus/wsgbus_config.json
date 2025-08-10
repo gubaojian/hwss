@@ -34,7 +34,7 @@
     },
     {
       "wsgId" : "wss_685208380980",
-      "connectSlotServerUrl" : "ws://127.0.0.1:9104/slot?role=slot&slotAppId=162374203942&slotAppSecret=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
+      "connectSlotServerUrl" : "wss://127.0.0.1:9104/slot?role=slot&slotAppId=162374203942&slotAppSecret=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
       "connectSlotServerIp" : "127.0.0.1",
       "connectSlotServerCertFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem"
     },

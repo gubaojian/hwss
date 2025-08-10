@@ -21,7 +21,7 @@ namespace wsg {
         class WsSlotConnClientManager {
             public:
                 WsSlotConnClientManager()
-                : batchMessages(1024)
+                : batchPostMessages(1024)
                 {
                    
                 }
@@ -61,9 +61,10 @@ namespace wsg {
                  void pingGatewaySlotTimer();
                  void clockTimeUpdateTimer();
             private: //  encode frame io context_t
-                void frameEncodeTimeKeepRunningTimer();
+                void frameEncodeThreadKeepRunningTimer();
+                void startFlushBatchPostMessageTimer();
                 void runFrameEncodeIoContext(); 
-                void handleRouteMessgaeOnEncodeThread(const std::shared_ptr<RouteMessage>& routeMessage);
+                void handleRouteMessageOnEncodeThread(const std::shared_ptr<RouteMessage>& routeMessage);
 
             private: //main io context
                 std::unordered_map<std::string, wsg::bus::config::ConnectWsgSlot> wsSlotConnConfigMap;
@@ -76,7 +77,8 @@ namespace wsg {
             private: // encode frame io context_t
                 boost::asio::io_context m_frame_encode_io_context;
                 std::shared_ptr<std::thread> m_frame_encode_thread;
-                BatchPostMessage<std::shared_ptr<EncodedFrameMessage>> batchMessages;
+                BatchPostMessage<std::shared_ptr<EncodedFrameMessage>> batchPostMessages;
+                std::shared_ptr<boost::asio::steady_timer> flushBatchMessageTimer;
         };
     }
 }
