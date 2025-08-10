@@ -35,7 +35,7 @@ namespace wsg {
     namespace gateway {
 
         namespace forward {
-            void forwardMessageToWsgGateway(const std::shared_ptr<std::string>& packMsg,
+            bool forwardMessageToWsgGateway(const std::shared_ptr<std::string>& packMsg,
                               UnPackProtocolParser& unPackProtocolParser,
                               const std::shared_ptr<std::string>& from);
         }

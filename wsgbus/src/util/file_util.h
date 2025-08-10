@@ -15,7 +15,8 @@ namespace wsg {
     namespace util {
         class FileUtil {
             public:
-              static std::shared_ptr<std::string> readFile(const std::string fileName);
+              static std::shared_ptr<std::string> readFile(const std::string& fileName);
+              static bool exists(const std::string&  fileName);
 
             private:
                FileUtil(){}

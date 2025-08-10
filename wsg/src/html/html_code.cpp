@@ -9,7 +9,6 @@
 namespace wsg {
     namespace html {
         const std::string& clientQueryConnPageHtml() {
-            std::cout << "hello init " << std::endl;
             static  const std::string htmlPageCode = R"(
 
 <!DOCTYPE html>

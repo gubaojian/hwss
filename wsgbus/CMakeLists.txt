@@ -10,8 +10,8 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DLIBUS_USE_OPENSSL -DUWS_USE_SIMDUTF -D
 
 if(CMAKE_BUILD_TYPE MATCHES "Debug")
     message(STATUS "************ CMake Debug Build ************")
-    set(CMAKE_C_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -fno-omit-frame-pointer ")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -fno-omit-frame-pointer ")
+    set(CMAKE_C_FLAGS "${CMAKE_CXX_FLAGS} -g -fsanitize=address -fno-omit-frame-pointer ")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -fsanitize=address -fno-omit-frame-pointer ")
 else()
     message(STATUS "************ CMake Release Build ************")
     add_definitions(-DNDEBUG)

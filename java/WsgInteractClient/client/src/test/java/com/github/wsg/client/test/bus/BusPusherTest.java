@@ -2,6 +2,7 @@ package com.github.wsg.client.test.bus;
 
 import com.alibaba.fastjson2.JSON;
 import com.github.wsg.client.ConnConfig;
+import com.github.wsg.client.inner.WebSocketConnClient;
 import com.github.wsg.client.test.config.ConnCreator;
 import org.apache.commons.lang3.RandomStringUtils;
 import com.github.wsg.client.OnMessageListener;
@@ -47,8 +48,7 @@ public class BusPusherTest {
             }
         });
         wsgInteractClient.connect();
-        URI clientUri = new URI("ws://127.0.0.1:9001/wsg?role=client&appId=434608808308&appToken=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El");
-        WebSocketClient client = new WebSocketClient(clientUri) {
+        WebSocketClient client = new WebSocketConnClient(ConnCreator.getClientWsConnConfig()) {
             @Override
             public void onOpen(ServerHandshake serverHandshake) {
 

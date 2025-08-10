@@ -107,7 +107,9 @@ public:
 
         // Explicitly destroy local objects
         m_acceptor.reset();
-        m_resolver.reset();
+        if (m_resolver) {
+            m_resolver.reset();
+        }
         m_work.reset();
         if (m_state != UNINITIALIZED && !m_external_io_service) {
             delete m_io_service;
@@ -985,7 +987,9 @@ protected:
         }
 
         m_alog->write(log::alevel::devel,"DNS resolution timed out");
-        m_resolver->cancel();
+        if (m_resolver) {
+            m_resolver->cancel();
+        }
         callback(ret_ec);
     }
 

@@ -175,6 +175,9 @@ public class WsgInteractClient {
     }
 
     public void sendTextMessage(String wsgId, String connId, String message) {
+        if (connId == null || wsgId == null) {
+            throw new IllegalArgumentException(wsgId + " connId " + connId + " can't be null");
+        }
         AdminInteractClient adminInteractClient = adminClientMap.get(wsgId);
         if (adminInteractClient != null) {
             adminInteractClient.sendTextMessage(wsgId, connId, message);
@@ -198,6 +201,9 @@ public class WsgInteractClient {
     }
 
     public void sendBinaryMessage(String wsgId, String connId, byte[] message) {
+        if (connId == null || wsgId == null) {
+            throw new IllegalArgumentException(wsgId + " connId " + connId + " can't be null");
+        }
         AdminInteractClient adminInteractClient = adminClientMap.get(wsgId);
         if (adminInteractClient != null) {
             adminInteractClient.sendPackBinaryMessage(wsgId, connId, message);
@@ -221,6 +227,9 @@ public class WsgInteractClient {
     }
 
     public void closeWsgClientConn(String wsgId, String connId, String reason) {
+        if (connId == null || wsgId == null) {
+            throw new IllegalArgumentException(wsgId + " connId " + connId + " can't be null");
+        }
         AdminInteractClient adminInteractClient = adminClientMap.get(wsgId);
         if (adminInteractClient != null) {
             adminInteractClient.closeWsgClientConn(wsgId, connId, reason);

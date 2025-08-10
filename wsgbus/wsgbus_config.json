@@ -21,26 +21,26 @@
   "connectWsgSlotsThreadGroupNum" : 2,
   "connectWsgSlots" : [
     {
-      "wsgId" : "ws_685208380981",
-      "connectSlotServerUrl" : "ws://127.0.0.1:9001/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
+      "wsgId" : "ws_685208380980",
+      "connectSlotServerUrl" : "ws://127.0.0.1:9004/slot?role=slot&slotAppId=162374203942&slotAppSecret=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
       "connectSlotServerIp" : "127.0.0.1",
       "connectSlotServerCertFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem"
     },
     {
-      "wsgId" : "ws_685208380983",
-      "connectSlotServerUrl" : "ws://127.0.0.1:9001/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
+      "wsgId" : "wss_685208380981",
+      "connectSlotServerUrl" : "ws://127.0.0.1:9004/slot?role=slot&slotAppId=162374203942&slotAppSecret=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
       "connectSlotServerIp" : "127.0.0.1",
       "connectSlotServerCertFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem"
     },
     {
-      "wsgId" : "ws_685208380985",
-      "connectSlotServerUrl" : "ws://127.0.0.1:9001/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
+      "wsgId" : "wss_685208380980",
+      "connectSlotServerUrl" : "ws://127.0.0.1:9104/slot?role=slot&slotAppId=162374203942&slotAppSecret=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
       "connectSlotServerIp" : "127.0.0.1",
       "connectSlotServerCertFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem"
     },
     {
       "wsgId" : "ws_685208380989",
-      "connectSlotServerUrl" : "ws://127.0.0.1:9001/wsg?role=slot&slotAppId=162374203942&slotAppToken=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
+      "connectSlotServerUrl" : "ws://127.0.0.1:9004/slot?role=slot&slotAppId=162374203942&slotAppSecret=ZnPMZ3Wv8GR5ofP3LdNYHFIT3eNGcApg",
       "connectSlotServerIp" : "127.0.0.1",
       "connectSlotServerCertFileName" : "/Users/efurture/hwssgit/wsg/tool/example.com.pem"
     }

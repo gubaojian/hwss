@@ -4,7 +4,7 @@
 namespace wsg {
     namespace bus {
     namespace util {
-        std::shared_ptr<std::string> FileUtil::readFile(const std::string fileName){
+        std::shared_ptr<std::string> FileUtil::readFile(const std::string&  fileName){
             std::filesystem::path filePath = fileName;
             if (!std::filesystem::exists(filePath))
             {
@@ -16,6 +16,17 @@ namespace wsg {
             in.close();
             return data;
         }
+
+        bool FileUtil::exists(const std::string &fileName) {
+            std::filesystem::path filePath = fileName;
+            if (std::filesystem::exists(filePath))
+            {
+                return true;
+            }
+            return false;
+        }
+
+
     }
 }
 }

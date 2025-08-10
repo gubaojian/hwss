@@ -20,7 +20,7 @@ using namespace wsg::gateway;
 namespace wsg {
     namespace gateway {
         namespace forward {
-            void forwardMessageToWsgGateway(const std::shared_ptr<std::string>& packMsg,
+            bool forwardMessageToWsgGateway(const std::shared_ptr<std::string>& packMsg,
                               UnPackProtocolParser& unPackProtocolParser,
                               const std::shared_ptr<std::string>& from) {
                 std::shared_ptr<std::string> toWsgId = unPackProtocolParser.parseWsgIdFromMsg(packMsg);
@@ -28,17 +28,20 @@ namespace wsg {
                     if (wsgDebug) {
                         std::cout << "forwardMessageToWsgGateway wrong format message" << std::endl;
                     }
-                    return;
+                    return false;
                 }
                 if (toWsgId == from || *toWsgId == *from) {
                     if (wsgDebug) {
                         std::cout << "forwardMessageToWsgGateway get same message wsgId from " << from << std::endl;
                     }
-                    return;
+                    return false;
                 }
                 auto findIt = wsgIdSlotsConnManagerMap.find(*toWsgId);
                 if (findIt == wsgIdSlotsConnManagerMap.end()) {
-                    return;
+                    if (wsgDebug) {
+                        std::cout << "forwardMessageToWsgGateway wsgId not found " << *toWsgId << std::endl;
+                    }
+                    return false;
                 }
                 if (findIt->second.isWss) {
                     wsg::bus::WssSlotConnClientManager* wssSlotConnManagerPtr = (wsg::bus::WssSlotConnClientManager*)findIt->second.connManager;
@@ -55,6 +58,7 @@ namespace wsg {
                     routeMessage->msg = packMsg;
                     wsSlotConnManagerPtr->postRouteMessageToEncodeFrameThread(routeMessage);
                 }
+                return true;
             }
         }
     }
@@ -100,6 +104,7 @@ int main(int argc, const char * argv[]) {
         return 0;
     }
 
+    //group slot
     auto& wsgIdSlotsMap = configFinder->wsgIdSlotsMap;
     if (!wsgIdSlotsMap.empty()) {
         int64_t oneGroupNum = configFinder->wsgIdSlotsMap.size() /  globalConfig->getConnectWsgSlotsThreadGroupNum();
@@ -131,7 +136,7 @@ int main(int argc, const char * argv[]) {
 
             if (oneGroupWssSlotsMap.size() >= oneGroupNum) {
                 std::shared_ptr<wsg::bus::WssSlotConnClientManager> wssSlotConnManager = std::make_shared<wsg::bus::WssSlotConnClientManager>();
-                wssSlotConnManager->setSlotConnConfigMap(oneGroupWsSlotsMap);
+                wssSlotConnManager->setSlotConnConfigMap(oneGroupWssSlotsMap);
                 wsg::bus::WssSlotConnClientManager* wssSlotConnManagerPtr = wssSlotConnManager.get();
                 ConnManagerWeakHolder weakHolder{wssSlotConnManagerPtr, true};
                 for (auto oneItem : oneGroupWssSlotsMap) {
@@ -142,6 +147,33 @@ int main(int argc, const char * argv[]) {
                 oneGroupWssSlotsMap = std::unordered_map<std::string, wsg::bus::config::ConnectWsgSlot>();
             }
         }
+        //last remain group
+        if (!oneGroupWsSlotsMap.empty()) {
+            std::shared_ptr<wsg::bus::WsSlotConnClientManager> wsSlotConnManager = std::make_shared<wsg::bus::WsSlotConnClientManager>();
+            wsSlotConnManager->setSlotConnConfigMap(oneGroupWsSlotsMap);
+            wsg::bus::WsSlotConnClientManager* wsSlotConnManagerPtr = wsSlotConnManager.get();
+            ConnManagerWeakHolder weakHolder{wsSlotConnManagerPtr, false};
+            for (auto oneItem : oneGroupWsSlotsMap) {
+                wsgIdSlotsConnManagerMap[oneItem.first] = weakHolder;
+                wsSlotsConnManagerMap[oneItem.first] = wsSlotConnManager;
+            }
+            allGroupConnManager.push_back(weakHolder);
+            oneGroupWsSlotsMap = std::unordered_map<std::string, wsg::bus::config::ConnectWsgSlot>();
+        }
+
+        if (!oneGroupWssSlotsMap.empty()) {
+            std::shared_ptr<wsg::bus::WssSlotConnClientManager> wssSlotConnManager = std::make_shared<wsg::bus::WssSlotConnClientManager>();
+            wssSlotConnManager->setSlotConnConfigMap(oneGroupWssSlotsMap);
+            wsg::bus::WssSlotConnClientManager* wssSlotConnManagerPtr = wssSlotConnManager.get();
+            ConnManagerWeakHolder weakHolder{wssSlotConnManagerPtr, true};
+            for (auto oneItem : oneGroupWssSlotsMap) {
+                wsgIdSlotsConnManagerMap[oneItem.first] = weakHolder;
+                wssSlotsConnManagerMap[oneItem.first] = wssSlotConnManager;
+            }
+            allGroupConnManager.push_back(weakHolder);
+            oneGroupWssSlotsMap = std::unordered_map<std::string, wsg::bus::config::ConnectWsgSlot>();
+        }
+
     }
 
     std::vector<std::shared_ptr<std::thread>> threads;

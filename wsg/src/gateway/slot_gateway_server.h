@@ -527,7 +527,7 @@ namespace wsg {
                 app.get("/diagnosticSlotConn.htm", [this](uWS::HttpResponse<true> *res, uWS::HttpRequest* req) {
                     handleQueryConnHtml<true, WsgSlotSocketData>(res, req);
                 });
-                app.ws<WsgSlotSocketData>("/wsg", {
+                app.ws<WsgSlotSocketData>("/slot", {
                      .compression = uWS::DISABLED,
                      .idleTimeout = 60,
                      .maxBackpressure = 1024 * 1024,

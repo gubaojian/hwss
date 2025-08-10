@@ -96,6 +96,10 @@ int64_t wsg_parse_json_get_int64(const nlohmann::json& json, const std::string& 
     return fieldValueInt64;
 }
 
+std::string get_string_value(const nlohmann::json& value) {
+    return value.get<std::string>();
+}
+
 
 bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::config::Config>& config,
     std::shared_ptr<wsg::config::ConfigFinder>& configFinder) {
@@ -132,7 +136,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
                 auto& ipWhitelists = config->getMutableDiagnosticToolIpWhitelist();
                 ipWhitelists.clear();
                 for(size_t i=0; i<diagnosticToolIpWhitelist.size(); i++) {
-                    ipWhitelists.push_back(nlohmann::to_string(diagnosticToolIpWhitelist[i]));
+                    ipWhitelists.push_back(get_string_value(diagnosticToolIpWhitelist[i]));
                 }
             } else {
                 std::cout << "diagnosticToolIpWhitelist should be string array" << std::endl;
@@ -173,7 +177,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
                     std::cout <<"clientGatewayPassphrase should be string type" << std::endl;
                     return false;
                 }
-                config->setClientGatewayPassphrase(nlohmann::to_string(passphrase));
+                config->setClientGatewayPassphrase(get_string_value(passphrase));
             }
         }
         
@@ -190,7 +194,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
                 auto& ipWhitelists = config->getMutableClientGatewayIpWhitelist();
                 ipWhitelists.clear();
                 for(size_t i=0; i<clientGatewayIpWhitelist.size(); i++) {
-                    ipWhitelists.push_back(nlohmann::to_string(clientGatewayIpWhitelist[i]));
+                    ipWhitelists.push_back(get_string_value(clientGatewayIpWhitelist[i]));
                 }
             } else {
                std::cout << "clientGatewayIpWhitelist should be string array" << std::endl;
@@ -282,7 +286,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
                     std::cout <<"adminGatewayPassphrase should be string type" << std::endl;
                     return false;
                 }
-                config->setAdminGatewayPassphrase(nlohmann::to_string(passphrase));
+                config->setAdminGatewayPassphrase(get_string_value(passphrase));
             }
         }
         
@@ -293,7 +297,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
                 auto& ipWhitelists = config->getMutableAdminGatewayIpWhitelist();
                 ipWhitelists.clear();
                 for(size_t i=0; i<adminGatewayIpWhitelist.size(); i++) {
-                    ipWhitelists.push_back(nlohmann::to_string(adminGatewayIpWhitelist[i]));
+                    ipWhitelists.push_back(get_string_value(adminGatewayIpWhitelist[i]));
                 }
             } else {
                std::cout << "adminGatewayIpWhitelist should be string array" << std::endl;
@@ -388,7 +392,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
                     std::cout <<"pusherGatewayPassphrase should be string type" << std::endl;
                     return false;
                 }
-                config->setPusherGatewayPassphrase(nlohmann::to_string(passphrase));
+                config->setPusherGatewayPassphrase(get_string_value(passphrase));
             }
         }
         
@@ -399,7 +403,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
                 auto& ipWhitelists = config->getMutablePusherGatewayIpWhitelist();
                 ipWhitelists.clear();
                 for(size_t i=0; i<pusherGatewayIpWhitelist.size(); i++) {
-                    ipWhitelists.push_back(nlohmann::to_string(pusherGatewayIpWhitelist[i]));
+                    ipWhitelists.push_back(get_string_value(pusherGatewayIpWhitelist[i]));
                 }
             } else {
                std::cout << "pusherGatewayIpWhitelist should be string array" << std::endl;
@@ -467,7 +471,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
                     std::cout <<"slotGatewayPassphrase should be string type" << std::endl;
                     return false;
                 }
-                config->setSlotGatewayPassphrase(nlohmann::to_string(passphrase));
+                config->setSlotGatewayPassphrase(get_string_value(passphrase));
             }
         }
         
@@ -478,7 +482,7 @@ bool wsgParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::confi
                 auto& ipWhitelists = config->getMutableSlotGatewayIpWhitelist();
                 ipWhitelists.clear();
                 for(size_t i=0; i<slotGatewayIpWhitelist.size(); i++) {
-                    ipWhitelists.push_back(nlohmann::to_string(slotGatewayIpWhitelist[i]));
+                    ipWhitelists.push_back(get_string_value(slotGatewayIpWhitelist[i]));
                 }
             } else {
                std::cout << "slotGatewayIpWhitelist should be string array" << std::endl;

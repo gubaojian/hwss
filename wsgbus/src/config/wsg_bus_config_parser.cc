@@ -11,8 +11,8 @@
 #include <iostream>
 #include <memory>
 #include "wsg_bus_config_parser.h"
+#include "util/file_util.h"
 #include <boost/asio/ip/address.hpp>
-
 #include "json.hpp"
 
 std::string wsg_parse_json_get_string(const nlohmann::json& json, const std::string& field) {
@@ -97,6 +97,10 @@ int64_t wsg_parse_json_get_int64(const nlohmann::json& json, const std::string& 
     return fieldValueInt64;
 }
 
+std::string get_string_value(const nlohmann::json& value) {
+    return value.get<std::string>();
+}
+
 
 bool wsgBusParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::bus::config::Config>& config,
     std::shared_ptr<wsg::bus::config::ConfigFinder>& configFinder) {
@@ -125,7 +129,7 @@ bool wsgBusParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::bu
                 auto& ipWhitelists = config->getMutableDiagnosticToolIpWhitelist();
                 ipWhitelists.clear();
                 for(size_t i=0; i<diagnosticToolIpWhitelist.size(); i++) {
-                    ipWhitelists.push_back(nlohmann::to_string(diagnosticToolIpWhitelist[i]));
+                    ipWhitelists.push_back(get_string_value(diagnosticToolIpWhitelist[i]));
                 }
             } else {
                 std::cout << "diagnosticToolIpWhitelist should be string array" << std::endl;
@@ -139,7 +143,7 @@ bool wsgBusParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::bu
                 auto& ipWhitelists = config->getMutableWsgBusGatewayIpWhitelist();
                 ipWhitelists.clear();
                 for(size_t i=0; i<wsgBusGatewayIpWhitelist.size(); i++) {
-                    ipWhitelists.push_back(nlohmann::to_string(wsgBusGatewayIpWhitelist[i]));
+                    ipWhitelists.push_back(get_string_value(wsgBusGatewayIpWhitelist[i]));
                 }
             } else {
                 std::cout << "wsgBusGatewayIpWhitelist should be string array" << std::endl;
@@ -177,7 +181,7 @@ bool wsgBusParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::bu
                     std::cout <<"passphrase should be string type" << std::endl;
                     return false;
                 }
-                config->setWsgBusGatewayPassphrase(nlohmann::to_string(wsgBusGatewayPassphrase));
+                config->setWsgBusGatewayPassphrase(get_string_value(wsgBusGatewayPassphrase));
             }
         }
     }
@@ -263,7 +267,12 @@ bool wsgBusParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::bu
             connectWsgSlot.setConnectSlotServerUrl(connectSlotServerUrl);
             connectWsgSlot.setConnectSlotServerIp(connectSlotServerIp);
             if (connectWsgSlotJson.contains("connectSlotServerCertFileName")) {
-                connectWsgSlot.setConnectSlotServerCertFileName(nlohmann::to_string(connectWsgSlotJson["connectSlotServerCertFileName"]));
+                auto fileName = get_string_value(connectWsgSlotJson["connectSlotServerCertFileName"]);
+                if (!wsg::bus::util::FileUtil::exists(fileName)) {
+                    std::cout << "connectSlotServerCertFileName not exist" << fileName << std::endl;
+                    return false;
+                }
+                connectWsgSlot.setConnectSlotServerCertFileName(fileName);
             }
             if (connectSlotServerUrl.starts_with("wss")) {
                 connectWsgSlot.setWssProtocol(true);
@@ -271,6 +280,10 @@ bool wsgBusParseConfig(const nlohmann::json& configJson, std::shared_ptr<wsg::bu
                 connectWsgSlot.setWssProtocol(false);
             }
             connectWsgSlots.emplace_back(connectWsgSlot);
+            if (configFinder->wsgIdSlotsMap.contains(wsgId)) {
+                std::cout << "wsgId shout be unique " << wsgId << std::endl;
+                return false;
+            }
             configFinder->wsgIdSlotsMap[wsgId] = connectWsgSlot;
         }
     }

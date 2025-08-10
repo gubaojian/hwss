@@ -7,6 +7,8 @@
     <mapping directory="$PROJECT_DIR$/third_party/uWebSockets/fuzzing/seed-corpus" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/third_party/uWebSockets/h1spec" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/third_party/uWebSockets/libdeflate" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/third_party/uWebSockets/uSockets" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/third_party/uWebSockets/uSockets/boringssl" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/third_party/uWebSockets/uSockets/lsquic" vcs="Git" />
   </component>
 </project>

@@ -25,10 +25,10 @@ public class ConnCreator {
 
 
     public static ConnConfig getClientWssConnConfig() {
-        String wsgId = "ws_685208380980";
+        String wsgId = "wss_685208380980";
         ConnConfig connConfig = new ConnConfig();
         connConfig.setTargetId(wsgId);
-        connConfig.setConnectServerUri("wss://example.com:9001/client?role=client&appId=434608808308&appSecret=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El&jwtToken=eyJhbGciOiJIUzI1NiJ9.eyJjb25uSWQiOiI3ZDIyOTZjZi1hMzFlLTQ5YjctYWQwZi1hOGRhODlhOWI4NjkiLCJpYXQiOjE3NDc4ODEwODl9.bY72ZsXHB4KjnsJTFyyXV0ygZznmAuf4H51MSYGqjZU");
+        connConfig.setConnectServerUri("wss://example.com:9101/client?role=client&appId=434608808308&appSecret=mtnXNik41BYaUSNgLDxWmxoDCmUyl9El&jwtToken=eyJhbGciOiJIUzI1NiJ9.eyJjb25uSWQiOiI3ZDIyOTZjZi1hMzFlLTQ5YjctYWQwZi1hOGRhODlhOWI4NjkiLCJpYXQiOjE3NDc4ODEwODl9.bY72ZsXHB4KjnsJTFyyXV0ygZznmAuf4H51MSYGqjZU");
         connConfig.setConnectServerIp("127.0.0.1");
         connConfig.setCertFileUrl("/example.com.pem");
         return connConfig;
@@ -38,7 +38,7 @@ public class ConnCreator {
         String wsgId = "wss_685208380981";
         ConnConfig connConfig = new ConnConfig();
         connConfig.setTargetId(wsgId);
-        connConfig.setConnectServerUri("wss://example.com:8002/wsg?role=pusher&pusherAppId=181713074824&pusherAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg");
+        connConfig.setConnectServerUri("wss://example.com:8002/wsg?role=pusher&pusherAppId=181713074824&pusherAppSecret=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg");
         connConfig.setConnectServerIp("127.0.0.1");
         connConfig.setCertFileUrl("/example.com.pem");
         return connConfig;
@@ -49,10 +49,12 @@ public class ConnCreator {
         String busWsgId = "wsgBusId_685208380980";
         ConnConfig connConfig = new ConnConfig();
         connConfig.setTargetId(busWsgId);
-        connConfig.setConnectServerUri("ws://127.0.0.1:6001/wsgbus?role=pusher&pusherAppId=181713074824&pusherAppToken=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg");
+        connConfig.setConnectServerUri("ws://127.0.0.1:6001/wsgbus?role=pusher&pusherAppId=181713074824&pusherAppSecret=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfg");
         connConfig.setConnectServerIp("127.0.0.1");
         return connConfig;
     }
 
+
+    public static String CMD_QUERY_CONNINFO = "cmdQueryConnInfo";
 
 }

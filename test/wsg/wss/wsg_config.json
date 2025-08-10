@@ -1,9 +1,9 @@
 {
-   "wsgId" : "ws_685208380980",
+   "wsgId" : "wss_685208380980",
    "diagnosticToolPwd" : "admin1234",
    "diagnosticToolIpWhitelist" : ["", ""],
    "clientGatewayProtocol" : "wss",
-   "clientGatewayPort" : 9001,
+   "clientGatewayPort" : 9101,
    "clientGatewayKeyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
    "clientGatewayCertFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
    "clientGatewayPassphrase" : "",
@@ -23,8 +23,8 @@
          "limitRatePerSecond" : 1000
        }
    ],
-   "adminGatewayProtocol" : "ws",
-   "adminGatewayPort" : 9002,
+   "adminGatewayProtocol" : "wss",
+   "adminGatewayPort" : 9102,
    "adminGatewayKeyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
    "adminGatewayCertFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
    "adminGatewayPassphrase" : "",
@@ -41,8 +41,8 @@
            "handleClientAppIds" : ["434608808308", "434608808301"]
         }
     ],
-   "pusherGatewayProtocol" : "ws",
-   "pusherGatewayPort" : 9003,
+   "pusherGatewayProtocol" : "wss",
+   "pusherGatewayPort" : 9103,
    "pusherGatewayKeyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
    "pusherGatewayCertFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
    "pusherGatewayPassphrase" : "",
@@ -58,7 +58,7 @@
       }
    ],
    "slotGatewayProtocol" : "ws",
-   "slotGatewayPort" : 9004,
+   "slotGatewayPort" : 9104,
    "slotGatewayKeyFileName" : "/Users/efurture/hwss/hwss/tool/example.com-key.pem",
    "slotGatewayCertFileName" : "/Users/efurture/hwss/hwss/tool/example.com.pem",
    "slotGatewayPassphrase" : "",

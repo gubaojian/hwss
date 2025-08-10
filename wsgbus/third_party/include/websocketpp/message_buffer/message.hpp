@@ -370,6 +370,7 @@ class MergedFrameBuffer {
     public:
        MergedFrameBuffer() {
            buffer = (char*)malloc(WSGBUS_MERGED_FRAME_BUFFER_SIZE);
+           pos = 0;
        }
 
        ~MergedFrameBuffer() {
@@ -410,7 +411,7 @@ class MergedFrameBuffer {
 
     private:
       char* buffer;
-      int pos;
+      int pos = 0;
 };
 
 } // namespace message_buffer
