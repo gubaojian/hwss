@@ -136,6 +136,12 @@ public class AdminInteractClient extends WebSocketConnClient {
         } else if (ProtocolConstant.ACTION_BINARY_MSG.equals(action)) {
             byte[] binaryMessage = (byte[]) source.get(ProtocolConstant.MSG);
             innerOnMessageListener.onBinaryMessage(binaryMessage, source);
+        } else if (ProtocolConstant.ACTION_ON_OPEN.equals(action)) {
+            String connId = (String) source.get(ProtocolConstant.CONNID);
+            innerOnMessageListener.onOpen(connId, source);
+        } else if (ProtocolConstant.ACTION_ON_CLOSE.equals(action)) {
+            String connId = (String) source.get(ProtocolConstant.CONNID);
+            innerOnMessageListener.onClose(connId, source);
         }
     }
 

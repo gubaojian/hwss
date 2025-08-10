@@ -10,6 +10,9 @@ import java.util.Map;
 public abstract class OnMessageListener {
 
 
+    public void onOpen(String connId, Map<String,Object> source) {
+
+    }
 
     public void onTextMessage(String message, Map<String,Object> source) {
 
@@ -17,6 +20,10 @@ public abstract class OnMessageListener {
 
 
     public void onBinaryMessage(byte[] message, Map<String,Object> source) {
+
+    }
+
+    public void onClose(String connId, Map<String,Object> source) {
 
     }
 }

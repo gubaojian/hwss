@@ -11,9 +11,8 @@ public class ProtocolConstant {
     public static final  String ACTION_TEXT_MSG = "text";
     public static final  String ACTION_BINARY_MSG = "binary";
     public static final  String ACTION_CLOSE = "close";
-
-
-
+    public static final  String ACTION_ON_OPEN = "onopen";
+    public static final  String ACTION_ON_CLOSE = "onclose";
 
     public static final String AGENT_NAME  = "w-agent";
     public static final String ADMIN_CLIENT_AGENT_VALUE  = "admin-client/0.0.1";
