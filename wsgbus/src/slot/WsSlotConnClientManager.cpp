@@ -537,7 +537,7 @@ namespace wsg {
         void WsSlotConnClientManager::tryConnectGatewaySlotLater(const std::shared_ptr<std::string>& wsgId) {
             wsConnMap[*wsgId]->retryConnectTimes++;
             std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(plainClient->get_io_service());
-            timer->expires_after(std::chrono::milliseconds(1500 + std::rand()%3000));
+            timer->expires_after(std::chrono::milliseconds(1000 + std::rand()%3000));
             timer->async_wait([this, timer, wsgId] (const boost::system::error_code& error_code){
                 if (error_code) {
                     std::cout << wsgId << " WsSlotConnClientManager reconnect error code " << error_code.message() << std::endl;

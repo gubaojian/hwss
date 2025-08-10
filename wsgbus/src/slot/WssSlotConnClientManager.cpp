@@ -559,7 +559,7 @@ namespace wsg {
             wssConnMap[*wsgId]->retryConnectTimes++;
             std::shared_ptr<boost::asio::steady_timer> timer = std::make_shared<boost::asio::steady_timer>(tlsClient->get_io_service());
             //slot数量不多，考虑网络抖动导致连接断开，尽快连接恢复即可。
-            timer->expires_after(std::chrono::milliseconds(1500 + std::rand()%3000));
+            timer->expires_after(std::chrono::milliseconds(1000 + std::rand()%3000));
             timer->async_wait([this, timer, wsgId] (const boost::system::error_code& error_code){
                 if (error_code) {
                     std::cout << wsgId << " reconnect error code " << error_code.message() << std::endl;
