@@ -26,6 +26,32 @@ namespace wsg {
                 
                 // Initialize ASIO
                 client->init_asio();
+
+                {   //设置初始化socket参数
+                    client->set_tcp_init_handler([this](websocketpp::connection_hdl hdl) {
+                        auto conn = this->plainClient->get_con_from_hdl(hdl);
+                        if (!conn) {
+                            std::cerr << "WsSlotConnClientManager client->get_con_from_hdl error" << std::endl;
+                            return;
+                         }
+                        auto& socket = conn->get_socket();
+                        boost::system::error_code ec;
+                        boost::asio::ip::tcp::no_delay no_delay(true);
+                        socket.set_option(no_delay, ec);
+
+                        boost::asio::socket_base::keep_alive keep_alive(true);
+                        socket.set_option(keep_alive);
+
+                        boost::asio::socket_base::receive_buffer_size recv_size(512*1024);
+                        socket.set_option(recv_size);
+
+                        boost::asio::socket_base::send_buffer_size send_size(512*1024);
+                        socket.set_option(send_size);
+                        if (wsgDebug) {
+                            std::cout << "WsSlotConnClientManager done set_tcp parameter success " << std::endl;
+                        }
+                    });
+                }
                
                 for(auto wsIt = wsSlotConnConfigMap.begin(); wsIt != wsSlotConnConfigMap.end(); wsIt++) {
                     wsConnMap[wsIt->first] = std::make_shared<ws_connection_info>();
@@ -85,21 +111,6 @@ namespace wsg {
             conn->set_open_handshake_timeout(60*1000);
             conn->set_close_handshake_timeout(120*1000);
             conn->set_pong_timeout(60*1000);
-            conn->set_socket_init_handler([](websocketpp::connection_hdl hdl, websocketpp::lib::asio::ip::tcp::socket& socket){       
-                boost::asio::ip::tcp::no_delay no_delay(true);
-                socket.set_option(no_delay);
-                
-                boost::asio::socket_base::keep_alive keep_alive(true);
-                socket.set_option(keep_alive);
-                
-                boost::asio::socket_base::receive_buffer_size recv_size(512*1024);
-                socket.set_option(recv_size);
-                
-                boost::asio::socket_base::send_buffer_size send_size(512*1024);
-                socket.set_option(send_size);
-
-                
-            });
             conn->set_ping_handler([connWsgId](websocketpp::connection_hdl hdl, const std::string msg){
                 if (wsgBusSlotDebug) {
                     std::cout << "WsSlotConnClientManager ping handler ws " << *connWsgId << std::endl;

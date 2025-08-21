@@ -31,10 +31,13 @@ namespace wsg {
                                              boost::asio::ssl::context::no_sslv2 |
                                              boost::asio::ssl::context::no_sslv3 |
                                              boost::asio::ssl::context::no_compression |
-                                             boost::asio::ssl::context::verify_peer |
-                                             boost::asio::ssl::context::single_dh_use);
+                                             boost::asio::ssl::context::verify_peer);
+
+
+
+                    //加载默认证书
                     ctx->set_default_verify_paths();
-                    {
+                    {//加载自定义证书
                         std::set<std::string> certFiles;
                         for(auto wssIt = wssSlotConnConfigMap.begin(); wssIt != wssSlotConnConfigMap.end(); wssIt++) {
                              auto certFile = wssIt->second.getConnectSlotServerCertFileName();
@@ -55,10 +58,77 @@ namespace wsg {
                         }
                     }
 
+                    { //设置之定义加密套件顺序
+
+                        //TLS1.3 套件
+                        std::string ciphersuites = OSSL_default_ciphersuites();
+                        std::string preferSuites = "";
+                        //调整顺序,  优先AES128提升性能。
+                        {
+                            std::string target = ":TLS_AES_128_GCM_SHA256";
+                            if (ciphersuites.find(target) != std::string::npos) {
+                                preferSuites.append("TLS_AES_128_GCM_SHA256:");
+                                ciphersuites.replace(ciphersuites.find(target), target.size(), "");
+                            }
+                        }
+                        if (!preferSuites.empty()) {
+                            ciphersuites.insert(0, preferSuites);
+                        }
+
+                        if (wsgBusSlotDebug) {
+                            std::cout << "SSL_CTX_set_ciphersuites " << ciphersuites << std::endl;
+                        }
+                        if (SSL_CTX_set_ciphersuites(ctx->native_handle(), ciphersuites.data()) != 1) {
+                            std::cerr << "SSL_CTX_set_ciphersuites error " << std::endl;
+                         }
+                    }
+
 
                     client->set_tls_init_handler([=](websocketpp::connection_hdl hdl) {
                          return ctx;
                     });
+
+                    client->set_tcp_init_handler([&client](websocketpp::connection_hdl hdl) {
+                            auto conn = client->get_con_from_hdl(hdl);
+                            if (!conn) {
+                                std::cerr << "WssSlotConnClientManager client->get_con_from_hdl error" << std::endl;
+                                return;
+                            }
+                            // 2. 获取底层 TCP socket（关键步骤）
+                            auto& socket = conn->get_socket().next_layer();
+                            // 3. 设置 socket 参数（带错误检查）
+                            boost::system::error_code ec;
+                            // 禁用 Nagle 算法
+                            socket.set_option(websocketpp::lib::asio::ip::tcp::no_delay(true), ec);
+                            if (ec) {
+                                std::cerr << "WssSlotConnClientManager socket set tcp::no_delay failed " << ec.message() << std::endl;
+                            }
+
+                            // 启用 keep-alive
+                            socket.set_option(websocketpp::lib::asio::socket_base::keep_alive(true), ec);
+                            if (ec) {
+                                std::cerr << "WssSlotConnClientManager socket set  keep-alive failed " << ec.message() << std::endl;
+                            }
+
+                            // 设置接收缓冲区
+                            websocketpp::lib::asio::socket_base::receive_buffer_size recv_size(512 * 1024);
+                            socket.set_option(recv_size, ec);
+                            if (ec) {
+                                std::cerr << "WssSlotConnClientManager socket set receive_buffer_size failed " << ec.message() << std::endl;
+                            }
+
+                            // 设置发送缓冲区
+                            websocketpp::lib::asio::socket_base::send_buffer_size send_size(512 * 1024);
+                            socket.set_option(send_size, ec);
+                            if (ec) {
+                                std::cerr << "WssSlotConnClientManager socket set send_buffer_size failed " << ec.message() << std::endl;
+                            }
+                            if (wsgDebug) {
+                               std::cout << "WssSlotConnClientManager done set_tcp parameter success " << std::endl;
+                           }
+                    });
+
+
 
                     for(auto wssIt = wssSlotConnConfigMap.begin(); wssIt != wssSlotConnConfigMap.end(); wssIt++) {
                         wssConnMap[wssIt->first] = std::make_shared<wss_connection_info>();
@@ -93,7 +163,7 @@ namespace wsg {
                 }
             }
             
-           
+
         
             void WssSlotConnClientManager::connectGatewaySlot(const std::shared_ptr<std::string>& connWsgId) {
                 auto findIt = wssSlotConnConfigMap.find(*connWsgId);
@@ -117,23 +187,6 @@ namespace wsg {
                 conn->set_open_handshake_timeout(60*1000);
                 conn->set_close_handshake_timeout(120*1000);
                 conn->set_pong_timeout(60*1000);
-                conn->set_socket_init_handler([](websocketpp::connection_hdl hdl, websocketpp::lib::asio::ssl::stream<
-                                                 websocketpp::lib::asio::ip::tcp::socket>& stream){
-                    websocketpp::lib::asio::ip::tcp::socket& socket = stream.next_layer();
-                    boost::asio::ip::tcp::no_delay no_delay(true);
-                    socket.set_option(no_delay);
-                    
-                    
-                    boost::asio::socket_base::keep_alive keep_alive(true);
-                    socket.set_option(keep_alive);
-                    
-                    boost::asio::socket_base::receive_buffer_size recv_size(512*1024);
-                    socket.set_option(recv_size);
-                    
-                    boost::asio::socket_base::send_buffer_size send_size(512*1024);
-                    socket.set_option(send_size);
-                    
-                });
                 conn->set_ping_handler([connWsgId](websocketpp::connection_hdl hdl, const std::string msg){
                     if (wsgBusSlotDebug) {
                       std::cout << "WssSlotConnClientManager ping handler " << *connWsgId << std::endl;
@@ -156,6 +209,22 @@ namespace wsg {
                     std::cout << "WssSlotConnClientManager connect success " << *connWsgId << std::endl;
                     if (auto conn = weakConn.lock()) {
                         wssConnMap[*connWsgId]->conn = conn;
+                        {
+                            auto& tls_stream = conn->get_socket();
+                            const SSL* ssl_ptr = tls_stream.native_handle(); // 获取 OpenSSL 原生 SSL 指针
+                            const char* cipher_short = SSL_get_cipher(ssl_ptr);
+                            const char* cipher_long = SSL_get_cipher_name(ssl_ptr);
+                            std::cout << "WssSlotConnClientManager connection use TLS cliper name : " << cipher_short << " " << cipher_long << std::endl;
+                            if (wsgBusSlotDebug) {
+                                std::cout << "===== WssSlotConnClientManager supported cliper list =====" << std::endl;
+                                for (int i = 0; ; i++) {
+                                    const char* cipher = SSL_get_cipher_list(ssl_ptr, i);
+                                    if (!cipher) break;
+                                    std::cout << "[" << i << "] " << cipher << std::endl;
+                                }
+                                std::cout << "==============================" << std::endl;
+                            }
+                        }
                     }
                      wssConnMap[*connWsgId]->retryConnectTimes = 0;
                      flushMessageQueue(connWsgId);
