@@ -9,6 +9,48 @@
 
 namespace wsg {
     namespace bus {
+
+
+            std::string customSupportedCipherSuites(const std::string& supportedCipherSuites) {
+                std::vector<std::string> supportedCipherSuitesList;
+                size_t pos = 0;
+                do {
+                    auto end = supportedCipherSuites.find(':', pos);
+                    if (end == std::string::npos) end = supportedCipherSuites.size();
+                    auto cliper = supportedCipherSuites.substr(pos, end - pos);
+                    supportedCipherSuitesList.push_back(cliper);
+                    pos = end + 1;
+                } while (pos < supportedCipherSuites.size());
+
+                //优先的算法
+                std::vector<std::string> preferSuitesList;
+                preferSuitesList.emplace_back("TLS_AES_128_GCM_SHA256");
+
+                std::vector<std::string> orderedSupportedCipherSuites;
+                for (auto preferSuite : preferSuitesList) {
+                    auto findIt = std::find(supportedCipherSuitesList.begin(), supportedCipherSuitesList.end(), preferSuite);
+                    if (findIt != supportedCipherSuitesList.end()) {
+                        orderedSupportedCipherSuites.push_back(preferSuite);
+                    }
+                }
+
+                for (auto remainSuite : supportedCipherSuitesList) {
+                    auto findIt = std::find(orderedSupportedCipherSuites.begin(), orderedSupportedCipherSuites.end(), remainSuite);
+                    if (findIt == orderedSupportedCipherSuites.end()) {
+                        orderedSupportedCipherSuites.push_back(remainSuite);
+                    }
+                }
+
+                std::string customSupportedCipherSuites;
+                for (auto orderedCipherSuite : orderedSupportedCipherSuites) {
+                    customSupportedCipherSuites.append(orderedCipherSuite);
+                    customSupportedCipherSuites.append(":");
+                }
+                customSupportedCipherSuites.resize(customSupportedCipherSuites.size() - 1);
+
+                return  customSupportedCipherSuites;
+            }
+
             void WssSlotConnClientManager::run() {
                 if (wssSlotConnConfigMap.empty()) {
                     return;
@@ -58,27 +100,13 @@ namespace wsg {
                         }
                     }
 
-                    { //设置之定义加密套件顺序
-
+                    { //
                         //TLS1.3 套件
-                        std::string ciphersuites = OSSL_default_ciphersuites();
-                        std::string preferSuites = "";
-                        //调整顺序,  优先AES128提升性能。
-                        {
-                            std::string target = ":TLS_AES_128_GCM_SHA256";
-                            if (ciphersuites.find(target) != std::string::npos) {
-                                preferSuites.append("TLS_AES_128_GCM_SHA256:");
-                                ciphersuites.replace(ciphersuites.find(target), target.size(), "");
-                            }
-                        }
-                        if (!preferSuites.empty()) {
-                            ciphersuites.insert(0, preferSuites);
-                        }
-
+                        std::string customCliperSuites = customSupportedCipherSuites(OSSL_default_ciphersuites());
                         if (wsgBusSlotDebug) {
-                            std::cout << "SSL_CTX_set_ciphersuites " << ciphersuites << std::endl;
+                            std::cout << "SSL_CTX_set_ciphersuites customCliperSuites " << customCliperSuites << std::endl;
                         }
-                        if (SSL_CTX_set_ciphersuites(ctx->native_handle(), ciphersuites.data()) != 1) {
+                        if (SSL_CTX_set_ciphersuites(ctx->native_handle(), customCliperSuites.data()) != 1) {
                             std::cerr << "SSL_CTX_set_ciphersuites error " << std::endl;
                          }
                     }
@@ -124,7 +152,7 @@ namespace wsg {
                                 std::cerr << "WssSlotConnClientManager socket set send_buffer_size failed " << ec.message() << std::endl;
                             }
                             if (wsgDebug) {
-                               std::cout << "WssSlotConnClientManager done set_tcp parameter success " << std::endl;
+                               std::cout << "WssSlotConnClientManager done config tcp parameter success " << std::endl;
                            }
                     });
 
@@ -215,8 +243,8 @@ namespace wsg {
                             const char* cipher_short = SSL_get_cipher(ssl_ptr);
                             const char* cipher_long = SSL_get_cipher_name(ssl_ptr);
                             std::cout << "WssSlotConnClientManager connection use TLS cliper name : " << cipher_short << " " << cipher_long << std::endl;
-                            if (wsgBusSlotDebug) {
-                                std::cout << "===== WssSlotConnClientManager supported cliper list =====" << std::endl;
+                            if (wsgBusSlotDebug && false) {
+                                std::cout << "===== WssSlotConnClientManager supported cliper list ===== " << std::endl;
                                 for (int i = 0; ; i++) {
                                     const char* cipher = SSL_get_cipher_list(ssl_ptr, i);
                                     if (!cipher) break;

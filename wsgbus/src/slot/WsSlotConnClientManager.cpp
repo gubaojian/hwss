@@ -38,17 +38,29 @@ namespace wsg {
                         boost::system::error_code ec;
                         boost::asio::ip::tcp::no_delay no_delay(true);
                         socket.set_option(no_delay, ec);
+                        if (ec) {
+                           std::cerr << "WsSlotConnClientManager socket set tcp::no_delay failed " << ec.message() << std::endl;
+                        }
 
                         boost::asio::socket_base::keep_alive keep_alive(true);
-                        socket.set_option(keep_alive);
+                        socket.set_option(keep_alive, ec);
+                        if (ec) {
+                           std::cerr << "WsSlotConnClientManager socket set tcp keep_alive failed " << ec.message() << std::endl;
+                        }
 
                         boost::asio::socket_base::receive_buffer_size recv_size(512*1024);
-                        socket.set_option(recv_size);
+                        socket.set_option(recv_size, ec);
+                        if (ec) {
+                           std::cerr << "WsSlotConnClientManager socket set tcp receive_buffer_size failed " << ec.message() << std::endl;
+                        }
 
                         boost::asio::socket_base::send_buffer_size send_size(512*1024);
                         socket.set_option(send_size);
+                        if (ec) {
+                           std::cerr << "WsSlotConnClientManager socket set tcp send_buffer_size failed " << ec.message() << std::endl;
+                        }
                         if (wsgDebug) {
-                            std::cout << "WsSlotConnClientManager done set_tcp parameter success " << std::endl;
+                            std::cout << "WsSlotConnClientManager done config tcp parameter success " << std::endl;
                         }
                     });
                 }
