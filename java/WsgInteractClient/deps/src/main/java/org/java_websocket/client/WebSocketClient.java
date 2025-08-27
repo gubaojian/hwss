@@ -244,6 +244,16 @@ public abstract class WebSocketClient extends AbstractWebSocket implements Runna
   }
 
   /**
+   * Update the URI that this WebSocketClient is connected to. when reconnect
+   */
+  public void setURI(URI serverUri) {
+    if (serverUri == null) {
+      throw new IllegalArgumentException();
+    }
+    uri = serverUri;
+  }
+
+  /**
    * Returns the protocol version this channel uses.<br> For more infos see
    * https://github.com/TooTallNate/Java-WebSocket/wiki/Drafts
    *
