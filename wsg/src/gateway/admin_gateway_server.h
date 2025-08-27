@@ -907,7 +907,7 @@ namespace wsg {
                    if (runWssProtocol) {
                       if (loop) {
                           fastSwapQueue.post([this, forwardToAdminMessage] {
-                             handleFastSwapMessage<false, WsgAdminSocketData>(forwardToAdminMessage);
+                             handleFastSwapMessage<true, WsgAdminSocketData>(forwardToAdminMessage);
                           });
                       }
                    } else {
