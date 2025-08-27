@@ -4,6 +4,7 @@
 #define admin_gateway_server_h
 
 #include "gateway_common.h"
+#include "FastSwapQueue.h"
 
 
 using namespace wsg::gateway;
@@ -169,7 +170,7 @@ namespace wsg {
                     //队列是否已有消息。没消息直接发送，发送失败再如队列
                     if (messageQueue != nullptr && !messageQueue->empty()) {  //in backpressure
                         wsg::gateway::WsgMessage wsgMessage = {message, opCode};
-                        messageQueue->push_back(wsgMessage);
+                        messageQueue->emplace_back(wsgMessage);
                         return;
                     }
                     //队列为空，直接发送
@@ -185,7 +186,30 @@ namespace wsg {
                         adminPerSocketData->messageQueue = messageQueue;
                     }
                     wsg::gateway::WsgMessage wsgMessage = {message, opCode};
-                    messageQueue->push_back(wsgMessage);
+                    messageQueue->emplace_back(wsgMessage);
+                }
+
+                template <bool SSL, typename UserData> void enterMessageQueue(uWS::WebSocket<SSL, true, UserData> *adminWs,
+                    const std::shared_ptr<std::string>& message,
+                    const uWS::OpCode& opCode) {
+                    WsgAdminSocketData*  adminPerSocketData = adminWs->getUserData();
+                    std::shared_ptr<std::deque<WsgMessage>> messageQueue = adminPerSocketData->messageQueue;
+
+                    //队列是否已有消息。没消息直接发送，发送失败再如队列
+                    if (messageQueue != nullptr && !messageQueue->empty()) {  //in backpressure
+                        wsg::gateway::WsgMessage wsgMessage = {message, opCode};
+                        messageQueue->emplace_back(wsgMessage);
+                        return;
+                    }
+
+
+                    //发送失败，进入队列
+                    if (messageQueue == nullptr) {
+                        messageQueue = std::make_shared<std::deque<wsg::gateway::WsgMessage>>();
+                        adminPerSocketData->messageQueue = messageQueue;
+                    }
+                    wsg::gateway::WsgMessage wsgMessage = {message, opCode};
+                    messageQueue->emplace_back(wsgMessage);
                 }
 
                 template <bool SSL, typename UserData> void sendStringViewMessageByQueue(uWS::WebSocket<SSL, true, UserData> *adminWs,
@@ -227,7 +251,7 @@ namespace wsg {
                             WsgAdminSocketData* perSocketData = ws->getUserData();
                             ++perSocketData->inMessageCount;
                             const std::string& connId = perSocketData->connId;
-                            auto packMessage = PackProtocol::jsonPackCmdQueryConn(connId, globalConfig->getWsgId());
+                            auto packMessage = PackProtocol::jsonPackCmdQueryConn(connId, globalConfig->getWsgId(), adminGatewayPort);
                             sendMessageByQueue(ws, packMessage, uWS::OpCode::TEXT); //频率很小，文本发送。
                             return true;
                         } else if (message == "PING") { //help for debug
@@ -297,14 +321,13 @@ namespace wsg {
                 template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true, UserData> *ws) {
                     WsgAdminSocketData* perSocketData = ws->getUserData();
                     std::shared_ptr<std::deque<WsgMessage>> messages = perSocketData->messageQueue;
-                    if (messages == nullptr) {
+                    if (messages == nullptr || messages->empty()) {
                         return;
                     }
                     if (wsgDebug) {
                         std::cout << "admin server gateway queue size " << messages->size() << " connId " << perSocketData->connId
                         << " role " << role_to_string(perSocketData->role) << std::endl;
                     }
-
                     std::vector<uWS::uWSMessage> batchMessages;
                     batchMessages.reserve(SEND_BATCH_MESSAGE_SIZE);
                     while (!messages->empty()) {
@@ -315,8 +338,10 @@ namespace wsg {
                         if (messages->size() < batchSize) {
                             batchSize = messages->size();
                         }
+                        size_t messageBytesSize = 0;
                         for (int i=0; i<batchSize; i++) {
-                            auto sourceMessage = messages->at(i);
+                            auto& sourceMessage = messages->at(i);
+                            messageBytesSize += sourceMessage.msg->size();
                             uWS::uWSMessage uMessage{*sourceMessage.msg, sourceMessage.opCode};
                             batchMessages.push_back(uMessage);
                         }
@@ -624,9 +649,6 @@ namespace wsg {
                     1000, 1*1000);  //1s更新一次。
                 }
 
-
-               
-
                 // wss协议，ssl连接
                 void runWssApp() {
                     startPingPongForAdminTimer<true, WsgAdminSocketData>();
@@ -639,8 +661,8 @@ namespace wsg {
 #ifndef _WIN32
                     //admin 连接数量不会太多，主要追求吞吐量，大buffer适合高频率消息。
                     app.preOpen([](struct us_socket_context_t *context, LIBUS_SOCKET_DESCRIPTOR fd) -> LIBUS_SOCKET_DESCRIPTOR {
-                        int send_buf_size = 2*1024*1024;
-                        int recv_buf_size = 2*1024*1024;
+                        int send_buf_size = 1024*1024;
+                        int recv_buf_size = 1024*1024;
                         if (setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &send_buf_size, sizeof(send_buf_size)) == -1) {
                             std::cout << fd << "admin gateway send_buf_size error " << send_buf_size << std::endl;
                         }
@@ -690,6 +712,7 @@ namespace wsg {
                         }
                     }).listen((int)globalConfig->getAdminGatewayPort(), [this](auto *listen_socket) {
                         loop = uWS::Loop::get();
+                        initFastSwapQueueConsumeFunc();
                         if (listen_socket) {
                            std::cout << "admin gateway server Start Success" << std::endl;
                         } else {
@@ -701,7 +724,7 @@ namespace wsg {
                 //ws协议，非ssl连接
                 void runWsApp() {
                     startPingPongForAdminTimer<false, WsgAdminSocketData>();
-                     startUpdateClockTimeTimer<false,  WsgAdminSocketData>();
+                    startUpdateClockTimeTimer<false,  WsgAdminSocketData>();
                     auto app = uWS::App({
                         /* There are example certificates in uWebSockets.js repo */
                         .key_file_name = "",
@@ -712,8 +735,8 @@ namespace wsg {
 #ifndef _WIN32
                     //admin 连接数量不会太多，主要追求吞吐量，大buffer适合高频率消息。
                     app.preOpen([](struct us_socket_context_t *context, LIBUS_SOCKET_DESCRIPTOR fd) -> LIBUS_SOCKET_DESCRIPTOR {
-                        int send_buf_size = 2*1024*1024;
-                        int recv_buf_size = 2*1024*1024;
+                        int send_buf_size = 1024*1024;
+                        int recv_buf_size = 1024*1024;
                         if (setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &send_buf_size, sizeof(send_buf_size)) == -1) {
                             std::cout << fd << "admin gateway send_buf_size error " << send_buf_size << std::endl;
                         }
@@ -764,6 +787,7 @@ namespace wsg {
                         }
                     }).listen((int)globalConfig->getAdminGatewayPort(), [this](auto *listen_socket) {
                         loop = uWS::Loop::get();
+                        initFastSwapQueueConsumeFunc();
                         if (listen_socket) {
                            std::cout << "admin gateway server Start Success" << std::endl;
                         } else {
@@ -773,8 +797,9 @@ namespace wsg {
                 }
             public:
                  void runApp() {
-                    wsg::gateway::gatewayAdminSecondClockTime =  std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-                    adminFinderService = std::make_shared<wsg::gateway::AdminFinderService>();
+                     wsg::gateway::gatewayAdminSecondClockTime =  std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+                     adminFinderService = std::make_shared<wsg::gateway::AdminFinderService>();
+                     adminGatewayPort = std::to_string(globalConfig->getAdminGatewayPort());
                      if (!globalConfig->getAdminGatewayIpWhitelist().empty()) {
                          auto&  patterns = globalConfig->getAdminGatewayIpWhitelist();
                          for (auto pattern : patterns) {
@@ -840,29 +865,68 @@ namespace wsg {
                     }
                     sendMessageByQueue(adminWs, forwardToAdminMessage->message, uWS::OpCode::BINARY);
                }
+            private:
+                void initFastSwapQueueConsumeFunc() {
+                    if (runWssProtocol) {
+                        if (loop) {
+                            fastSwapQueue.setConsumeTasksFunc([this] {
+                                loop->defer([this] {
+                                   fastSwapQueue.consumeTasks();
+                                    flushFastSwapMessage<true, WsgAdminSocketData>();
+                                });
+                            });
+                        }
+                    } else {
+                        if (loop) {
+                            fastSwapQueue.setConsumeTasksFunc([this] {
+                                loop->defer([this] {
+                                    fastSwapQueue.consumeTasks();
+                                    flushFastSwapMessage<false, WsgAdminSocketData>();
+                                });
+                            });
+                        }
+                    }
+                }
+
+               template <bool SSL, typename UserData> void flushFastSwapMessage() {
+                    auto&  serverConnIdWsMap = adminFinderService->serverConnIdWsMap;
+                    for (auto it = serverConnIdWsMap.begin(); it != serverConnIdWsMap.end(); ++it) {
+                        uWS::WebSocket<SSL, true, UserData>* adminWs = (uWS::WebSocket<SSL, true, UserData> *)it->second;
+                        handleDrain(adminWs);
+                    }
+                }
+                template <bool SSL, typename UserData> void handleFastSwapMessage(const std::shared_ptr<wsg::gateway::ForwardToAdminMessage>& forwardToAdminMessage) {
+                    auto* adminWs = (uWS::WebSocket<SSL, true, UserData> *)findHandleAdmin< SSL, UserData>(*(forwardToAdminMessage->appId), forwardToAdminMessage->connIdHash);
+                    if (adminWs == nullptr) {
+                        return;
+                    }
+                    enterMessageQueue(adminWs, forwardToAdminMessage->message, uWS::OpCode::BINARY);
+                }
             public:
                void postMessage(const std::shared_ptr<wsg::gateway::ForwardToAdminMessage>& forwardToAdminMessage) {
                    if (runWssProtocol) {
                       if (loop) {
-                        loop->defer([this, forwardToAdminMessage] {
-                            handlePostMessage<true, WsgAdminSocketData>(forwardToAdminMessage);
-                        });
+                          fastSwapQueue.post([this, forwardToAdminMessage] {
+                             handleFastSwapMessage<false, WsgAdminSocketData>(forwardToAdminMessage);
+                          });
                       }
                    } else {
                       if (loop) {
-                        loop->defer([this, forwardToAdminMessage] {
-                            handlePostMessage<false, WsgAdminSocketData>(forwardToAdminMessage);
-                        });
+                          fastSwapQueue.post([this, forwardToAdminMessage] {
+                             handleFastSwapMessage<false, WsgAdminSocketData>(forwardToAdminMessage);
+                          });
                       }
                    }
                }
             private:
+               std::string adminGatewayPort;
                bool runWssProtocol = false;
                std::hash<std::string> stringHash;
                std::shared_ptr<wsg::gateway::AdminFinderService> adminFinderService;
                uWS::Loop *loop = nullptr;
                IpMatcherPcre2 adminIpWhitelist;
                IpMatcherPcre2 diagnosticToolIpWhitelist;
+               FastSwapQueue fastSwapQueue = FastSwapQueue(false);
         };
 
   }

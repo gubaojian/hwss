@@ -166,7 +166,7 @@ namespace wsg {
                         WsgSlotSocketData *perSocketData = ws->getUserData();
                         ++perSocketData->inMessageCount;
                         const std::string &connId = perSocketData->connId;
-                        auto packMessage = PackProtocol::jsonPackCmdQueryConn(connId, globalConfig->getWsgId());
+                        auto packMessage = PackProtocol::jsonPackCmdQueryConn(connId, globalConfig->getWsgId(), slotGatewayPort);
                         auto status = ws->send(*packMessage, uWS::OpCode::TEXT);
                         ++perSocketData->outMessageCount;
                         return true;
@@ -630,6 +630,7 @@ namespace wsg {
                     std::chrono::system_clock::now().time_since_epoch()).count();
                 slotFinderService = std::make_shared<wsg::gateway::SlotFinderService>();
                 slotFinderService->slotConnIds  = std::make_shared<std::vector<std::string>>();
+                slotGatewayPort = std::to_string(globalConfig->getSlotGatewayPort());
                 if (!globalConfig->getSlotGatewayIpWhitelist().empty()) {
                     auto&  patterns = globalConfig->getSlotGatewayIpWhitelist();
                     for (auto pattern : patterns) {
@@ -672,6 +673,7 @@ namespace wsg {
             }
 
         private:
+            std::string slotGatewayPort;
             bool runWssProtocol = false;
             std::hash<std::string> stringHash;
             uWS::Loop *loop = nullptr;

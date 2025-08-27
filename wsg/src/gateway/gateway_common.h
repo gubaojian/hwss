@@ -41,6 +41,8 @@
 #endif
 
 
+//小消息合并，提升IO吞吐率。
+#define SEND_BATCH_MESSAGE_SIZE  128
 
 extern std::shared_ptr<wsg::config::Config> globalConfig;
 extern std::shared_ptr<wsg::config::ConfigFinder> configFinder;
@@ -73,7 +75,7 @@ namespace wsg {
 
         namespace forward {
             void forwardMessageToAdmin(std::shared_ptr<wsg::gateway::ForwardToAdminMessage>& forwardMessage);
-            void forwardMessageToClient(std::shared_ptr<wsg::gateway::ForwardToClientMessage>& forwardToClientMessag);
+            void forwardMessageToClient(std::shared_ptr<wsg::gateway::ForwardToClientMessage>& forwardToClientMessage);
         }
 
 

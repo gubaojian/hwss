@@ -23,8 +23,6 @@
   #define UWS_USE_SIMDUTF 1
 #endif
 
-#define SEND_BATCH_MESSAGE_SIZE  32
-
 
 
 #endif

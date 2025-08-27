@@ -23,7 +23,7 @@ namespace wsg {
                     pos = -1;
                 }
                 size_t kpos = kv.find('=');
-                if (kpos > 0) {
+                if (kpos != std::string::npos) {
                     params[kv.substr(0, kpos)] = kv.substr(kpos+1, kv.length() - kpos - 1);
                 }
             } while (pos > 0);

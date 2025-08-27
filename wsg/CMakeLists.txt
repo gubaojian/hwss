@@ -186,6 +186,7 @@ set(WSG_COMMON_SOURCES
       src/config/wsg_config_finder.h
       src/config/wsg_config_parser.h
       src/config/wsg_config_parser.cc
+      src/gateway/admin_gateway_server.h
 )
 
 

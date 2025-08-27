@@ -156,7 +156,7 @@ namespace wsg {
                             WsgPusherSocketData* perSocketData = ws->getUserData();
                             ++perSocketData->inMessageCount;
                             const std::string& connId = perSocketData->connId;
-                            auto packMessage = PackProtocol::jsonPackCmdQueryConn(connId, globalConfig->getWsgId());
+                            auto packMessage = PackProtocol::jsonPackCmdQueryConn(connId, globalConfig->getWsgId(), pusherGatewayPort);
                             auto status = ws->send(*packMessage, uWS::OpCode::TEXT);
                             ++perSocketData->outMessageCount;
                             return true;
@@ -656,7 +656,7 @@ namespace wsg {
              void runApp() {
                  wsg::gateway::gatewayPusherSecondClockTime =  std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
                  pusherFinderService = std::make_shared<wsg::gateway::PusherFinderService>();
-
+                 pusherGatewayPort = std::to_string(globalConfig->getPusherGatewayPort());
                  if (!globalConfig->getPusherGatewayIpWhitelist().empty()) {
                      auto&  patterns = globalConfig->getPusherGatewayIpWhitelist();
                      for (auto pattern : patterns) {
@@ -697,6 +697,7 @@ namespace wsg {
                  }
              }
          private:
+             std::string pusherGatewayPort;
              bool runWssProtocol = false;
              uWS::Loop *loop = nullptr;
              std::shared_ptr<wsg::gateway::PusherFinderService> pusherFinderService;

@@ -57,27 +57,30 @@ namespace wsg {
            std::shared_ptr<std::string> autoPackText(const std::string_view &message,
                                                      const std::string &connId,
                                                      const std::string &wsgId,
+                                                     const std::string& port,
                                                      const std::string &uid) {
                if (enableBinaryKV) {
-                   return binaryKVPackText(message, connId, wsgId, uid);
+                   return binaryKVPackText(message, connId, wsgId, port, uid);
                }
-               return jsonPackText(message, connId, wsgId, uid);
+               return jsonPackText(message, connId, wsgId, port, uid);
            }
 
            std::shared_ptr<std::string> autoPackBinary(const std::string_view &message,
                                                        const std::string &connId,
                                                        const std::string &wsgId,
+                                                       const std::string& port,
                                                        const std::string &uid) {
                if (enableBinaryKV) {
-                   return binaryKVPackBinary(message, connId, wsgId, uid);
+                   return binaryKVPackBinary(message, connId, wsgId, port, uid);
                }
-               return jsonPackBinary(message, connId, wsgId, uid);
+               return jsonPackBinary(message, connId, wsgId, port, uid);
            }
 
         private:
           std::shared_ptr<std::string> jsonPackText(const std::string_view &message,
                                                      const std::string &connId,
                                                      const std::string &wsgId,
+                                                     const std::string& port,
                                                      const std::string &uid) {
                 yyjson_alc alc;
                 char *jsonBuf = (char *) encodeJsonBuffer.get();
@@ -87,6 +90,7 @@ namespace wsg {
                 yyjson_mut_val *jsonRoot = yyjson_mut_obj(doc);
                 yyjson_mut_doc_set_root(doc, jsonRoot);
                 yyjson_mut_obj_add_strn(doc, jsonRoot, "wsgId", wsgId.data(), wsgId.size());
+                yyjson_mut_obj_add_strn(doc, jsonRoot, "port", port.data(), port.size());
                 yyjson_mut_obj_add_strn(doc, jsonRoot, "connId", connId.data(),
                                         connId.size());
                if (!uid.empty()) {
@@ -111,6 +115,7 @@ namespace wsg {
             std::shared_ptr<std::string> jsonPackBinary(const std::string_view &message,
                                                         const std::string &connId,
                                                         const std::string &wsgId,
+                                                        const std::string& port,
                                                         const std::string &uid) {
                 unsigned char *in = (unsigned char *) message.data();
                 unsigned char *out = (unsigned char *) encodeBase64Buffer.get();
@@ -128,12 +133,13 @@ namespace wsg {
 
 
                 yyjson_mut_obj_add_strn(doc, jsonRoot, "wsgId", wsgId.data(), wsgId.size());
+                yyjson_mut_obj_add_strn(doc, jsonRoot, "port", port.data(), port.size());
                 yyjson_mut_obj_add_strn(doc, jsonRoot, "connId", connId.data(),
                                         connId.size());
-               if (!uid.empty()) {
+                if (!uid.empty()) {
                    yyjson_mut_obj_add_strn(doc, jsonRoot, "uid", uid.data(),
                                                           uid.size());
-               }
+                }
                 yyjson_mut_obj_add_str(doc, jsonRoot, "action", "binary");
                 yyjson_mut_obj_add_strn(doc, jsonRoot, "msg", (const char *) out, base64Len);
 
@@ -152,6 +158,7 @@ namespace wsg {
            std::shared_ptr<std::string> binaryKVPackText(const std::string_view &message,
                                                          const std::string &connId,
                                                          const std::string &wsgId,
+                                                         const std::string& port,
                                                          const std::string &uid) {
                char *buffer = (char *) kvEncodeBuffer.get();
                Output output(buffer, 0);
@@ -164,6 +171,9 @@ namespace wsg {
                // 注意k不要重复，unpack中增加相应处理方法。
                output.writeByte('w');
                output.writeBinary(wsgId);
+
+               output.writeByte('p');
+               output.writeBinary(port);
 
                output.writeByte('c');
                output.writeBinary(connId);
@@ -183,8 +193,9 @@ namespace wsg {
            }
 
            std::shared_ptr<std::string> binaryKVPackBinary(const std::string_view &message,
-                                                    const std::string &connId,
+                                                     const std::string &connId,
                                                      const std::string &wsgId,
+                                                     const std::string &port,
                                                      const std::string &uid) {
                char *buffer = (char *) kvEncodeBuffer.get();
                Output output(buffer, 0);
@@ -197,6 +208,9 @@ namespace wsg {
                // 注意k不要重复，unpack中增加相应处理方法。
                output.writeByte('w');
                output.writeBinary(wsgId);
+
+               output.writeByte('p');
+               output.writeBinary(port);
 
                output.writeByte('c');
                output.writeBinary(connId);
@@ -218,7 +232,8 @@ namespace wsg {
 
 
         public:
-            std::shared_ptr<std::string> jsonPackOnOpenEvent(const std::string &connId, const std::string &wsgId, const std::string &uid) {
+            std::shared_ptr<std::string> jsonPackOnOpenEvent(const std::string &connId,
+                const std::string &wsgId,  const std::string &port, const std::string &uid) {
                 yyjson_alc alc;
                 char *jsonBuf = (char *) encodeJsonBuffer.get();
                 yyjson_alc_pool_init(&alc, jsonBuf, poolBufferSize);
@@ -227,6 +242,7 @@ namespace wsg {
                 yyjson_mut_val *jsonRoot = yyjson_mut_obj(doc);
                 yyjson_mut_doc_set_root(doc, jsonRoot);
                 yyjson_mut_obj_add_strn(doc, jsonRoot, "wsgId", wsgId.data(), wsgId.size());
+                yyjson_mut_obj_add_strn(doc, jsonRoot, "port", port.data(), port.size());
                 yyjson_mut_obj_add_strn(doc, jsonRoot, "connId", connId.data(),
                                         connId.size());
                 if (!uid.empty()) {
@@ -246,7 +262,8 @@ namespace wsg {
                 return packMessage;
             }
 
-            std::shared_ptr<std::string> jsonPackOnCloseEvent(const std::string &connId, const std::string &wsgId, const std::string &uid) {
+            std::shared_ptr<std::string> jsonPackOnCloseEvent(const std::string &connId,
+                const std::string &wsgId, const std::string &port, const std::string &uid) {
                 yyjson_alc alc;
                 char *jsonBuf = (char *) encodeJsonBuffer.get();
                 yyjson_alc_pool_init(&alc, jsonBuf, poolBufferSize);
@@ -255,6 +272,7 @@ namespace wsg {
                 yyjson_mut_val *jsonRoot = yyjson_mut_obj(doc);
                 yyjson_mut_doc_set_root(doc, jsonRoot);
                 yyjson_mut_obj_add_strn(doc, jsonRoot, "wsgId", wsgId.data(), wsgId.size());
+                yyjson_mut_obj_add_strn(doc, jsonRoot, "port", port.data(), port.size());
                 yyjson_mut_obj_add_strn(doc, jsonRoot, "connId", connId.data(),
                                         connId.size());
                 if (!uid.empty()) {
@@ -276,7 +294,8 @@ namespace wsg {
 
         public:
             static std::shared_ptr<std::string> jsonPackCmdQueryConn(const std::string &connId,
-                                                                     const std::string &wsgId) {
+                                                                     const std::string &wsgId,
+                                                                     const std::string &port) {
                 yyjson_alc alc;
                 char *jsonBuf = (char *) encodeJsonBuffer.get();
                 yyjson_alc_pool_init(&alc, jsonBuf, poolBufferSize);
@@ -285,6 +304,7 @@ namespace wsg {
                 yyjson_mut_val *jsonRoot = yyjson_mut_obj(doc);
                 yyjson_mut_doc_set_root(doc, jsonRoot);
                 yyjson_mut_obj_add_strn(doc, jsonRoot, "wsgId", wsgId.data(), wsgId.size());
+                yyjson_mut_obj_add_strn(doc, jsonRoot, "port", port.data(), port.size());
                 yyjson_mut_obj_add_strn(doc, jsonRoot, "connId", connId.data(),
                                         connId.size());
                 yyjson_mut_obj_add_str(doc, jsonRoot, "action", "cmdQueryConnInfo");

@@ -10,7 +10,6 @@
 #include "gateway/slot_gateway_server.h"
 
 
-
 std::shared_ptr<wsg::config::Config> globalConfig;
 std::shared_ptr<wsg::config::ConfigFinder> configFinder;
 
@@ -29,9 +28,9 @@ namespace wsg {
                 }
             }
 
-            void forwardMessageToClient(std::shared_ptr<wsg::gateway::ForwardToClientMessage>& forwardToClientMessag) {
+            void forwardMessageToClient(std::shared_ptr<wsg::gateway::ForwardToClientMessage>& forwardToClientMessage) {
                 if (clientGatewayServer) {
-                   clientGatewayServer->postMessage(forwardToClientMessag);
+                   clientGatewayServer->postMessage(forwardToClientMessage);
                 }
             }
         }
@@ -52,6 +51,7 @@ int main(int argc, const char * argv[]) {
 
     if(useDebugConfig) {
         FLAGS_config_file = "/Users/efurture/hwssgit/wsg/wsg_config.json";
+        FLAGS_config_file = "/Users/efurture/hwssgit/test/wsg/wsg_config.json";
     }
 
     std::cout << "default config file: " << FLAGS_config_file << std::endl;
@@ -80,7 +80,6 @@ int main(int argc, const char * argv[]) {
         std::cout << e.what() << std::endl;
         return 0;
     }
-
 
     clientGatewayServer = std::make_shared<ClientGatewayServer>();
     adminGatewayServer = std::make_shared<AdminGatewayServer>();

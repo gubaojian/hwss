@@ -55,7 +55,6 @@ namespace wsg {
         };  
 
         class ClientGatewayServer {
-
             private:
                 template <bool SSL> void failedUpgrade(uWS::HttpResponse<SSL> *res, const std::string& msg){
                     if constexpr (wsgDebug) {
@@ -85,15 +84,13 @@ namespace wsg {
 
                 /**
                  * glic内存分配有缓存，程序释放了内存，但glibc缓存了，未归还给系统，
-                 * 定期trim一次，把缓存内存归还给系统。
+                 * 定期trim一次，5分钟一次，把缓存内存归还给系统。
                  **/
                 void wsgTrimHeapMemory() {
                     #ifdef __GLIBC__
                         malloc_trim(0);
                     #endif
                 }
-
-
 
                 inline void* findClientWs(const std::string& connId) const {
                     auto clientWsIt = clientFinderService->clientConnIdWsMap.find(connId);
@@ -412,7 +409,8 @@ namespace wsg {
                             WsgClientSocketData* perSocketData = ws->getUserData();
                             ++perSocketData->inMessageCount;
                             const std::string& connId = perSocketData->connId;
-                            auto packMessage = PackProtocol::jsonPackCmdQueryConn(connId, globalConfig->getWsgId());
+                            auto packMessage = PackProtocol::jsonPackCmdQueryConn(connId,
+                                globalConfig->getWsgId(), clientGatewayPort);
                             auto status = ws->send(*packMessage, uWS::OpCode::TEXT);
                             WsgClientSocketData* clientPerSocketData = ws->getUserData();
                             ++clientPerSocketData->outMessageCount;
@@ -438,6 +436,7 @@ namespace wsg {
                                     message,
                                     connId,
                                     globalConfig->getWsgId(),
+                                    clientGatewayPort,
                                     perSocketData->uid
                                 );
                         } else if(opCode == uWS::OpCode::BINARY) {
@@ -445,6 +444,7 @@ namespace wsg {
                                  message,
                                  connId,
                                  globalConfig->getWsgId(),
+                                 clientGatewayPort,
                                  perSocketData->uid
                             );
                         }
@@ -459,6 +459,7 @@ namespace wsg {
                         auto forwardMessage = std::make_shared<wsg::gateway::ForwardToAdminMessage>();
                         forwardMessage->message = jsonProtocolPacker.jsonPackOnOpenEvent(connId,
                                 globalConfig->getWsgId(),
+                                clientGatewayPort,
                                 perSocketData->uid
                             );
                         forwardMessage->appId = perSocketData->appId;
@@ -471,6 +472,7 @@ namespace wsg {
                         auto forwardMessage = std::make_shared<wsg::gateway::ForwardToAdminMessage>();
                         forwardMessage->message = jsonProtocolPacker.jsonPackOnCloseEvent(connId,
                                 globalConfig->getWsgId(),
+                                clientGatewayPort,
                                 perSocketData->uid
                             );
                         forwardMessage->appId = perSocketData->appId;
@@ -783,7 +785,7 @@ namespace wsg {
                     auto app = uWS::SSLApp({
                         .key_file_name = globalConfig->getClientGatewayKeyFileName().c_str(),
                         .cert_file_name = globalConfig->getClientGatewayCertFileName().c_str(),
-                        .passphrase = globalConfig->getClientGatewayPassphrase().c_str()
+                        .passphrase = globalConfig->getClientGatewayPassphrase().c_str(),
                     });
                     sslApp = &app;
                     app.any("/*", [](auto *res, auto */*req*/) {
@@ -899,7 +901,7 @@ namespace wsg {
             public:
                 void runApp() {
                     wsg::gateway::gatewayClientSecondClockTime =  std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-
+                    clientGatewayPort = std::to_string(globalConfig->getClientGatewayPort());
                     if (!globalConfig->getClientGatewayIpWhitelist().empty()) {
                         auto&  patterns = globalConfig->getClientGatewayIpWhitelist();
                         for (auto pattern : patterns) {
@@ -1017,6 +1019,7 @@ namespace wsg {
                    }
                }
             private:
+               std::string clientGatewayPort;
                bool runWssProtocol = false;
                PackProtocol jsonProtocolPacker;
                std::hash<std::string> stringHash;
