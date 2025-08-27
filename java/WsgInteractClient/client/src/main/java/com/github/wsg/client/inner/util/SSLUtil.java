@@ -17,6 +17,9 @@ import java.util.Arrays;
 import java.util.List;
 
 public class SSLUtil {
+    public static boolean SSL_DEBUG = false;
+    public static boolean ENBALE_ADJUST_SSL_CLIPER_ORDER =   true;
+    private static  String[] adjustCipherSuites = null;
 
     public static SSLSocketFactory createCustomSslSocketFactory(ConnConfig connConfig) {
         if (connConfig.getCertFileUrl() == null) {
@@ -79,10 +82,63 @@ public class SSLUtil {
                     systemTrustManager,
                     customTrustManager
             )}, null);
-            return sslContext.getSocketFactory();
+            SSLSocketFactory sslSocketFactory = sslContext.getSocketFactory();
+            if (SSL_DEBUG) {
+                System.out.println("默认支持加密套件如下：");
+                System.out.println(Arrays.toString(sslSocketFactory.getSupportedCipherSuites()));
+            }
+            initAdjustCipherSuites(sslSocketFactory);
+            return sslSocketFactory;
         } catch (Exception e) {
            throw new RuntimeException("error create custom SSL SocketFactory" + e.getMessage(),  e);
         }
+    }
+
+    /**
+     * 指定加密算法使用顺序，优先使用 TLS_AES_128_GCM_SHA256，优化大数据量的传输性能。
+     * */
+    private static void initAdjustCipherSuites(SSLSocketFactory sslSocketFactory) {
+        if (adjustCipherSuites != null) {
+            if (SSL_DEBUG) {
+                System.out.println("调整后加密套件顺序如下：");
+                System.out.println(Arrays.toString(adjustCipherSuites));
+            }
+            return;
+        }
+        if (!ENBALE_ADJUST_SSL_CLIPER_ORDER) {
+            return;
+        }
+        String[] supportCipherSuites = sslSocketFactory.getSupportedCipherSuites();
+        List<String> defaultSupportCipherSuitesList = Arrays.asList(supportCipherSuites);
+
+        //TLS1.3 默认顺序：TLS_AES_256_GCM_SHA384, TLS_AES_128_GCM_SHA256, TLS_CHACHA20_POLY1305_SHA256
+        //优先使用 TLS_AES_128_GCM_SHA256 的算法，提示大数据量数据交互速度，
+        final List<String> orderedCipherSuitesList = new ArrayList<>();
+        orderedCipherSuitesList.add("TLS_AES_128_GCM_SHA256");
+
+        List<String> supportCipherSuitesList = new ArrayList<>();
+        
+        //按预先排好的顺序添加。
+        for(String orderedCipherSuite : orderedCipherSuitesList) {
+             if (defaultSupportCipherSuitesList.contains(orderedCipherSuite)) {
+                  supportCipherSuitesList.add(orderedCipherSuite);
+             }
+        }
+
+        for(String cipherSuite: supportCipherSuites) {
+            if (!supportCipherSuitesList.contains(cipherSuite)) {
+                supportCipherSuitesList.add(cipherSuite);
+            }
+        }
+        adjustCipherSuites = supportCipherSuitesList.toArray(new String[0]);
+        if (SSL_DEBUG) {
+            System.out.println("调整后加密套件顺序如下：");
+            System.out.println(Arrays.toString(adjustCipherSuites));
+        }
+    }
+
+    public static String[] getAdjustCipherSuites() {
+        return adjustCipherSuites;
     }
 
     private static  class CustomTrustTrustManager implements X509TrustManager {
