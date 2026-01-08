@@ -1,10 +1,13 @@
 package com.github.wsg.client.inner;
 
-import com.github.wsg.client.ProtocolConstant;
+import com.github.wsg.client.WsgProtocolConstant;
 import com.github.wsg.client.ConnConfig;
 import com.github.wsg.client.inner.protocol.PackerProtocol;
 import com.github.wsg.client.inner.protocol.UnPackerProtocol;
 import com.github.wsg.client.inner.protocol.io.ThreadLocalSharedBuffer;
+import com.github.wsg.client.message.domain.BinaryMessage;
+import com.github.wsg.client.message.domain.CloseMessage;
+import com.github.wsg.client.message.domain.TextMessage;
 import org.java_websocket.WebSocket;
 import org.java_websocket.WebSocketImpl;
 import com.github.wsg.client.OnMessageListener;
@@ -46,6 +49,7 @@ public class AdminInteractClient extends WebSocketConnClient {
 
     @Override
     public void onOpen(ServerHandshake serverHandshake) {
+        super.onOpen(serverHandshake);
         synchronized (cacheQueue) {
             for(byte[] packMessage : cacheQueue) {
                 sendPackBinaryMessage(packMessage);
@@ -94,7 +98,7 @@ public class AdminInteractClient extends WebSocketConnClient {
 
     @Override
     public void onClose(int i, String s, boolean b) {
-        System.out.println(this + " AdminInteractClient connection close "  + s);
+        System.out.println(this + " AdminInteractClient connection close "  + s + i + " " + b);
         if (!isShutdown) {
             connectLatter();
         }
@@ -129,25 +133,25 @@ public class AdminInteractClient extends WebSocketConnClient {
         if (isShutdown()) {
             return;
         }
-        String action = (String) source.get(ProtocolConstant.ACTION);
-        if (ProtocolConstant.ACTION_TEXT_MSG.equals(action)) {
-            String message = (String) source.get(ProtocolConstant.MSG);
+        String action = (String) source.get(WsgProtocolConstant.ACTION);
+        if (WsgProtocolConstant.ACTION_TEXT_MSG.equals(action)) {
+            String message = (String) source.get(WsgProtocolConstant.MSG);
             innerOnMessageListener.onTextMessage(message, source);
-        } else if (ProtocolConstant.ACTION_BINARY_MSG.equals(action)) {
-            byte[] binaryMessage = (byte[]) source.get(ProtocolConstant.MSG);
+        } else if (WsgProtocolConstant.ACTION_BINARY_MSG.equals(action)) {
+            byte[] binaryMessage = (byte[]) source.get(WsgProtocolConstant.MSG);
             innerOnMessageListener.onBinaryMessage(binaryMessage, source);
-        } else if (ProtocolConstant.ACTION_ON_OPEN.equals(action)) {
-            String connId = (String) source.get(ProtocolConstant.CONNID);
+        } else if (WsgProtocolConstant.ACTION_ON_OPEN.equals(action)) {
+            String connId = (String) source.get(WsgProtocolConstant.CONNID);
             innerOnMessageListener.onOpen(connId, source);
-        } else if (ProtocolConstant.ACTION_ON_CLOSE.equals(action)) {
-            String connId = (String) source.get(ProtocolConstant.CONNID);
+        } else if (WsgProtocolConstant.ACTION_ON_CLOSE.equals(action)) {
+            String connId = (String) source.get(WsgProtocolConstant.CONNID);
             innerOnMessageListener.onClose(connId, source);
         }
     }
 
 
     private Executor getExecutorForMessage(Map<String,Object> source) {
-        String connId = (String) source.get(ProtocolConstant.CONNID);
+        String connId = (String) source.get(WsgProtocolConstant.CONNID);
         if (connId != null) {
             int index = Math.abs(connId.hashCode()% bizMessageExecutor.size());
             Executor executor = bizMessageExecutor.get(index);
@@ -194,30 +198,27 @@ public class AdminInteractClient extends WebSocketConnClient {
         close();
     }
 
-    public void sendTextMessage(String wsgId, String connId, String message) {
+    public void sendTextMessage(TextMessage text) {
         if (isShutdown()) {
             return;
         }
-        ThreadLocalSharedBuffer packMessage = packerProtocol.packText(wsgId, connId, message);
+        ThreadLocalSharedBuffer packMessage = packerProtocol.packText(text);
         sendPackMessage(packMessage);
     }
 
-    public void sendPackBinaryMessage(String wsgId, String connId, byte[] message) {
+    public void sendPackBinaryMessage(BinaryMessage binary) {
         if (isShutdown()) {
             return;
         }
-        ThreadLocalSharedBuffer packMessage = packerProtocol.packBinary(wsgId, connId, message);
+        ThreadLocalSharedBuffer packMessage = packerProtocol.packBinary(binary);
         sendPackMessage(packMessage);
     }
 
-    public void closeWsgClientConn(String wsgId, String connId, String reason) {
+    public void closeWsgClientConn(CloseMessage closeMsg) {
         if (!isShutdown()) {
             return;
         }
-        if (reason == null || reason.isEmpty()) {
-            reason = " close ws by admin";
-        }
-        byte[] packMessage = packerProtocol.packJsonClose(wsgId, connId, reason);
+        byte[] packMessage = packerProtocol.packJsonClose(closeMsg);
         sendPackMessage(packMessage);
     }
 

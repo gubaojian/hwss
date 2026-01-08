@@ -19,6 +19,16 @@ std::shared_ptr<PusherGatewayServer> pusherGatewayServer;
 std::shared_ptr<SlotGatewayServer> slotGatewayServer;
 
 
+void printOpenSSLError() {
+    unsigned long errCode;
+    char errMsg[256];
+
+    while ((errCode = ERR_get_error()) != 0) {
+        ERR_error_string_n(errCode, errMsg, sizeof(errMsg));
+        std::cerr << "OpenSSL Error: " << errMsg << std::endl;
+    }
+}
+
 namespace wsg {
     namespace gateway {
         namespace forward {
@@ -49,10 +59,10 @@ int main(int argc, const char * argv[]) {
     gflags::ParseCommandLineFlags(&argc, const_cast<char***>(&argv), false);
     std::srand((int)time(nullptr));
 
-    if(useDebugConfig) {
+    //if(useDebugConfig) {
         FLAGS_config_file = "/Users/efurture/hwssgit/wsg/wsg_config.json";
-        FLAGS_config_file = "/Users/efurture/hwssgit/test/wsg/wsg_config.json";
-    }
+        FLAGS_config_file = "/Users/efurture/hwssgit/test/wsg/wss/wsg_config.json";
+    //}
 
     std::cout << "default config file: " << FLAGS_config_file << std::endl;
     auto configFileName = FLAGS_config_file;
@@ -89,14 +99,14 @@ int main(int argc, const char * argv[]) {
     std::thread adminThread([] {
         adminGatewayServer->runApp();
     });
-    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
     std::thread pusherThread([] {
         if (!globalConfig->getPushers().empty()) {
             pusherGatewayServer->runApp();
         }
     });
     if (!globalConfig->getPushers().empty()) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
 
     std::thread slotThread([] {
@@ -106,7 +116,7 @@ int main(int argc, const char * argv[]) {
     });
 
     if (!globalConfig->getSlots().empty()) { //错开时序，防止打印log错乱
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
 
     clientGatewayServer->runApp();

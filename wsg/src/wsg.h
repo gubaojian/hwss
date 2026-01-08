@@ -43,7 +43,7 @@
 #include "config/wsg_config_parser.h"
 
 
-
+void printOpenSSLError();
 
 
 

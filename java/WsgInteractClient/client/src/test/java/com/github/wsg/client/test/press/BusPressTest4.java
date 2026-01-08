@@ -1,5 +1,6 @@
 package com.github.wsg.client.test.press;
 
+import com.github.wsg.client.message.domain.TextMessage;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.WebSocketImpl;
 import org.java_websocket.client.WebSocketClient;
@@ -165,7 +166,7 @@ public class BusPressTest4 {
         String connId = UUID.randomUUID().toString();
         System.out.println("wsgId " + wsgId2 + " connId " + connId);
         PackerProtocol protocol = new PackerProtocol();
-        byte[] bts = protocol.packText(wsgId2, connId, message).toNoneShareBuffer();
+        byte[] bts = protocol.packText(TextMessage.createText(wsgId2, "9001", connId, message)).toNoneShareBuffer();
         Thread sendThread = new Thread(new Runnable() {
             @Override
             public void run() {
@@ -238,7 +239,13 @@ public class BusPressTest4 {
         });
         sendThread6.start();
         //去掉mask对性能影响，直接写编码好的数据
-        wsgInteractClient.send(protocol.packText(wsgId2, connId, "#start_").toNoneShareBuffer());
+        TextMessage text = new TextMessage();
+        text.setWsgId(wsgId2);
+        text.setPort("9001");
+        text.setConnId(connId);
+        text.setMsg("#start_");
+
+        wsgInteractClient.send(protocol.packText(text).toNoneShareBuffer());
         WebSocketImpl impl = (WebSocketImpl) wsgInteractClient.getConnection();
         BinaryFrame binaryFrame = new BinaryFrame();
         binaryFrame.setPayload(ByteBuffer.wrap(bts));
@@ -252,7 +259,8 @@ public class BusPressTest4 {
         sendThread4.join();
         sendThread5.join();
         sendThread6.join();
-        wsgInteractClient.send(protocol.packText(wsgId2, connId, "#end_").toNoneShareBuffer());
+        text.setMsg("#end_");
+        wsgInteractClient.send(protocol.packText(text).toNoneShareBuffer());
         System.gc();
         System.gc();
         System.out.println("server send message end " + System.currentTimeMillis());

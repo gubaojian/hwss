@@ -1,7 +1,7 @@
 package com.github.wsg.client.inner.protocol;
 
 import com.alibaba.fastjson2.JSON;
-import com.github.wsg.client.ProtocolConstant;
+import com.github.wsg.client.WsgProtocolConstant;
 import com.github.wsg.client.inner.protocol.io.BinaryView;
 import com.github.wsg.client.inner.protocol.io.Input;
 import com.github.wsg.client.inner.protocol.io.StringExt;
@@ -27,11 +27,11 @@ public class UnPackerProtocol {
 
     public Map<String, Object> jsonUnPack(String packMessage) {
         Map<String, Object> source = JSON.parseObject(packMessage);
-        String action = (String)source.get(ProtocolConstant.ACTION);
-        String message = (String) source.get(ProtocolConstant.MSG);
-        if (ProtocolConstant.ACTION_BINARY_MSG.equals(action)) {
+        String action = (String)source.get(WsgProtocolConstant.ACTION);
+        String message = (String) source.get(WsgProtocolConstant.MSG);
+        if (WsgProtocolConstant.ACTION_BINARY_MSG.equals(action)) {
             byte[] binaryMessage = Base64.getDecoder().decode(message.getBytes(StandardCharsets.UTF_8));
-            source.put(ProtocolConstant.MSG, binaryMessage);
+            source.put(WsgProtocolConstant.MSG, binaryMessage);
         }
         return source;
     }
@@ -39,11 +39,11 @@ public class UnPackerProtocol {
 
     private Map<String, Object> jsonUnPack(byte[] bts) {
         Map<String, Object> source = JSON.parseObject(bts);
-        String action = (String)source.get(ProtocolConstant.ACTION);
-        String message = (String) source.get(ProtocolConstant.MSG);
-        if (ProtocolConstant.ACTION_BINARY_MSG.equals(action)) {
+        String action = (String)source.get(WsgProtocolConstant.ACTION);
+        String message = (String) source.get(WsgProtocolConstant.MSG);
+        if (WsgProtocolConstant.ACTION_BINARY_MSG.equals(action)) {
             byte[] binaryMessage = Base64.getDecoder().decode(message.getBytes(StandardCharsets.UTF_8));
-            source.put(ProtocolConstant.MSG, binaryMessage);
+            source.put(WsgProtocolConstant.MSG, binaryMessage);
         }
         return source;
     }
@@ -62,25 +62,28 @@ public class UnPackerProtocol {
             byte k = input.readByte();
             switch (k) {
                 case 'w' :
-                    map.put(ProtocolConstant.WSGID, StringExt.readStringWithCachePool(input));
+                    map.put(WsgProtocolConstant.WSGID, StringExt.readStringWithCachePool(input));
+                    break;
+                case 'p' :
+                    map.put(WsgProtocolConstant.PORT, StringExt.readStringWithCachePool(input));
                     break;
                 case 'c' :
-                    map.put(ProtocolConstant.CONNID, StringExt.readString(input));
+                    map.put(WsgProtocolConstant.CONNID, StringExt.readString(input));
                     break;
                 case 'u' :
-                    map.put(ProtocolConstant.UID, StringExt.readString(input));
+                    map.put(WsgProtocolConstant.UID, StringExt.readString(input));
                     break;
                 case 'a' :
                 {
                     String v = StringExt.readStringWithCachePool(input);
                     //针对text和binary msg特殊优化。
                     if ("t".equals(v)) {
-                        v = ProtocolConstant.ACTION_TEXT_MSG;
+                        v = WsgProtocolConstant.ACTION_TEXT_MSG;
                     } else if ("b".equals(v)) {
-                        v =  ProtocolConstant.ACTION_BINARY_MSG;
+                        v =  WsgProtocolConstant.ACTION_BINARY_MSG;
                     }
                     action = v;
-                    map.put(ProtocolConstant.ACTION, action);
+                    map.put(WsgProtocolConstant.ACTION, action);
                 }
                 break;
                 case 'm' :
@@ -91,13 +94,13 @@ public class UnPackerProtocol {
                     break;
             }
         }
-        if (ProtocolConstant.ACTION_BINARY_MSG.equals(action)) {
+        if (WsgProtocolConstant.ACTION_BINARY_MSG.equals(action)) {
             if (msg != null) {
-                map.put(ProtocolConstant.MSG, msg.toBytes());
+                map.put(WsgProtocolConstant.MSG, msg.toBytes());
             }
         } else {
             if (msg != null) {
-                map.put(ProtocolConstant.MSG, msg.toStringUtf8());
+                map.put(WsgProtocolConstant.MSG, msg.toStringUtf8());
             }
         }
         return map;

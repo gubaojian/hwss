@@ -1,4 +1,4 @@
-. ./config.sh
+. ./config_debug.sh
 rm -rf build
 mkdir -p build 
 cmake -B build -DCMAKE_BUILD_TYPE=Debug 

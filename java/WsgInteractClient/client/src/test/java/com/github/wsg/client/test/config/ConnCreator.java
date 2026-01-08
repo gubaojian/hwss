@@ -1,14 +1,28 @@
 package com.github.wsg.client.test.config;
 
 import com.github.wsg.client.ConnConfig;
+import com.github.wsg.client.inner.util.SSLUtil;
 
 public class ConnCreator {
+    static{
+        SSLUtil.SSL_DEBUG = true;
+    }
     public static ConnConfig getAdminWsConnConfig() {
         String wsgId = "ws_685208380980";
         ConnConfig connConfig = new ConnConfig();
         connConfig.setTargetId(wsgId);
         connConfig.setConnectServerUri("ws://baidu.com:9002/admin?role=admin&adminAppId=081713074824&adminAppSecret=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
         connConfig.setConnectServerIp("127.0.0.1");
+        return connConfig;
+    }
+
+    public static ConnConfig getAdminWssConnConfig() {
+        String wsgId = "wss_685208380980";
+        ConnConfig connConfig = new ConnConfig();
+        connConfig.setTargetId(wsgId);
+        connConfig.setConnectServerUri("wss://baidu.com:9102/admin?role=admin&adminAppId=081713074824&adminAppSecret=Y8FG0tbs7pgujQccNcEABIuW1it2Rhfw");
+        connConfig.setConnectServerIp("127.0.0.1");
+        connConfig.setCertFileUrl("/example.com.pem");
         return connConfig;
     }
 

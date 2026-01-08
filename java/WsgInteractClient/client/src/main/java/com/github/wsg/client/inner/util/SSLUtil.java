@@ -18,7 +18,7 @@ import java.util.List;
 
 public class SSLUtil {
     public static boolean SSL_DEBUG = false;
-    public static boolean ENBALE_ADJUST_SSL_CLIPER_ORDER =   true;
+    public static boolean ENBALE_ADJUST_SSL_CLIPER_ORDER = true;
     private static  String[] adjustCipherSuites = null;
 
     public static SSLSocketFactory createCustomSslSocketFactory(ConnConfig connConfig) {
@@ -77,7 +77,7 @@ public class SSLUtil {
                 return null;
             }
 
-            SSLContext sslContext = SSLContext.getInstance("TLS");
+            SSLContext sslContext = SSLContext.getInstance("TLSv1.3");
             sslContext.init(null, new X509TrustManager[]{new CustomTrustTrustManager(
                     systemTrustManager,
                     customTrustManager

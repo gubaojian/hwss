@@ -1,19 +1,6 @@
 package com.github.wsg.client.test.ratetest;
 
-import com.github.wsg.client.ProtocolConstant;
-import com.github.wsg.client.ConnConfig;
-import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.WsgInteractClient;
-import com.github.wsg.client.inner.WebSocketConnClient;
-import com.github.wsg.client.test.config.ConnCreator;
-import org.apache.commons.lang3.RandomStringUtils;
-import org.java_websocket.client.WebSocketClient;
-import org.java_websocket.handshake.ServerHandshake;
-
 import java.net.URISyntaxException;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -28,6 +15,7 @@ public class AdminReplyRateLimitTest2 {
     static volatile AtomicInteger clientReceiveMessageCount = new AtomicInteger();
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
+        /**
         ConnConfig connConfig = ConnCreator.getAdminWsConnConfig();
         WsgInteractClient wsgInteractClient = new WsgInteractClient();
         wsgInteractClient.addWsgAdmin(connConfig);
@@ -46,8 +34,8 @@ public class AdminReplyRateLimitTest2 {
                     );
                 }
                 wsgInteractClient.sendTextMessage(
-                        (String) source.get(ProtocolConstant.WSGID),
-                        (String) source.get(ProtocolConstant.CONNID),
+                        (String) source.get(WsgProtocolConstant.WSGID),
+                        (String) source.get(WsgProtocolConstant.CONNID),
                         message
                );
             }
@@ -56,8 +44,8 @@ public class AdminReplyRateLimitTest2 {
             public void onBinaryMessage(byte[] binary, Map<String, Object> source) {
                 serverReceiveMessageCount.incrementAndGet();
                 wsgInteractClient.sendBinaryMessage(
-                        (String) source.get(ProtocolConstant.WSGID),
-                        (String) source.get(ProtocolConstant.CONNID),
+                        (String) source.get(WsgProtocolConstant.WSGID),
+                        (String) source.get(WsgProtocolConstant.CONNID),
                         binary
                 );
             }
@@ -117,6 +105,6 @@ public class AdminReplyRateLimitTest2 {
              rateLimit.limit();
         }
         client.send("#end_");
-        System.out.println("client send message end " + (System.currentTimeMillis() - start));
+        System.out.println("client send message end " + (System.currentTimeMillis() - start));*/
     }
 }

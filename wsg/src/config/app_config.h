@@ -13,7 +13,7 @@
  */
 #define useDebugConfig false
 
-#define wsgDebug false
+#define wsgDebug true
 
 #define wsgSystemClockDebug false
 

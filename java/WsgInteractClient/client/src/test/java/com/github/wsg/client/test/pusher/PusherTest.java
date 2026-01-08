@@ -2,12 +2,13 @@ package com.github.wsg.client.test.pusher;
 
 import com.alibaba.fastjson2.JSON;
 import com.github.wsg.client.ConnConfig;
+import com.github.wsg.client.WsgProtocolConstant;
+import com.github.wsg.client.message.domain.TextMessage;
 import com.github.wsg.client.test.config.ConnCreator;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 
 import java.net.URI;
@@ -87,15 +88,22 @@ public class PusherTest {
         client.send("connInfo");
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
-        String wsgId2 = (String) connectInfo.get(ProtocolConstant.WSGID);
-        String connId = (String) connectInfo.get(ProtocolConstant.CONNID);
+        String wsgId2 = (String) connectInfo.get(WsgProtocolConstant.WSGID);
+        String connId = (String) connectInfo.get(WsgProtocolConstant.CONNID);
         String message = RandomStringUtils.randomAlphanumeric(1024);
         System.out.println("wsgId " + wsgId2 + " connId " + connId);
-        wsgInteractClient.sendTextMessage(wsgId2, connId, "#start_");
+        TextMessage text = new TextMessage();
+        text.setWsgId(wsgId2);
+        text.setPort("9001");
+        text.setConnId(connId);
+        text.setMsg("#start_");
+        wsgInteractClient.sendTextMessage(text);
         for(int i=0; i < 10000*200; i++) {
-            wsgInteractClient.sendTextMessage(wsgId2, connId, message);
+            text.setMsg(message);
+            wsgInteractClient.sendTextMessage(text);
         }
-        wsgInteractClient.sendTextMessage(wsgId2, connId, "#end_");
+        text.setMsg("#end_");
+        wsgInteractClient.sendTextMessage(text);
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 

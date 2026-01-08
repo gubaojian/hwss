@@ -2,12 +2,13 @@ package com.github.wsg.client.test.admin;
 
 import com.alibaba.fastjson2.JSON;
 import com.github.wsg.client.ConnConfig;
+import com.github.wsg.client.WsgProtocolConstant;
+import com.github.wsg.client.message.domain.TextMessage;
 import com.github.wsg.client.test.config.ConnCreator;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 
 import java.net.URI;
@@ -100,15 +101,22 @@ public class AdminToClient1KbTest {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String connectWsgId = (String) connectInfo.get(ProtocolConstant.WSGID);
-        String connectConnId = (String) connectInfo.get(ProtocolConstant.CONNID);
+        String connectWsgId = (String) connectInfo.get(WsgProtocolConstant.WSGID);
+        String connectConnId = (String) connectInfo.get(WsgProtocolConstant.CONNID);
         System.out.println("wsgId " + connConfig.getTargetId() + " connId " + connectConnId);
-        wsgInteractClient.sendTextMessage(connectWsgId, connectConnId, "#start_");
+        TextMessage text = new TextMessage();
+        text.setWsgId(connectWsgId);
+        text.setPort("9001");
+        text.setConnId(connectConnId);
+        text.setMsg("#start_");
+        wsgInteractClient.sendTextMessage(text);
         byte[] bts = message.getBytes(StandardCharsets.UTF_8);
         for(int i=0; i < 10000*200; i++) {
-            wsgInteractClient.sendTextMessage(connectWsgId, connectConnId, message);
+            text.setMsg(message);
+            wsgInteractClient.sendTextMessage(text);
         }
-        wsgInteractClient.sendTextMessage(connectWsgId, connectConnId, "#end_");
+        text.setMsg("#end_");
+        wsgInteractClient.sendTextMessage(text);
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 }

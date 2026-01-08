@@ -1,13 +1,15 @@
 package com.github.wsg.client.test.press;
 
 import com.alibaba.fastjson2.JSON;
+import com.github.wsg.client.WsgProtocolConstant;
 import com.github.wsg.client.inner.WebSocketConnClient;
+import com.github.wsg.client.message.domain.BinaryMessage;
+import com.github.wsg.client.message.domain.TextMessage;
 import com.github.wsg.client.test.config.ConnCreator;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 
 import java.net.URI;
@@ -104,26 +106,34 @@ public class BusPressTest {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String wsgId2 = (String) connectInfo.get(ProtocolConstant.WSGID);
-        String connId = (String) connectInfo.get(ProtocolConstant.CONNID);
+        String wsgId2 = (String) connectInfo.get(WsgProtocolConstant.WSGID);
+        String connId = (String) connectInfo.get(WsgProtocolConstant.CONNID);
         System.out.println("wsgId " + wsgId2 + " connId " + connId);
         byte[] bts = message.getBytes(StandardCharsets.UTF_8);
         Thread sendThread = new Thread(new Runnable() {
             @Override
             public void run() {
                 for(int i=0; i < 10000*200; i++) {
-                    wsgInteractClient2.sendBinaryMessage(wsgId2, connId, bts);
+                    BinaryMessage binary = BinaryMessage.createBinary(wsgId2, "9001", connId, bts);
+                    wsgInteractClient2.sendBinaryMessage(binary);
                 }
             }
         });
         sendThread.start();
-        wsgInteractClient.sendTextMessage(wsgId2, connId, "#start_");
+        {
+            TextMessage textMessage = TextMessage.createText(wsgId2, "9001", connId, "#start_");
+            wsgInteractClient.sendTextMessage(textMessage);
+        }
 
         for(int i=0; i < 10000*200; i++) {
-            wsgInteractClient.sendBinaryMessage(wsgId2, connId,  bts);
+            BinaryMessage binary = BinaryMessage.createBinary(wsgId2, "9001", connId, bts);
+            wsgInteractClient.sendBinaryMessage(binary);
         }
         sendThread.join();
-        wsgInteractClient.sendTextMessage(wsgId2, connId, "#end_");
+        {
+            TextMessage textMessage = TextMessage.createText(wsgId2, "9001", connId, "#end_");
+            wsgInteractClient.sendTextMessage(textMessage);
+        }
         System.gc();
         System.gc();
         System.out.println("server send message end " + (System.currentTimeMillis() - start));

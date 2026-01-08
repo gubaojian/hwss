@@ -1,8 +1,9 @@
 package com.github.wsg.client;
 
-public class ProtocolConstant {
+public class WsgProtocolConstant {
     public static final  String ACTION = "action";
     public static final  String WSGID = "wsgId";
+    public static final  String PORT = "port";
     public static final  String CONNID = "connId";
     public static final  String UID = "uid";
     public static final  String MSG = "msg";

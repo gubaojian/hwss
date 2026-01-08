@@ -9,20 +9,17 @@ import org.java_websocket.handshake.ServerHandshake;
 import com.github.wsg.client.OnMessageListener;
 import com.github.wsg.client.WsgInteractClient;
 
-import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 
 public class ClientToAdmin128BitTest {
 
     static  boolean showLog = false;
     static volatile long serverHandlerMessageStart = System.currentTimeMillis();
-    static volatile AtomicInteger serverReceiveMessageCount = new AtomicInteger();
+    static volatile long messageCount = 0;
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         ConnConfig connConfig = ConnCreator.getAdminWsConnConfig();
-
         WsgInteractClient wsgInteractClient = new WsgInteractClient();
         wsgInteractClient.addWsgAdmin(connConfig);
         wsgInteractClient.setMessageListener(new OnMessageListener() {
@@ -30,9 +27,12 @@ public class ClientToAdmin128BitTest {
             public void onTextMessage(String message, Map<String, Object> source) {
                 if (message.startsWith("#start_")) {
                     serverHandlerMessageStart = System.currentTimeMillis();
+                    messageCount = 0;
                 }
+                messageCount++;
                 if (message.startsWith("#end_")) {
-                    System.out.println("server receive message end " + (System.currentTimeMillis() - serverHandlerMessageStart));
+                    System.out.println("server receive message end " + (System.currentTimeMillis() - serverHandlerMessageStart)
+                    + " messageCount " + messageCount);
                 }
             }
 
@@ -50,15 +50,6 @@ public class ClientToAdmin128BitTest {
 
             @Override
             public void onMessage(String s) {
-                serverReceiveMessageCount.incrementAndGet();
-                if (serverReceiveMessageCount.get() % 10000 == 0) {
-                    System.out.println("client receive messageCount  " + serverReceiveMessageCount
-                    + " " + (System.currentTimeMillis() - serverHandlerMessageStart));
-                }
-                if (s.startsWith("#end_") ||  showLog) {
-                    System.out.println("client receive messageCount end message " + serverReceiveMessageCount);
-                    showLog = true;
-                }
             }
 
             @Override
@@ -74,9 +65,9 @@ public class ClientToAdmin128BitTest {
         client.connectBlocking();
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(128);
-         client.send("#start_");
-         for(int i=0; i < 10000*200; i++) {
-             client.sendFrame(FastUtf8TextFrame.createUtf8TextFrame(message));
+        client.send("#start_");
+        for(int i=0; i < 10000*200; i++) {
+            client.sendFrame(FastUtf8TextFrame.createUtf8TextFrame(message));
         }
         client.send("#end_");
         System.out.println("client send message end " + (System.currentTimeMillis() - start));

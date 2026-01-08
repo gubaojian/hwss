@@ -30,6 +30,7 @@ namespace wsg {
             std::string appId;
             std::string connId;
             std::shared_ptr<std::deque<WsgMessage>> messageQueue = nullptr;
+            bool  needFlushMessageQueue = false;
         };
 
 
@@ -201,8 +202,7 @@ namespace wsg {
                         messageQueue->emplace_back(wsgMessage);
                         return;
                     }
-
-
+                    adminPerSocketData->needFlushMessageQueue = true;
                     //发送失败，进入队列
                     if (messageQueue == nullptr) {
                         messageQueue = std::make_shared<std::deque<wsg::gateway::WsgMessage>>();
@@ -320,6 +320,7 @@ namespace wsg {
 
                 template <bool SSL, typename UserData> void handleDrain(uWS::WebSocket<SSL, true, UserData> *ws) {
                     WsgAdminSocketData* perSocketData = ws->getUserData();
+                    perSocketData->needFlushMessageQueue = false;
                     std::shared_ptr<std::deque<WsgMessage>> messages = perSocketData->messageQueue;
                     if (messages == nullptr || messages->empty()) {
                         return;
@@ -345,11 +346,14 @@ namespace wsg {
                             uWS::uWSMessage uMessage{*sourceMessage.msg, sourceMessage.opCode};
                             batchMessages.push_back(uMessage);
                         }
-                        ws->sendBatch(batchMessages);
+                        auto sendStatus = ws->sendBatch(batchMessages);
                         perSocketData->outMessageCount += batchSize;
                         batchMessages.clear();
                         for (int i=0; i<batchSize; i++) {
                             messages->pop_front();
+                        }
+                        if (sendStatus == uWS::WebSocket<SSL, true, UserData>::SendStatus::BACKPRESSURE) {
+                            break;
                         }
                     }
 
@@ -892,7 +896,11 @@ namespace wsg {
                     auto&  serverConnIdWsMap = adminFinderService->serverConnIdWsMap;
                     for (auto it = serverConnIdWsMap.begin(); it != serverConnIdWsMap.end(); ++it) {
                         uWS::WebSocket<SSL, true, UserData>* adminWs = (uWS::WebSocket<SSL, true, UserData> *)it->second;
-                        handleDrain(adminWs);
+                        WsgAdminSocketData*  adminPerSocketData = adminWs->getUserData();
+                        if ( adminPerSocketData->needFlushMessageQueue) {
+                            adminPerSocketData->needFlushMessageQueue = false;
+                            handleDrain(adminWs);
+                        }
                     }
                 }
                 template <bool SSL, typename UserData> void handleFastSwapMessage(const std::shared_ptr<wsg::gateway::ForwardToAdminMessage>& forwardToAdminMessage) {

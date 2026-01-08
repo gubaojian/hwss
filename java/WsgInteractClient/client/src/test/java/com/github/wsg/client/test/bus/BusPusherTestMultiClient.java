@@ -1,12 +1,13 @@
 package com.github.wsg.client.test.bus;
 
 import com.alibaba.fastjson2.JSON;
+import com.github.wsg.client.WsgProtocolConstant;
+import com.github.wsg.client.message.domain.TextMessage;
 import com.github.wsg.client.test.config.ConnCreator;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 
 import java.net.URI;
@@ -135,19 +136,19 @@ public class BusPusherTestMultiClient {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String client1WsgId = (String) oneClientConnectInfo.get(ProtocolConstant.WSGID);
-        String client1ConnId = (String) oneClientConnectInfo.get(ProtocolConstant.CONNID);
-        String client2WsgId = (String) twoClientConnectInfo.get(ProtocolConstant.WSGID);
-        String client2ConnId = (String) twoClientConnectInfo.get(ProtocolConstant.CONNID);
+        String client1WsgId = (String) oneClientConnectInfo.get(WsgProtocolConstant.WSGID);
+        String client1ConnId = (String) oneClientConnectInfo.get(WsgProtocolConstant.CONNID);
+        String client2WsgId = (String) twoClientConnectInfo.get(WsgProtocolConstant.WSGID);
+        String client2ConnId = (String) twoClientConnectInfo.get(WsgProtocolConstant.CONNID);
         System.out.println("wsgId " + client1WsgId+ " connId " + client1ConnId);
-        wsgInteractClient.sendTextMessage(client1ConnId, client1ConnId , "#start_");
-        wsgInteractClient.sendTextMessage(client2ConnId, client2ConnId , "#start_");
+        wsgInteractClient.sendTextMessage(TextMessage.createText(client1ConnId, "9001", client1ConnId , "#start_"));
+        wsgInteractClient.sendTextMessage(TextMessage.createText(client2ConnId, "9001",  client2ConnId , "#start_"));
         for(int i=0; i < 10000*200; i++) {
-            wsgInteractClient.sendTextMessage(client1WsgId, client1ConnId , message);
-            wsgInteractClient.sendTextMessage(client2WsgId, client2ConnId , message);
+            wsgInteractClient.sendTextMessage(TextMessage.createText(client1WsgId,"9001", client1ConnId , message));
+            wsgInteractClient.sendTextMessage(TextMessage.createText(client2WsgId, "9001", client2ConnId , message));
         }
-        wsgInteractClient.sendTextMessage(client1WsgId, client1ConnId , "#end_");
-        wsgInteractClient.sendTextMessage(client2WsgId, client2ConnId , "#end_");
+        wsgInteractClient.sendTextMessage(TextMessage.createText(client1WsgId,"9001", client1ConnId , "#end_"));
+        wsgInteractClient.sendTextMessage(TextMessage.createText(client2WsgId, "9001", client2ConnId , "#end_"));
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 }

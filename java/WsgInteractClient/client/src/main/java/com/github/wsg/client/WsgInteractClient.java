@@ -1,4 +1,7 @@
 package com.github.wsg.client;
+import com.github.wsg.client.message.domain.BinaryMessage;
+import com.github.wsg.client.message.domain.CloseMessage;
+import com.github.wsg.client.message.domain.TextMessage;
 import org.java_websocket.drafts.Draft_6455;
 import com.github.wsg.client.inner.BusPushInteractClient;
 import com.github.wsg.client.inner.PushInteractClient;
@@ -56,7 +59,7 @@ public class WsgInteractClient {
         if (!query.contains("role=admin")) {
             throw new IllegalArgumentException("admin uri must contains role=admin parameter");
         }
-        connConfig.addHttpHeader(ProtocolConstant.AGENT_NAME, ProtocolConstant.ADMIN_CLIENT_AGENT_VALUE);
+        connConfig.addHttpHeader(WsgProtocolConstant.AGENT_NAME, WsgProtocolConstant.ADMIN_CLIENT_AGENT_VALUE);
         adminMap.put(connConfig.getTargetId(), connConfig);
     }
 
@@ -77,7 +80,7 @@ public class WsgInteractClient {
         if (!query.contains("role=pusher")) {
             throw new IllegalArgumentException("push uri must contains role=pusher parameter");
         }
-        connConfig.addHttpHeader(ProtocolConstant.AGENT_NAME, ProtocolConstant.PUSHER_CLIENT_AGENT_VALUE);
+        connConfig.addHttpHeader(WsgProtocolConstant.AGENT_NAME, WsgProtocolConstant.PUSHER_CLIENT_AGENT_VALUE);
         pusherMap.put(connConfig.getTargetId(), connConfig);
     }
 
@@ -98,7 +101,7 @@ public class WsgInteractClient {
         if (!query.contains("role=pusher")) {
             throw new IllegalArgumentException("push uri must contains role=pusher parameter");
         }
-        connConfig.addHttpHeader(ProtocolConstant.AGENT_NAME, ProtocolConstant.BUS_PUSHER_CLIENT_AGENT_VALUE);
+        connConfig.addHttpHeader(WsgProtocolConstant.AGENT_NAME, WsgProtocolConstant.BUS_PUSHER_CLIENT_AGENT_VALUE);
         busPusherMap.put(connConfig.getTargetId(), connConfig);
     }
 
@@ -174,82 +177,75 @@ public class WsgInteractClient {
         }
     }
 
-    public void sendTextMessage(String wsgId, String connId, String message) {
-        if (connId == null || wsgId == null) {
-            throw new IllegalArgumentException(wsgId + " connId " + connId + " can't be null");
-        }
-        AdminInteractClient adminInteractClient = adminClientMap.get(wsgId);
+    public void sendTextMessage(TextMessage text) {
+        text.checkValid();
+        AdminInteractClient adminInteractClient = adminClientMap.get(text.getWsgId());
         if (adminInteractClient != null) {
-            adminInteractClient.sendTextMessage(wsgId, connId, message);
+            adminInteractClient.sendTextMessage(text);
             return;
         }
 
-        PushInteractClient pushInteractClient = pusherClientMap.get(wsgId);
+        PushInteractClient pushInteractClient = pusherClientMap.get(text.getWsgId());
         if (pushInteractClient != null) {
-            pushInteractClient.sendTextMessage(wsgId, connId, message);
+            pushInteractClient.sendTextMessage(text);
             return;
         }
 
         if (!busClients.isEmpty()) {
-            int index = Math.abs(connId.hashCode())% busClients.size();
+            int index = Math.abs(text.getWsgId().hashCode())% busClients.size();
             BusPushInteractClient busPushInteractClient = busClients.get(index);
-            busPushInteractClient.sendTextMessage(wsgId, connId, message);
+            busPushInteractClient.sendTextMessage(text);
             return;
         }
-
-        throw new UnsupportedOperationException("can't find wsgId " + wsgId + ", please config admin pusher or bus pusher。");
+        throw new UnsupportedOperationException("can't find wsgId " + text.getWsgId() + ", please config admin or pusher or bus pusher。");
     }
 
-    public void sendBinaryMessage(String wsgId, String connId, byte[] message) {
-        if (connId == null || wsgId == null) {
-            throw new IllegalArgumentException(wsgId + " connId " + connId + " can't be null");
-        }
-        AdminInteractClient adminInteractClient = adminClientMap.get(wsgId);
+    public void sendBinaryMessage(BinaryMessage binary) {
+        binary.checkValid();
+        AdminInteractClient adminInteractClient = adminClientMap.get(binary.getWsgId());
         if (adminInteractClient != null) {
-            adminInteractClient.sendPackBinaryMessage(wsgId, connId, message);
+            adminInteractClient.sendPackBinaryMessage(binary);
             return;
         }
 
-        PushInteractClient pushInteractClient = pusherClientMap.get(wsgId);
+        PushInteractClient pushInteractClient = pusherClientMap.get(binary.getWsgId());
         if (pushInteractClient != null) {
-            pushInteractClient.sendPackBinaryMessage(wsgId, connId, message);
+            pushInteractClient.sendPackBinaryMessage(binary);
             return;
         }
 
         if (!busClients.isEmpty()) {
-            int index = Math.abs(connId.hashCode())% busClients.size();
+            int index = Math.abs(binary.getConnId().hashCode())% busClients.size();
             BusPushInteractClient busPushInteractClient = busClients.get(index);
-            busPushInteractClient.sendPackBinaryMessage(wsgId, connId, message);
+            busPushInteractClient.sendPackBinaryMessage(binary);
             return;
         }
 
-        throw new UnsupportedOperationException("can't find wsgId " + wsgId + ", please config admin pusher or bus pusher。");
+        throw new UnsupportedOperationException("can't find wsgId " + binary.getWsgId() + ", please config admin or pusher or bus pusher。");
     }
 
-    public void closeWsgClientConn(String wsgId, String connId, String reason) {
-        if (connId == null || wsgId == null) {
-            throw new IllegalArgumentException(wsgId + " connId " + connId + " can't be null");
-        }
-        AdminInteractClient adminInteractClient = adminClientMap.get(wsgId);
+    public void closeWsgClientConn(CloseMessage closeMsg) {
+        closeMsg.checkValid();
+        AdminInteractClient adminInteractClient = adminClientMap.get(closeMsg.getWsgId());
         if (adminInteractClient != null) {
-            adminInteractClient.closeWsgClientConn(wsgId, connId, reason);
+            adminInteractClient.closeWsgClientConn(closeMsg);
             return;
         }
 
-        PushInteractClient pushInteractClient = pusherClientMap.get(wsgId);
+        PushInteractClient pushInteractClient = pusherClientMap.get(closeMsg.getWsgId());
         if (pushInteractClient != null) {
-            pushInteractClient.closeWsgClientConn(wsgId, connId, reason);
+            pushInteractClient.closeWsgClientConn(closeMsg);
             return;
         }
 
         if (!busClients.isEmpty()) {
-            int index = Math.abs(connId.hashCode()) % busClients.size();
+            int index = Math.abs(closeMsg.getConnId().hashCode()) % busClients.size();
             BusPushInteractClient busPushInteractClient = busClients.get(index);
-            busPushInteractClient.closeWsgClientConn(wsgId, connId, reason);
+            busPushInteractClient.closeWsgClientConn(closeMsg);
             return;
         }
 
-        throw new UnsupportedOperationException("can't find wsgId " + wsgId + ", please config admin pusher or bus pusher。");
+        throw new UnsupportedOperationException("can't find wsgId " + closeMsg.getWsgId() + ", please config admin or pusher or bus pusher。");
     }
 
     public OnMessageListener getMessageListener() {

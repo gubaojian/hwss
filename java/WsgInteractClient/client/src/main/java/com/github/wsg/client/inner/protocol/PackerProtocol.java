@@ -1,10 +1,13 @@
 package com.github.wsg.client.inner.protocol;
 
 import com.alibaba.fastjson2.JSON;
-import com.github.wsg.client.ProtocolConstant;
+import com.github.wsg.client.WsgProtocolConstant;
 import com.github.wsg.client.inner.protocol.io.ThreadLocalSharedBuffer;
 import com.github.wsg.client.inner.protocol.io.Output;
 import com.github.wsg.client.inner.protocol.io.StringExt;
+import com.github.wsg.client.message.domain.BinaryMessage;
+import com.github.wsg.client.message.domain.CloseMessage;
+import com.github.wsg.client.message.domain.TextMessage;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -16,48 +19,42 @@ public class PackerProtocol {
 
     public static boolean enableBinaryKV = true;
 
-    public ThreadLocalSharedBuffer packText(String wsgId, String connId, String message) {
+    public ThreadLocalSharedBuffer packText(TextMessage text) {
         if (enableBinaryKV) {
-            return binaryKVPackText(wsgId,connId, message);
+            return binaryKVPackText(text);
         }
-        byte[] bytes =  packJsonText(wsgId,connId, message);
+        byte[] bytes = packJsonText(text);
         return ThreadLocalSharedBuffer.createNoneSharedBuffer(bytes);
     }
 
-    public ThreadLocalSharedBuffer packText(String wsgId, String connId, byte[] utf8) {
+
+    public ThreadLocalSharedBuffer packBinary(BinaryMessage binary) {
         if (enableBinaryKV) {
-            return binaryKVPackText(wsgId,connId, utf8);
+            return binaryKVPackBinary(binary);
         }
-        byte[] bytes =  packJsonText(wsgId,connId, new String(utf8, StandardCharsets.UTF_8));
+        byte[] bytes = packJsonBinary(binary);
         return ThreadLocalSharedBuffer.createNoneSharedBuffer(bytes);
     }
 
-    public ThreadLocalSharedBuffer packBinary(String wsgId, String connId, byte[] message) {
-        if (enableBinaryKV) {
-            return binaryKVPackBinary(wsgId, connId, message);
-        }
-        byte[] bytes = packJsonBinary(wsgId, connId, message);
-        return ThreadLocalSharedBuffer.createNoneSharedBuffer(bytes);
-    }
-
-    public byte[] packJsonClose(String wsgId, String connId, String reason) {
+    public byte[] packJsonClose(CloseMessage closeMsg) {
         //wsgId放到前面，提升网关解析转发效率和可读性。
         Map<String,String> source = new LinkedHashMap<>();
-        source.put(ProtocolConstant.WSGID, wsgId);
-        source.put(ProtocolConstant.CONNID, connId);
-        source.put(ProtocolConstant.ACTION, ProtocolConstant.ACTION_CLOSE);
-        source.put(ProtocolConstant.MSG, reason);
+        source.put(WsgProtocolConstant.WSGID, closeMsg.getWsgId());
+        source.put(WsgProtocolConstant.PORT, closeMsg.getPort());
+        source.put(WsgProtocolConstant.CONNID, closeMsg.getPort());
+        source.put(WsgProtocolConstant.ACTION, WsgProtocolConstant.ACTION_CLOSE);
+        source.put(WsgProtocolConstant.MSG, closeMsg.getReason());
         checkSource(source);
         String packMessage = JSON.toJSONString(source);
         return  packMessage.getBytes(StandardCharsets.UTF_8);
     }
 
-    public  ThreadLocalSharedBuffer binaryKVPackText(String wsgId, String connId, String message) {
-        byte[] utf8 = message.getBytes(StandardCharsets.UTF_8);
-        return binaryKVPackText(wsgId, connId, utf8);
+    public  ThreadLocalSharedBuffer binaryKVPackText(TextMessage text) {
+        byte[] utf8 = text.getMsg().getBytes(StandardCharsets.UTF_8);
+        return binaryKVPackText(text, utf8);
     }
 
-    public ThreadLocalSharedBuffer binaryKVPackText(String wsgId, String connId, byte[] utf8) {
+    public ThreadLocalSharedBuffer binaryKVPackText(TextMessage text, byte[] utf8) {
         byte[] buffer = kvLocalBuffer.get();
         Output output = new Output(buffer, 0);
         //协议头部及版本号
@@ -65,9 +62,11 @@ public class PackerProtocol {
         output.writeByte((byte) 0);
         //按kv顺序写入内容, 注意k不要重复，unpack中增加相应处理方法。
         output.writeByte((byte) 'w');
-        StringExt.writeStringWithCachePool(output, wsgId);
+        StringExt.writeStringWithCachePool(output, text.getWsgId());
+        output.writeByte((byte) 'p');
+        StringExt.writeStringWithCachePool(output, text.getPort());
         output.writeByte((byte) 'c');
-        StringExt.writeString(output, connId);
+        StringExt.writeString(output, text.getConnId());
         output.writeByte((byte) 'a');
         StringExt.writeStringWithCachePool(output, "t");
         output.writeByte((byte) 'm');
@@ -76,7 +75,7 @@ public class PackerProtocol {
     }
 
 
-    public ThreadLocalSharedBuffer binaryKVPackBinary(String wsgId, String connId, byte[] bts) {
+    public ThreadLocalSharedBuffer binaryKVPackBinary(BinaryMessage binary) {
         byte[] buffer = kvLocalBuffer.get();
         Output output = new Output(buffer, 0);
         //协议头部及版本号
@@ -84,53 +83,57 @@ public class PackerProtocol {
         output.writeByte((byte) 0);
         //按kv顺序写入内容, 注意k不要重复，unpack中增加相应处理方法。
         output.writeByte((byte) 'w');
-        StringExt.writeStringWithCachePool(output, wsgId);
+        StringExt.writeStringWithCachePool(output, binary.getWsgId());
+        output.writeByte((byte) 'p');
+        StringExt.writeStringWithCachePool(output, binary.getPort());
         output.writeByte((byte) 'c');
-        StringExt.writeString(output, connId);
+        StringExt.writeString(output, binary.getConnId());
         output.writeByte((byte) 'a');
         StringExt.writeStringWithCachePool(output, "b");
         output.writeByte((byte) 'm');
-        output.writeBinary(bts);
+        output.writeBinary(binary.getMsg());
         return ThreadLocalSharedBuffer.createSharedBuffer(buffer, 0, output.getPosition());
     }
 
 
-    public byte[] packJsonText(String wsgId, String connId, String message) {
+    public byte[] packJsonText(TextMessage text) {
         //wsgId放到前面，提升网关解析转发效率和可读性。
         Map<String,String> source = new LinkedHashMap<>();
-        source.put(ProtocolConstant.WSGID, wsgId);
-        source.put(ProtocolConstant.CONNID, connId);
-        source.put(ProtocolConstant.ACTION, ProtocolConstant.ACTION_TEXT_MSG);
-        source.put(ProtocolConstant.MSG, message);
+        source.put(WsgProtocolConstant.WSGID, text.getWsgId());
+        source.put(WsgProtocolConstant.PORT, text.getPort());
+        source.put(WsgProtocolConstant.CONNID, text.getConnId());
+        source.put(WsgProtocolConstant.ACTION, WsgProtocolConstant.ACTION_TEXT_MSG);
+        source.put(WsgProtocolConstant.MSG, text.getMsg());
         checkSource(source);
         String packMessage = JSON.toJSONString(source);
         return  packMessage.getBytes(StandardCharsets.UTF_8);
     }
 
-    private byte[] packJsonBinary(String wsgId, String connId, byte[] message) {
-        String base64Message = Base64.getEncoder().encodeToString(message);
+    private byte[] packJsonBinary(BinaryMessage binary) {
+        String base64Message = Base64.getEncoder().encodeToString(binary.getMsg());
         //wsgId放到前面，提升网关解析转发效率和可读性。
         Map<String,String> source = new LinkedHashMap<>();
-        source.put(ProtocolConstant.WSGID, wsgId);
-        source.put(ProtocolConstant.CONNID, connId);
-        source.put(ProtocolConstant.ACTION, ProtocolConstant.ACTION_TEXT_MSG);
-        source.put(ProtocolConstant.MSG, base64Message);
+        source.put(WsgProtocolConstant.WSGID, binary.getWsgId());
+        source.put(WsgProtocolConstant.PORT, binary.getPort());
+        source.put(WsgProtocolConstant.CONNID, binary.getConnId());
+        source.put(WsgProtocolConstant.ACTION, WsgProtocolConstant.ACTION_TEXT_MSG);
+        source.put(WsgProtocolConstant.MSG, base64Message);
         checkSource(source);
         String packMessage = JSON.toJSONString(source);
         return  packMessage.getBytes(StandardCharsets.UTF_8);
     }
 
     private void checkSource(Map<String,String> source) {
-        if (source.get(ProtocolConstant.WSGID) == null) {
+        if (source.get(WsgProtocolConstant.WSGID) == null) {
             throw new IllegalArgumentException("wsgId should be in source map");
         }
-        if (source.get(ProtocolConstant.CONNID) == null) {
+        if (source.get(WsgProtocolConstant.CONNID) == null) {
             throw new IllegalArgumentException("connId should be in source map");
         }
-        if (source.get(ProtocolConstant.ACTION) == null) {
+        if (source.get(WsgProtocolConstant.ACTION) == null) {
             throw new IllegalArgumentException("action should be in source map");
         }
-        if (source.get(ProtocolConstant.MSG) == null) {
+        if (source.get(WsgProtocolConstant.MSG) == null) {
             throw new IllegalArgumentException("msg should be in source map");
         }
     }

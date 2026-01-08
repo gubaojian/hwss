@@ -1,13 +1,15 @@
 package com.github.wsg.client.test.admin;
 
 import com.github.wsg.client.ConnConfig;
+import com.github.wsg.client.WsgProtocolConstant;
 import com.github.wsg.client.inner.WebSocketConnClient;
+import com.github.wsg.client.message.domain.BinaryMessage;
+import com.github.wsg.client.message.domain.TextMessage;
 import com.github.wsg.client.test.config.ConnCreator;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 
 import java.net.URISyntaxException;
@@ -46,9 +48,11 @@ public class AdminReply512Test {
                     );
                 }
                 wsgInteractClient.sendTextMessage(
-                        (String) source.get(ProtocolConstant.WSGID),
-                        (String) source.get(ProtocolConstant.CONNID),
-                        message
+                        TextMessage.createText(
+                                (String) source.get(WsgProtocolConstant.WSGID),
+                                "9001",
+                                (String) source.get(WsgProtocolConstant.CONNID),
+                                message)
                );
             }
 
@@ -56,9 +60,12 @@ public class AdminReply512Test {
             public void onBinaryMessage(byte[] binary, Map<String, Object> source) {
                 serverReceiveMessageCount.incrementAndGet();
                 wsgInteractClient.sendBinaryMessage(
-                        (String) source.get(ProtocolConstant.WSGID),
-                        (String) source.get(ProtocolConstant.CONNID),
+                        BinaryMessage.createBinary(
+                        (String) source.get(WsgProtocolConstant.WSGID),
+                        "9001",
+                        (String) source.get(WsgProtocolConstant.CONNID),
                         binary
+                        )
                 );
             }
         });
@@ -107,11 +114,10 @@ public class AdminReply512Test {
         Thread.sleep(300);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(512);
-         byte[] bts = message.getBytes(StandardCharsets.UTF_8);
+       byte[] bts = message.getBytes(StandardCharsets.UTF_8);
         System.out.println("client send start " + System.currentTimeMillis());
          client.send("#start_");
          for(int i=0; i < 10000*200; i++) {
-             //client.sendFrame(FastUtf8TextFrame.createUtf8TextFrame(message));
              client.send(bts);
         }
         client.send("#end_");

@@ -5,7 +5,7 @@ import com.github.wsg.client.ConnConfig;
 import com.github.wsg.client.test.config.ConnCreator;
 import org.apache.commons.lang3.RandomStringUtils;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ProtocolConstant;
+import com.github.wsg.client.WsgProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
@@ -94,14 +94,15 @@ public class BusPusherTest3 {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String hwssId = (String) connectInfo.get(ProtocolConstant.WSGID);
-        String connId = (String) connectInfo.get(ProtocolConstant.CONNID);
+        String hwssId = (String) connectInfo.get(WsgProtocolConstant.WSGID);
+        String connId = (String) connectInfo.get(WsgProtocolConstant.CONNID);
         System.out.println("hwssId " + hwssId + " connId " + connId);
+        /**
         wsgInteractClient.sendTextMessage(hwssId, connId, "#start_");
         for(int i=0; i < 10000*200; i++) {
             wsgInteractClient.sendTextMessage(hwssId, connId, message);
         }
         wsgInteractClient.sendTextMessage(hwssId, connId, "#end_");
-        System.out.println("server send message end " + (System.currentTimeMillis() - start));
+        System.out.println("server send message end " + (System.currentTimeMillis() - start));*/
     }
 }

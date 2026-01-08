@@ -15,33 +15,45 @@ set(CMAKE_C_FLAGS "${CMAKE_CXX_FLAGS} -DLIBUS_USE_OPENSSL -DUWS_USE_SIMDUTF -DUW
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}  -DLIBUS_USE_OPENSSL -DUWS_USE_SIMDUTF -DUWS_HTTPRESPONSE_NO_WRITEMARK ")
 
 
-set(OPENSSL_DIR $ENV{OPENSSL_DIR})
-if(OPENSSL_DIR)
-   message("config OPENSSL_DIR from env ${OPENSSL_DIR}")
+if(DEFINED CMAKE_CURRENT_USER_DIR)  # 额外检查变量是否定义（避免极端环境问题）
+    set(USER_HOME_DIR "${CMAKE_CURRENT_USER_DIR}")
 else()
-   if(APPLE)
-    set(OPENSSL_DIR "/Users/efurture/wsgdeps/openssl")
-   elseif(UNIX AND NOT APPLE)
-      set(OPENSSL_DIR "/home/efurture/wsgdeps/openssl")
-   else()
-     message("当前系统是 Windows，暂时不支持")
-   endif()
+    # 降级处理：若变量未定义（理论上 3.14+ 不会出现），通过环境变量兼容
+    if(WIN32)
+        set(USER_HOME_DIR "$ENV{USERPROFILE}")
+    else()
+        set(USER_HOME_DIR "$ENV{HOME}")
+    endif()
 endif()
 
- message("OPENSSL_DIR  ${OPENSSL_DIR} ")
+
+if(EXISTS "${USER_HOME_DIR}")
+    message(STATUS "current user home dir: ${USER_HOME_DIR}")
+else()
+    message(WARNING "cann't found current user home dir: ${USER_HOME_DIR}")
+endif()
+
+
+
+
+
 
 
 
 if(CMAKE_BUILD_TYPE MATCHES "Debug")
   message(STATUS "************ CMake Debug Build ************")
-  set(CMAKE_C_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -fno-omit-frame-pointer ")
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -fno-omit-frame-pointer ")
+  set(CMAKE_C_FLAGS "${CMAKE_CXX_FLAGS} -g -O0 -Wall -Wextra -Iinclude -fPIC -fsanitize=address -fno-omit-frame-pointer ")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -O0 -Wall -Wextra -Iinclude -fPIC  -fsanitize=address -fno-omit-frame-pointer ")
+  set(OPENSSL_DIR "${USER_HOME_DIR}/cdeps_debug/openssl")
 else()
   message(STATUS "************ CMake Release Build ************")
   add_definitions(-DNDEBUG)
   set(CMAKE_C_FLAGS "${CMAKE_CXX_FLAGS}  -O3 ")
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}  -O3 ")
+  set(OPENSSL_DIR "${USER_HOME_DIR}/cdeps/openssl")
 endif()
+
+message("OPENSSL_DIR ${OPENSSL_DIR}")
 
 
 ## enable avx2 for uuid_v4
@@ -191,6 +203,8 @@ set(WSG_COMMON_SOURCES
 
 
 
+
+
 ## wsg executable
 add_executable(wsg
        ${FAST_HEX_SOURCES}
@@ -216,6 +230,19 @@ target_link_libraries(
   gflags::gflags
   pcre2-8-static
 )
+
+if(CMAKE_BUILD_TYPE MATCHES "Debug")
+    set(OPENSSL_SOURCE_DIR "${USER_HOME_DIR}/cdeps_source/openssl-3.5.2")
+    set(DEBUG_SOURCE_DIRS
+            "${OPENSSL_SOURCE_DIR}/crypto/"
+            "${OPENSSL_SOURCE_DIR}/crypto/bio"
+            "${OPENSSL_SOURCE_DIR}/ssl/"
+    )
+    target_include_directories(wsg
+            PRIVATE
+            $<$<CONFIG:Debug>:${DEBUG_SOURCE_DIRS}>  # 仅 Debug 模式生效
+    )
+endif()
 
 
 ## wsg test executable

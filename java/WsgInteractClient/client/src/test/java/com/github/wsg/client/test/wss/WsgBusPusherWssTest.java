@@ -1,17 +1,16 @@
 package com.github.wsg.client.test.wss;
 
 import com.alibaba.fastjson2.JSON;
-import com.github.wsg.client.ConnConfig;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ProtocolConstant;
+import com.github.wsg.client.WsgProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 import com.github.wsg.client.inner.WebSocketConnClient;
+import com.github.wsg.client.message.domain.TextMessage;
 import com.github.wsg.client.test.config.ConnCreator;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
-import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.HashMap;
 import java.util.Map;
@@ -86,14 +85,20 @@ public class WsgBusPusherWssTest {
         Thread.sleep(3000);
         long start = System.currentTimeMillis();
         String message = RandomStringUtils.randomAlphanumeric(1024);
-        String clientWsgId = (String) connectInfo.get(ProtocolConstant.WSGID);
-        String clientConnId = (String) connectInfo.get(ProtocolConstant.CONNID);
+        String clientWsgId = (String) connectInfo.get(WsgProtocolConstant.WSGID);
+        String clientConnId = (String) connectInfo.get(WsgProtocolConstant.CONNID);
 
-        wsgInteractClient.sendTextMessage(clientWsgId, clientConnId, "#start_");
-        for(int i=0; i < 10000*200; i++) {
-            wsgInteractClient.sendTextMessage(clientWsgId, clientConnId, message);
+        TextMessage text = new TextMessage();
+        text.setWsgId(clientWsgId);
+        text.setPort("9001");
+        text.setConnId(clientConnId);
+        text.setMsg("#start_");
+        for(int i=0; i < 10000*200; i++)  {
+            text.setMsg(message);
+            wsgInteractClient.sendTextMessage(text);
         }
-        wsgInteractClient.sendTextMessage(clientWsgId, clientConnId, "#end_");
+        text.setMsg("#end_");
+        wsgInteractClient.sendTextMessage(text);
         System.out.println("server send message end " + (System.currentTimeMillis() - start));
     }
 }

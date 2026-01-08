@@ -253,6 +253,10 @@ public abstract class WebSocketClient extends AbstractWebSocket implements Runna
     uri = serverUri;
   }
 
+  public boolean isWSS() {
+    return "wss".equals(uri.getScheme());
+  }
+
   /**
    * Returns the protocol version this channel uses.<br> For more infos see
    * https://github.com/TooTallNate/Java-WebSocket/wiki/Drafts
@@ -512,9 +516,8 @@ public abstract class WebSocketClient extends AbstractWebSocket implements Runna
         socket.setReceiveBufferSize(receiveBufferSize);
       }
 
-      if (!socket.isConnected()) {
-        InetSocketAddress addr = dnsResolver == null ? InetSocketAddress.createUnresolved(uri.getHost(), getPort()) : new InetSocketAddress(dnsResolver.resolve(uri), this.getPort());
-        socket.connect(addr, connectTimeout);
+      if (getSendBufferSize() > 0) {
+        socket.setSendBufferSize(getReceiveBufferSize());
       }
 
       // if the socket is set by others we don't apply any TLS wrapper
@@ -527,6 +530,11 @@ public abstract class WebSocketClient extends AbstractWebSocket implements Runna
         SSLParameters sslParameters = sslSocket.getSSLParameters();
         onSetSSLParameters(sslParameters);
         sslSocket.setSSLParameters(sslParameters);
+      }
+
+      if (!socket.isConnected()) {
+        InetSocketAddress addr = dnsResolver == null ? InetSocketAddress.createUnresolved(uri.getHost(), getPort()) : new InetSocketAddress(dnsResolver.resolve(uri), this.getPort());
+        socket.connect(addr, connectTimeout);
       }
 
       istream = socket.getInputStream();
@@ -861,25 +869,56 @@ public abstract class WebSocketClient extends AbstractWebSocket implements Runna
      * @throws IOException if write or flush did not work
      */
     private void runWriteData() throws IOException {
-      int bufferSize = 64*1024;
+      int maxBufferBlockSize = 64*1024;
       if (getSendBufferSize() > 0 ) {
-          bufferSize = Math.max(bufferSize, getSendBufferSize());
+           maxBufferBlockSize = Math.max(maxBufferBlockSize, getSendBufferSize());
       }
-      BufferedOutputStream bufferedInputStream = new BufferedOutputStream(ostream, bufferSize);
+      if (isWSS()) { // for tls max send cipher block is 16kb
+         //half of the max tls block, and reduce tag space, which is safe. if tls is not stable reduce the size to 6-7kb
+         maxBufferBlockSize = 1024 * 1024 - 512;
+      }
+      BufferedOutputStream bufferedOutput = new BufferedOutputStream(ostream, maxBufferBlockSize);
       try {
+        int hasSendSize = 0;
         while (!Thread.interrupted()) {
           ByteBuffer buffer = engine.outQueue.take();
-          bufferedInputStream.write(buffer.array(), 0, buffer.limit());
-          if (engine.outQueue.isEmpty()) {
-            bufferedInputStream.flush();
+          hasSendSize += buffer.limit();
+          if (hasSendSize >= maxBufferBlockSize) {
+              //bufferedOutput.flush();
+              hasSendSize = buffer.limit();
+          }
+          autoWriteWithMaxBlockSize(bufferedOutput, buffer.array(), buffer.limit(), maxBufferBlockSize);
+          if (engine.outQueue.isEmpty() || hasSendSize >= maxBufferBlockSize) {
+            bufferedOutput.flush();
+            hasSendSize = 0;
           }
         }
       } catch (InterruptedException e) {
         for (ByteBuffer buffer : engine.outQueue) {
-          bufferedInputStream.write(buffer.array(), 0, buffer.limit());
+          autoWriteWithMaxBlockSize(bufferedOutput, buffer.array(), 0, buffer.limit());
+          bufferedOutput.flush();
         }
-        bufferedInputStream.flush();
+        bufferedOutput.flush();
         Thread.currentThread().interrupt();
+      }
+    }
+
+    /**
+     * tls max block is 16kb,
+     */
+    private void autoWriteWithMaxBlockSize(BufferedOutputStream output, byte[] array, int len, int maxBlockSize) throws IOException {
+      int off = 0;
+      while (len > 0){
+        int writeLen = Math.min(len, maxBlockSize);
+        if (writeLen == maxBlockSize) {
+           output.flush();
+        }
+        output.write(array, off, writeLen);
+        len -= writeLen;
+        off += writeLen;
+        if (writeLen == maxBlockSize) {
+           output.flush();
+        }
       }
     }
 

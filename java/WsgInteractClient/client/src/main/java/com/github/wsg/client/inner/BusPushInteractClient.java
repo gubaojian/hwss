@@ -4,13 +4,14 @@ import com.github.wsg.client.ConnConfig;
 import com.github.wsg.client.inner.protocol.PackerProtocol;
 import com.github.wsg.client.inner.protocol.UnPackerProtocol;
 import com.github.wsg.client.inner.protocol.io.ThreadLocalSharedBuffer;
+import com.github.wsg.client.message.domain.BinaryMessage;
+import com.github.wsg.client.message.domain.CloseMessage;
+import com.github.wsg.client.message.domain.TextMessage;
 import org.java_websocket.WebSocket;
 import org.java_websocket.WebSocketImpl;
-import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.SocketException;
-import java.net.URI;
 import java.nio.ByteBuffer;
 import java.util.*;
 
@@ -44,6 +45,7 @@ public class BusPushInteractClient extends WebSocketConnClient {
 
     @Override
     public void onOpen(ServerHandshake serverHandshake) {
+        super.onOpen(serverHandshake);
         synchronized (cacheQueue) {
             try {
                 getSocket().setSoTimeout(120*1000);
@@ -116,30 +118,27 @@ public class BusPushInteractClient extends WebSocketConnClient {
         close();
     }
 
-    public void sendTextMessage(String wsgId, String connId, String message) {
+    public void sendTextMessage(TextMessage text) {
         if (isShutdown()) {
             return;
         }
-        ThreadLocalSharedBuffer packMessage = packerProtocol.packText(wsgId, connId, message);
+        ThreadLocalSharedBuffer packMessage = packerProtocol.packText(text);
         sendPackMessage(packMessage);
     }
 
-    public void sendPackBinaryMessage(String wsgId, String connId, byte[] message) {
+    public void sendPackBinaryMessage(BinaryMessage binary) {
         if (isShutdown()) {
             return;
         }
-        ThreadLocalSharedBuffer packMessage = packerProtocol.packBinary(wsgId, connId, message);
+        ThreadLocalSharedBuffer packMessage = packerProtocol.packBinary(binary);
         sendPackMessage(packMessage);
     }
 
-    public void closeWsgClientConn(String wsgId, String connId, String reason) {
+    public void closeWsgClientConn(CloseMessage closeMsg) {
         if (!isShutdown()) {
             return;
         }
-        if (reason == null || reason.isEmpty()) {
-            reason = " close ws by bus pusher";
-        }
-        byte[] packMessage = packerProtocol.packJsonClose(wsgId, connId, reason);
+        byte[] packMessage = packerProtocol.packJsonClose(closeMsg);
         sendPackMessage(packMessage);
     }
 

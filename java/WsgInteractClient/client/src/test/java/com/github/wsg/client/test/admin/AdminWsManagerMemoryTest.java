@@ -1,13 +1,14 @@
 package com.github.wsg.client.test.admin;
 
 import com.github.wsg.client.ConnConfig;
+import com.github.wsg.client.WsgProtocolConstant;
 import com.github.wsg.client.inner.WebSocketConnClient;
+import com.github.wsg.client.message.domain.TextMessage;
 import com.github.wsg.client.test.config.ConnCreator;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 
 import java.net.URISyntaxException;
@@ -42,11 +43,12 @@ public class AdminWsManagerMemoryTest {
                             + " receive message " + serverReceiveMessageCount.get()
                     );
                 }
-                wsgInteractClient.sendTextMessage(
-                        (String) source.get(ProtocolConstant.WSGID),
-                        (String) source.get(ProtocolConstant.CONNID),
-                        message
-               );
+                TextMessage replay = new TextMessage();
+                replay.setWsgId( (String) source.get(WsgProtocolConstant.WSGID));
+                replay.setPort("9001");
+                replay.setConnId((String) source.get(WsgProtocolConstant.CONNID));
+                replay.setMsg(message);
+                wsgInteractClient.sendTextMessage(replay);
             }
 
             @Override
@@ -100,7 +102,7 @@ public class AdminWsManagerMemoryTest {
              }
 
              client.send("#end_");
-             Thread.sleep(60*1000);
+             Thread.sleep(30*1000);
              System.gc();
          }
         System.out.println("client send message end " + (System.currentTimeMillis() - start));

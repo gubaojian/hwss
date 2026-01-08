@@ -1,4 +1,4 @@
-export OPENSSL_DIR="/Users/efurture/wsgdeps/openssl"
+export OPENSSL_DIR="/Users/efurture/cdeps_debug/openssl"
 
 ## export OPENSSL_DIR="/Users/efurture/wsgdeps/openssl"
 

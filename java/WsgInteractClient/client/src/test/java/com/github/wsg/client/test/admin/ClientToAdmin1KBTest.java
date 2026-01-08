@@ -18,7 +18,6 @@ public class ClientToAdmin1KBTest {
 
     static  boolean showLog = false;
     static volatile long serverHandlerMessageStart = System.currentTimeMillis();
-    static volatile AtomicInteger serverReceiveMessageCount = new AtomicInteger();
 
     public static void main(String[] args) throws URISyntaxException, InterruptedException {
         ConnConfig connConfig = ConnCreator.getAdminWsConnConfig();
@@ -49,15 +48,6 @@ public class ClientToAdmin1KBTest {
 
             @Override
             public void onMessage(String s) {
-                serverReceiveMessageCount.incrementAndGet();
-                if (serverReceiveMessageCount.get() % 10000 == 0) {
-                    System.out.println("client receive messageCount  " + serverReceiveMessageCount
-                    + " " + (System.currentTimeMillis() - serverHandlerMessageStart));
-                }
-                if (s.startsWith("#end_") ||  showLog) {
-                    System.out.println("client receive messageCount end message " + serverReceiveMessageCount);
-                    showLog = true;
-                }
             }
 
             @Override

@@ -1,13 +1,15 @@
 package com.github.wsg.client.test.admin;
 
 import com.github.wsg.client.ConnConfig;
+import com.github.wsg.client.WsgProtocolConstant;
 import com.github.wsg.client.inner.WebSocketConnClient;
+import com.github.wsg.client.message.domain.BinaryMessage;
+import com.github.wsg.client.message.domain.TextMessage;
 import com.github.wsg.client.test.config.ConnCreator;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import com.github.wsg.client.OnMessageListener;
-import com.github.wsg.client.ProtocolConstant;
 import com.github.wsg.client.WsgInteractClient;
 
 import java.net.URISyntaxException;
@@ -19,7 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * client->server->client
  * */
-public class AdminReplyTest {
+public class AdminReply1KBTest {
 
     static  boolean showLog = false;
     static volatile long serverHandlerMessageStart = System.currentTimeMillis();
@@ -46,19 +48,24 @@ public class AdminReplyTest {
                     );
                 }
                 wsgInteractClient.sendTextMessage(
-                        (String) source.get(ProtocolConstant.WSGID),
-                        (String) source.get(ProtocolConstant.CONNID),
-                        message
+                        TextMessage.createText(
+                                (String) source.get(WsgProtocolConstant.WSGID),
+                                "9001",
+                                (String) source.get(WsgProtocolConstant.CONNID),
+                                message)
                );
             }
 
             @Override
             public void onBinaryMessage(byte[] binary, Map<String, Object> source) {
                 serverReceiveMessageCount.incrementAndGet();
+
                 wsgInteractClient.sendBinaryMessage(
-                        (String) source.get(ProtocolConstant.WSGID),
-                        (String) source.get(ProtocolConstant.CONNID),
-                        binary
+                        BinaryMessage.createBinary(
+                                (String) source.get(WsgProtocolConstant.WSGID),
+                                "9001",
+                                (String) source.get(WsgProtocolConstant.CONNID),
+                                binary)
                 );
             }
         });
@@ -111,7 +118,6 @@ public class AdminReplyTest {
         System.out.println("client send start " + System.currentTimeMillis());
          client.send("#start_");
          for(int i=0; i < 10000*200; i++) {
-             //client.sendFrame(FastUtf8TextFrame.createUtf8TextFrame(message));
              client.send(bts);
         }
         client.send("#end_");
